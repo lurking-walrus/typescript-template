@@ -55,8 +55,9 @@ static assets on S3, ISR cache in DynamoDB. Configuration lives in
   `.github/workflows/deploy.yml`, pushes to `main` would simply never ship.
 - **14-day CloudWatch retention** on every log group, set in the SST config's
   `transform`, not as an afterthought.
-- **Cloudflare for DNS** via `sst.cloudflare.dns()`, needing a token scoped to
-  `Zone:DNS:Edit`.
+- **Cloudflare for DNS** via `sst.cloudflare.dns()`, using the organization's
+  one shared DNS-edit token (the `CLOUDFLARE_DNS_API_TOKEN` org secret), never
+  a token minted per app.
 - **No Vercel-only APIs anywhere in the app.**
 
 `sst.config.ts` is excluded from `tsconfig.json`: its `/// <reference>` pulls in
