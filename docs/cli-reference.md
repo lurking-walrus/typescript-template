@@ -56,9 +56,10 @@ Node/pnpm/Postgres/`.env`) at once.
 
 The app's own hostname doesn't need this CLI: `sst.config.ts` provisions the
 Cloudflare record (and the us-east-1 ACM cert) itself via
-`sst.cloudflare.dns()` when `sst deploy` runs, given `CLOUDFLARE_API_TOKEN`
-(scoped to `Zone:DNS:Edit`) and `CLOUDFLARE_ZONE_ID` — see
-[ADR-0023](./adr/0023-aws-sst-deploy.md). Use `cf` directly for everything
+`sst.cloudflare.dns()` when `sst deploy` runs, using the org's shared
+`CLOUDFLARE_DNS_API_TOKEN` secret and the `CLOUDFLARE_ZONE_ID` variable — see
+[deployment.md](./setup/deployment.md#cloudflare-dns-access-one-org-secret-no-per-app-token).
+Never mint a Cloudflare token per app. Use `cf` directly for everything
 SST doesn't touch: SES DKIM/SPF/DMARC records
 ([`docs/setup/aws-ses.md`](./setup/aws-ses.md)), domain-verification TXT
 records, etc.

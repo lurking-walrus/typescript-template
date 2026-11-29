@@ -122,9 +122,19 @@ scripts/setup-branch-protection.sh <owner>/<app>
 ```bash
 gh variable set AWS_DEPLOY_ROLE_ARN -R <owner>/<app> --body "<role-arn>"   # trusts GitHub's OIDC provider
 gh secret set DATABASE_URL          -R <owner>/<app> --body "<neon-connection-string>"
-gh secret set CLOUDFLARE_API_TOKEN  -R <owner>/<app> --body "<token>"     # scoped to Zone:DNS:Edit
-gh secret set CLOUDFLARE_ZONE_ID    -R <owner>/<app> --body "<zone-id>"
+# Identifiers, so variables (not secrets), on the production environment:
+gh variable set CLOUDFLARE_ZONE_ID            -R <owner>/<app> --env production --body "<zone-id>"
+gh variable set CLOUDFLARE_DEFAULT_ACCOUNT_ID -R <owner>/<app> --env production --body "<account-id>"
 ```
+
+**Cloudflare DNS token: do not create one.** The deploy uses the organization's
+shared, DNS-only org secret `CLOUDFLARE_DNS_API_TOKEN`; `deploy.yml` already
+maps it to the `CLOUDFLARE_API_TOKEN` name SST reads. The only step is asking
+the owner to add the new repository to that secret's selected-repository list
+(or, if the secret does not exist yet, to create it once with
+`Zone → DNS → Edit` on all zones). Never set a repo or environment secret named
+`CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_DNS_API_TOKEN` — it would shadow the org
+one. Details: [`docs/setup/deployment.md`](../../../docs/setup/deployment.md).
 
 App secrets live in SST's encrypted parameter store, not GitHub — set once per
 stage:

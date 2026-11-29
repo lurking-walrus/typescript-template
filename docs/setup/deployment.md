@@ -31,9 +31,50 @@ the app.
   OIDC provider (Settings → Secrets and variables → Actions → Variables). No
   static AWS keys are ever stored in the repo.
 - **`DATABASE_URL`** repo secret — used only by the pre-deploy migration step.
-- **`CLOUDFLARE_API_TOKEN`** repo secret, scoped to `Zone:DNS:Edit`, and
-  **`CLOUDFLARE_ZONE_ID`** repo secret — so `sst deploy` can create the
-  Cloudflare DNS record for the app's hostname.
+- **Cloudflare DNS access** — so `sst deploy` can create the certificate
+  validation and hostname records. See the next section: it is one shared org
+  secret plus two variables, **not** a token per app.
+
+### Cloudflare DNS access: one org secret, no per-app token
+
+The organization keeps a single Cloudflare API token for DNS, stored as the
+**org** Actions secret **`CLOUDFLARE_DNS_API_TOKEN`** (DNS edit only; visible
+to selected repositories). Do not create a Cloudflare token for a new app, and
+do not create a repo or environment secret named `CLOUDFLARE_API_TOKEN` or
+`CLOUDFLARE_DNS_API_TOKEN`: a repo-level secret shadows the org one, so a
+later rotation would silently miss that repo.
+
+A new app needs three things:
+
+1. **Access to the org secret.** The owner adds the repository to the secret's
+   selected-repository list (org Settings → Secrets and variables → Actions).
+   That list is the only allowlist. If the secret does not exist yet, ask the
+   owner to create it once (`Zone → DNS → Edit`, all zones in the account, so
+   new domains need no token change) rather than minting a per-app token.
+2. **Two variables, not secrets** — they are identifiers:
+   `CLOUDFLARE_ZONE_ID` (the zone the hostname lives in) and
+   `CLOUDFLARE_DEFAULT_ACCOUNT_ID` (SST cannot look the account up with a
+   DNS-only token), on the `production` environment.
+3. **Nothing in the workflow.** `deploy.yml` already maps the org secret to the
+   name SST's Cloudflare provider reads, on the deploy step only:
+   `CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}`.
+
+```bash
+gh variable set CLOUDFLARE_ZONE_ID            -R <owner>/<app> --env production --body "<zone-id>"
+gh variable set CLOUDFLARE_DEFAULT_ACCOUNT_ID -R <owner>/<app> --env production --body "<account-id>"
+cf zones list --name <domain>     # prints the zone id and account id
+```
+
+The token is for DNS only. Cloudflare is used for DNS, the registrar and Email
+Routing; compute, delivery and storage are on AWS, so a deploy never needs
+Workers, Pages or R2 permissions. Leave MX, SPF and Email Routing records
+alone. The policy lives in the organization's private infrastructure repository (see
+this project's `PROJECT_CONTEXT.md`).
+
+Running `sst` by hand (`sst secret set`, a local `sst deploy`) also needs
+`CLOUDFLARE_API_TOKEN` in the shell, because SST initializes every provider
+first. `sst secret` commands never call Cloudflare, so any non-empty value
+works for them; a real local deploy needs a real DNS-edit token.
 
 ### App secrets (`sst.Secret`)
 

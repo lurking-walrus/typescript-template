@@ -57,7 +57,9 @@ export default $config({
 			providers: {
 				aws: { region: "us-east-1" },
 				// DNS lives on Cloudflare (free) rather than Route 53 ($0.50/zone/mo).
-				// Needs a token scoped to Zone:DNS:Edit in CLOUDFLARE_API_TOKEN.
+				// The provider reads CLOUDFLARE_API_TOKEN, which deploy.yml fills from
+				// the org's shared DNS-only secret, CLOUDFLARE_DNS_API_TOKEN. Never a
+				// per-repo token (docs/setup/deployment.md).
 				cloudflare: "6.19.0",
 			},
 		};

@@ -249,6 +249,15 @@ itself). The **`provision-app`** skill orchestrates setting up a new
 app's resources end-to-end; **`rename-app`** rebrands a fresh copy. Confirm before
 creating billable/public resources.
 
+**Cloudflare DNS for deploys uses one org secret — never mint a token per app.**
+`deploy.yml` reads the org Actions secret `CLOUDFLARE_DNS_API_TOKEN` (DNS edit
+only) and passes it to SST as `CLOUDFLARE_API_TOKEN`. A new app only needs its
+repository added to that secret's selected list by the owner, plus the
+`CLOUDFLARE_ZONE_ID` and `CLOUDFLARE_DEFAULT_ACCOUNT_ID` **variables**. Don't
+create a repo/environment secret named `CLOUDFLARE_API_TOKEN` or
+`CLOUDFLARE_DNS_API_TOKEN` (it shadows the org one). See
+`docs/setup/deployment.md`.
+
 ## Testing
 
 - Unit: `*.test.ts(x)` alongside source or in `src/__tests__/`; `@/*` → `src/*`.
