@@ -2,10 +2,17 @@
 
 ## Status in this repository
 
-The legal pages currently in `src/app/(legal)/` and values in
-`src/content/legal/config.ts` are the **official v1 baseline** for this app and
-were reviewed by counsel as an initial launch set. They should be treated as
-live policy text, not placeholders.
+The legal pages in `src/app/(legal)/` and the values in
+`src/content/legal/config.ts` are the v1 baseline for apps made from this
+template. **They have not been reviewed by a lawyer.** They are drafts written
+from common practice and public guidance, and an app should treat them as a
+starting point to fill in and check, not as reviewed policy text. Don't state
+or imply that they were reviewed by counsel until a review happens.
+
+The org's standard terms pack (licensing, contributions, security disclosure,
+product terms and a launch checklist) is in [`docs/legal/`](./legal/README.md).
+Its [product terms](./legal/product-terms.md#known-gaps-in-the-typescript-templates-legal-pages)
+list known gaps in these pages.
 
 ## What's scaffolded
 
@@ -28,7 +35,7 @@ Plus:
 ## For apps copied from this template
 
 1. Replace `src/content/legal/config.ts` with your own entity name, address/contact channel, governing-law venue, dates, and AI provider list.
-2. Ensure all five pages are reviewed by counsel for your own entity and jurisdictional footprint before launch.
+2. Run the launch checklist in [`docs/legal/product-terms.md`](./legal/product-terms.md#launch-checklist), and have all five pages reviewed by counsel for your own entity and jurisdictional footprint as soon as you can, before launch for anything that handles health data, serves children, or gives financial guidance.
 3. Decide whether you need a **GDPR/UK GDPR Article 27 representative** — relevant if you have a meaningful EU/UK user base, since a public deployment doesn't geofence itself.
 4. Decide whether you want a mandatory-arbitration / class-action-waiver clause in the ToS. Deliberately left out as a business decision, not a default.
 5. If you serve B2B customers who ask for a **Data Processing Addendum (DPA)** (common for anyone processing EU personal data as a processor), you'll need one — this template doesn't include a DPA template; that's a negotiated contract, not boilerplate.
