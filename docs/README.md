@@ -18,6 +18,9 @@ Project documentation for this template and the apps built from it.
 - [`legal.md`](./legal.md) — the legal-disclosure pages (ToS, Privacy, AI
   Disclosure, etc.), what's scaffolded vs. what still needs an attorney, and a
   pre-launch checklist
+- [`legal/`](./legal/README.md): the org's standard terms pack (licensing,
+  contributions, security disclosure, product terms), terms-v0.1.0, not
+  reviewed by a lawyer.
 - [`adr/`](./adr) — Architecture Decision Records: the _why_ behind the stack
   and conventions. Read these before changing foundational tooling.
 - [`maintenance/`](./maintenance) — operational runbooks for keeping the
