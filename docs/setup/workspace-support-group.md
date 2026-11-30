@@ -51,7 +51,7 @@ the service account or adding a second GitHub org/owner.
 
 - GCP project `<GCP_PROJECT_ID>` (project number `<project-number>`); APIs enabled:
   `admin.googleapis.com`, `iamcredentials.googleapis.com`, `sts.googleapis.com`,
-  `siteverification.googleapis.com`.
+  `siteverification.googleapis.com`, `groupssettings.googleapis.com`.
 - Service account `<WORKSPACE_SA_EMAIL>` (note its OAuth2 Client ID for the
   delegation step below), no key ever generated.
 - Workload Identity Pool + provider trusting GitHub's OIDC issuer for any repo
@@ -73,8 +73,13 @@ the service account or adding a second GitHub org/owner.
   (Security → API Controls → Domain-wide Delegation) for the service account's
   OAuth2 Client ID, scopes (comma-separated on one entry):
   ```
-  https://www.googleapis.com/auth/admin.directory.group,https://www.googleapis.com/auth/siteverification,https://www.googleapis.com/auth/admin.directory.domain
+  https://www.googleapis.com/auth/admin.directory.group,https://www.googleapis.com/auth/siteverification,https://www.googleapis.com/auth/admin.directory.domain,https://www.googleapis.com/auth/apps.groups.settings
   ```
+  `apps.groups.settings` (added 2026-11-29) lets `create-support-group.ts`
+  open the group to outside senders. An existing delegation entry without it
+  still creates the group, but the run then fails with a message naming this
+  scope, and the group may bounce customer mail until it's added and the
+  workflow is re-run.
 
 ## Per-new-app checklist
 
@@ -106,9 +111,29 @@ manual ones are manual for a real reason, noted inline.
 - [ ] Confirm verified status before creating the group
       gh workflow run provision-workspace-domain.yml -f command=status -f domain=<domain> -f admin_email=<workspace-admin>
       (should show "verified": true)
-- [ ] Create the support group
+- [ ] Create the support group (also sets it to accept outside mail)
       gh workflow run provision-support-group.yml -f domain=<domain> -f admin_email=<workspace-admin>
+- [ ] Send a test email to support@<domain> from a mailbox outside the
+      Workspace and confirm it arrives (no "permission to post" bounce)
 ```
+
+## Posting policy (why the group must accept outside mail)
+
+A support address exists so customers can email it. Directory API
+`groups.insert` doesn't set who can post, so a new group takes the Workspace
+default, which can be "Team" access (organization members only). Then every
+customer email bounces with "you may not have permission to post messages to
+the group". That happened to two production support addresses until it was
+fixed by hand on 2026-11-29.
+
+`create-support-group.ts` therefore PATCHes the Groups Settings API on every
+run (`SUPPORT_GROUP_SETTINGS`): `whoCanPostMessage: ANYONE_CAN_POST`, with
+the archive and membership visible to members only and no external members.
+Re-running the workflow on an existing group re-applies the settings, so it
+also fixes groups created before this change.
+
+To check a group: send a message from a mailbox outside the Workspace and
+confirm it arrives rather than bouncing.
 
 ## Known issues
 
