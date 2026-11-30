@@ -1,6 +1,8 @@
 /**
  * Creates a "support@<domain>" Google Group in the Workspace via the Admin SDK
- * Directory API. Authenticates by exchanging Workload Identity Federation
+ * Directory API, then sets its posting policy with the Groups Settings API so
+ * people outside the Workspace can email it (a support inbox that bounces
+ * customer mail is broken; see docs/setup/workspace-support-group.md). Authenticates by exchanging Workload Identity Federation
  * credentials for a domain-wide-delegated access token (IAM Credentials
  * signJwt + JWT-bearer token exchange) — no service account key involved.
  * See docs/adr for the rationale; run via the "Provision support group" GitHub
@@ -16,9 +18,48 @@
  *                              Actions variable; see docs/setup/workspace-support-group.md)
  *   SUPPORT_GROUP_OWNER_EMAIL  defaults to WORKSPACE_ADMIN_EMAIL; added as group OWNER
  */
+import { pathToFileURL } from "node:url";
 import { GoogleAuth } from "google-auth-library";
 
 const DIRECTORY_GROUP_SCOPE = "https://www.googleapis.com/auth/admin.directory.group";
+export const GROUPS_SETTINGS_SCOPE = "https://www.googleapis.com/auth/apps.groups.settings";
+
+/**
+ * Posting policy for a support inbox: anyone (including outside senders) can
+ * email it, but only members can read the archive or see who's in it, and no
+ * outside accounts can be added as members. Without this, the group takes the
+ * Workspace default, which can be organization-only posting ("Team" access),
+ * and every customer email bounces.
+ */
+export const SUPPORT_GROUP_SETTINGS = {
+	whoCanPostMessage: "ANYONE_CAN_POST",
+	whoCanViewGroup: "ALL_MEMBERS_CAN_VIEW",
+	whoCanViewMembership: "ALL_MEMBERS_CAN_VIEW",
+	allowExternalMembers: "false",
+} as const;
+
+/** PATCHes the group's settings. Runs on every invocation, so re-running fixes an existing group. */
+export async function applySupportGroupSettings(
+	accessToken: string,
+	groupEmail: string,
+	fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+	const res = await fetchImpl(
+		`https://www.googleapis.com/groups/v1/groups/${encodeURIComponent(groupEmail)}?alt=json`,
+		{
+			method: "PATCH",
+			headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+			body: JSON.stringify(SUPPORT_GROUP_SETTINGS),
+		},
+	);
+	if (!res.ok) {
+		throw new Error(
+			`Failed to set posting policy on ${groupEmail}: ${res.status} ${await res.text()}. ` +
+				"The group exists but may bounce outside mail. Fix it in Admin Console → Directory → Groups → " +
+				"the group → Settings → Who can post → add External.",
+		);
+	}
+}
 
 function requireEnv(name: string): string {
 	const value = process.env[name];
@@ -130,9 +171,27 @@ async function main() {
 	} else {
 		console.log(`Added ${ownerEmail} as OWNER of ${groupEmail}`);
 	}
+
+	// Separate token so a missing delegation scope fails here, after the group
+	// exists, with a message naming the fix, rather than blocking group creation.
+	let settingsToken: string;
+	try {
+		settingsToken = await getDelegatedAccessToken(serviceAccountEmail, adminEmail, GROUPS_SETTINGS_SCOPE);
+	} catch (err) {
+		throw new Error(
+			`Could not get a token for ${GROUPS_SETTINGS_SCOPE}. Add that scope to ${serviceAccountEmail}'s ` +
+				"domain-wide delegation entry and enable groupssettings.googleapis.com, then re-run " +
+				`(see docs/setup/workspace-support-group.md). ${groupEmail} exists but may bounce outside mail.`,
+			{ cause: err },
+		);
+	}
+	await applySupportGroupSettings(settingsToken, groupEmail);
+	console.log(`Set ${groupEmail} to accept mail from outside senders`);
 }
 
-main().catch((err) => {
-	console.error(err);
-	process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	main().catch((err) => {
+		console.error(err);
+		process.exit(1);
+	});
+}
