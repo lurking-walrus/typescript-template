@@ -37,6 +37,10 @@ permissions:
 jobs:
   deploy:
     name: Migrate + deploy (production)
+    # Measured 2026-11-29: 11-31 min per run on the Mac pool. A kill mid-deploy
+    # can leave the SST state locked (`sst unlock --stage production`), so the
+    # ceiling is generous: it only stops a hung job holding a slot for hours.
+    timeout-minutes: 60
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
     runs-on: ubuntu-latest
     environment: production
@@ -55,7 +59,11 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          # No `cache: pnpm`. This job holds production credentials, so it must
+          # never save a cache, and on the self-hosted fleet restoring the
+          # ~450 MB store from GitHub's cache took 200-270 s where a cold
+          # install from npm takes ~10 s (.github-private#437).
+          package-manager-cache: false
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
