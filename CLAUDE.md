@@ -240,6 +240,16 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   credit, housing, insurance, healthcare, education) need more than the default
   disclosure — see `docs/legal.md`.
 
+## App CLIs
+
+If the app gets a CLI, follow [ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md):
+- **Install:** one line (`curl -fsSL https://<app>/install.sh | sh`) for a single binary, with no toolchain or repo checkout needed.
+- **Sign in:** `<cli> login` opens the browser to sign in or sign up and approve, like `claude login`. It falls back to a short code when there is no browser. Never make a person paste a token.
+- **Agent use:** JSON output for agents, plus `logout`, `whoami`, `update` and `mcp`.
+- **Headless tokens:** only for CI.
+
+Copy from the reference implementation in lurking-walrus/sales-tools (`cli/`, `/cli-auth`).
+
 ## Provisioning & CLIs
 
 Agents can use these CLIs (see `docs/cli-reference.md`): **sst** (AWS deploy),

@@ -30,4 +30,6 @@ Quick pointers for any coding agent (Claude Code, Codex, Cursor, …):
   cloud resources. Application infra belongs here; organization/account
   guardrails belong in the private source named in the derived project's
   `PROJECT_CONTEXT.md`.
+- **App CLIs:** browser sign-in like `claude login` and a one-line install, nothing else to set up.
+  See [ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md).
 - **Security:** `docs/security.md`; run `/security-review` before shipping.
