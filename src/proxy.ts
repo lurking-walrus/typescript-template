@@ -10,7 +10,7 @@ import { THEME_INIT_CSP_HASH } from "@/lib/theme-init";
  *      ADR-0014).
  */
 
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
 
 /**
  *   - Production: strict — scripts must carry the per-request nonce.

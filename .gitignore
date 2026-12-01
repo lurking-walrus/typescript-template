@@ -53,3 +53,7 @@ expo-env.d.ts
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# CLI builds (scripts/build-cli.sh), served from /downloads/ but never committed
+/public/downloads/
+/cli/dist/

@@ -1,6 +1,6 @@
 ---
 name: rename-app
-description: Rebrand a fresh copy of this template to a new app name — updates package.json, layout title/metadata, README, the local dev database name, and the mobile app identity, or removes the mobile app for a web-only project. Use right after copying the template to start a new project.
+description: Rebrand a fresh copy of this template to a new app name — updates package.json, layout title/metadata, README, the local dev database name, and the mobile app identity, or removes the mobile app for a web-only project, and names (or removes) the CLI. Use right after copying the template to start a new project.
 ---
 
 # Rename a fresh template copy
@@ -62,3 +62,11 @@ strings (README prose, docs) and update them to taste — the script covers the
 functional references, not every mention.
 
 Next, provision external services with the `provision-app` skill.
+
+## The CLI
+
+The template ships a Go CLI in `cli/` (docs/setup/cli.md). The rename names the
+binary after the app (`cli/identity.go`, `src/lib/cli/identity.ts`). Ask whether
+the app wants it; if not, pass `--no-cli` (runs `scripts/remove-cli.sh`, also
+`pnpm cli:remove` later), which deletes it and generates a migration dropping
+its tables. Commit that migration.

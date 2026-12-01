@@ -21,6 +21,29 @@ jobs:
     with:
       migration-check: true
 
+  # cli:begin
+  cli:
+    # A required status check (.github/rulesets/default-branch.json): keep the
+    # name in sync there. `pnpm cli:remove` deletes this job. See ADR-0028.
+    name: CLI (go vet, go test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Pinned, checksum-verified Go in the job's temp dir. actions/setup-go
+      # fails on self-hosted slots whose shared tool cache isn't writable.
+      - name: Install Go
+        run: bash scripts/install-go.sh
+      - name: Format, vet and test
+        working-directory: cli
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w cli/"; exit 1; }
+          go vet ./...
+          go test -race ./...
+      - name: Cross-compile every target
+        run: CLI_VERSION=ci bash scripts/build-cli.sh
+  # cli:end
+
   adr-index:
     name: ADR index check
     runs-on: ubuntu-latest

@@ -30,6 +30,23 @@ Quick pointers for any coding agent (Claude Code, Codex, Cursor, …):
   cloud resources. Application infra belongs here; organization/account
   guardrails belong in the private source named in the derived project's
   `PROJECT_CONTEXT.md`.
-- **App CLIs:** browser sign-in like `claude login` and a one-line install, nothing else to set up.
-  See [ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md).
+- **App CLI:** `cli/` (Go, stdlib only) signs in through the browser like `claude login`
+  and serves agents over `mcp` ([ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md),
+  [ADR-0028](./docs/adr/0028-cli-section-in-template.md)). `/api/v1` is bearer-only
+  (`withCliBearer()`), never cookies. Run `pnpm cli:test` after touching `cli/`;
+  `pnpm cli:remove` deletes the CLI. **To add a command end to end:** command function
+  in `src/lib/<feature>/commands.ts` → `/api/v1` route with `withCliBearer()` → an
+  `operation` in `cli/operations.go` (that is both the CLI command and the MCP tool)
+  → Vitest (route, `createTestDb()`) and Go tests. Copy the `me` example; details in
+  `docs/setup/cli.md`.
 - **Security:** `docs/security.md`; run `/security-review` before shipping.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

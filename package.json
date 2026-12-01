@@ -22,6 +22,9 @@
     "typecheck": "tsc --noEmit",
     "mobile:check": "pnpm --filter mobile typecheck && pnpm --filter mobile test && pnpm --filter mobile run doctor",
     "mobile:remove": "bash scripts/remove-mobile.sh",
+    "cli:build": "bash scripts/build-cli.sh",
+    "cli:test": "cd cli && test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...",
+    "cli:remove": "bash scripts/remove-cli.sh",
     "bootstrap": "bash scripts/bootstrap.sh",
     "preflight": "bash scripts/preflight.sh",
     "db:local": "bash scripts/db-local.sh",
@@ -59,6 +62,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
+    "@electric-sql/pglite": "0.5.16",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",

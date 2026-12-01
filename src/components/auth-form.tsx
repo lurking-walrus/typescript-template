@@ -66,7 +66,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 	const searchParams = useSearchParams();
 	const isSignUp = mode === "sign-up";
 	const nextParam = searchParams.get("next");
-	const next = nextParam?.startsWith("/") ? nextParam : AFTER_AUTH;
+	// Same-origin paths only: "//host" and "/\\host" would leave the site.
+	const next =
+		nextParam?.startsWith("/") && !nextParam.startsWith("//") && !nextParam.startsWith("/\\")
+			? nextParam
+			: AFTER_AUTH;
+	// Keep the destination when switching between sign-in and sign-up, so a
+	// flow that sent the person here (like `<cli> login`) resumes after either.
+	const carry = next === AFTER_AUTH ? "" : `?next=${encodeURIComponent(next)}`;
 
 	const [name, setName] = useState("");
 	const [email, setEmail] = useState("");
@@ -248,14 +255,14 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 				{isSignUp ? (
 					<>
 						Already have an account?{" "}
-						<Link href="/sign-in" className="font-medium text-foreground hover:underline">
+						<Link href={`/sign-in${carry}`} className="font-medium text-foreground hover:underline">
 							Sign in
 						</Link>
 					</>
 				) : (
 					<>
 						Need an account?{" "}
-						<Link href="/sign-up" className="font-medium text-foreground hover:underline">
+						<Link href={`/sign-up${carry}`} className="font-medium text-foreground hover:underline">
 							Sign up
 						</Link>
 					</>

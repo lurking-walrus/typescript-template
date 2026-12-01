@@ -15,6 +15,13 @@
       "when": 1784750589222,
       "tag": "0001_support-requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796092374551,
+      "tag": "0002_cli-login",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,106 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { copyOfTemplate } from "./template-scripts";
+
+/**
+ * Runs scripts/remove-cli.sh (`pnpm cli:remove`) on a copy of the template and
+ * checks that the CLI and every server piece that only serves it are gone, and
+ * that what is left still lints and type-checks.
+ */
+
+let dir: string;
+let output: string;
+const read = (file: string) => readFileSync(join(dir, file), "utf8");
+
+beforeAll(() => {
+	dir = copyOfTemplate("remove-cli-");
+	output = execFileSync("bash", ["scripts/remove-cli.sh"], {
+		cwd: dir,
+		encoding: "utf8",
+		env: { ...process.env, DATABASE_URL: "" },
+	});
+}, 120_000);
+
+afterAll(() => {
+	if (dir) rmSync(dirname(dir), { recursive: true, force: true });
+});
+
+describe("remove-cli.sh", () => {
+	it("deletes the CLI and its server pieces", () => {
+		for (const path of [
+			"cli",
+			"scripts/build-cli.sh",
+			"scripts/install-go.sh",
+			"src/lib/cli",
+			"src/components/cli",
+			"src/app/cli-auth",
+			"src/app/api/v1",
+			"src/app/install.sh",
+			"src/app/install.ps1",
+			"src/app/(app)/settings",
+		]) {
+			expect(existsSync(join(dir, path)), path).toBe(false);
+		}
+		expect(output).toContain("The CLI is removed");
+	});
+
+	it("keeps the rest of the app", () => {
+		for (const path of [
+			"src/app/api/me/route.ts",
+			"src/lib/auth/session.ts",
+			"scripts/remove-mobile.sh",
+		]) {
+			expect(existsSync(join(dir, path)), path).toBe(true);
+		}
+	});
+
+	it("removes the scripts, CI job, deploy steps and required check", () => {
+		const pkg = JSON.parse(read("package.json"));
+		expect(Object.keys(pkg.scripts).filter((s) => s.startsWith("cli:"))).toEqual([]);
+		expect(read(".github/workflows/ci.yml")).not.toMatch(/cli:|go test/);
+		expect(read(".github/workflows/ci.yml")).toContain("Mobile (type check, tests)");
+		expect(read(".github/workflows/deploy.yml")).not.toMatch(/build-cli|install-go/);
+		const ruleset = JSON.parse(read(".github/rulesets/default-branch.json"));
+		const checks = ruleset.rules
+			.flatMap(
+				(r: { parameters?: { required_status_checks?: { context: string }[] } }) =>
+					r.parameters?.required_status_checks ?? [],
+			)
+			.map((c: { context: string }) => c.context);
+		expect(checks).not.toContain("CLI (go vet, go test)");
+		expect(checks).toContain("Mobile (type check, tests)");
+	});
+
+	it("drops the tables with a new migration", () => {
+		const schema = read("src/db/schema.ts");
+		expect(schema).not.toMatch(/cliSession|cliAuthCode|cli:begin/);
+		const migration = readdirSync(join(dir, "drizzle")).find((f) => f.endsWith("_remove-cli.sql"));
+		expect(migration).toBeDefined();
+		const sql = read(`drizzle/${migration}`);
+		expect(sql).toContain('DROP TABLE "cli_session"');
+		expect(sql).toContain('DROP TABLE "cli_auth_code"');
+	});
+
+	it("removes the dashboard link without leaving an unused import", () => {
+		const page = read("src/app/(app)/dashboard/page.tsx");
+		expect(page).not.toMatch(/settings\/cli|cli:begin|next\/link/);
+	});
+
+	it("leaves a project that passes Biome and the type check", () => {
+		const biome = spawnSync("pnpm", ["exec", "biome", "check", "--error-on-warnings", "."], {
+			cwd: dir,
+			encoding: "utf8",
+		});
+		expect(biome.status, biome.stdout + biome.stderr).toBe(0);
+		const tsc = spawnSync("pnpm", ["exec", "tsc", "--noEmit"], { cwd: dir, encoding: "utf8" });
+		expect(tsc.status, tsc.stdout + tsc.stderr).toBe(0);
+	}, 120_000);
+
+	it("is safe to run again", () => {
+		const again = spawnSync("bash", ["scripts/remove-cli.sh"], { cwd: dir, encoding: "utf8" });
+		expect(again.status, again.stderr).toBe(0);
+		expect(readdirSync(join(dir, "drizzle")).filter((f) => f.endsWith(".sql"))).toHaveLength(4);
+	});
+});
