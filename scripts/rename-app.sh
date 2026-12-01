@@ -1,22 +1,24 @@
 #!/usr/bin/env bash
 #
 # Rebrand a fresh copy of this template to a new app name.
-# Usage:  bash scripts/rename-app.sh <new-app-name> [--web-only] [--bundle-id <id>]
+# Usage:  bash scripts/rename-app.sh <new-app-name> [--web-only] [--no-cli] [--bundle-id <id>]
 #   <new-app-name>    lowercase kebab-case, e.g. my-cool-app
 #   --web-only        also delete the mobile app (scripts/remove-mobile.sh)
+#   --no-cli          also delete the command-line tool (scripts/remove-cli.sh)
 #   --bundle-id <id>  iOS bundle identifier and Android package, e.g.
 #                     com.acme.coolapp (default: com.example.<name, no hyphens>)
 #
 # Updates package.json name, the SST app name, the app title (layout metadata,
 # home heading and its e2e assertion, README heading), the local dev DB name in
-# .env(.example), the mobile app identity in mobile/app.json, and APP_SCHEME in
-# shared/src/app.ts. Run once, right after copying the template. Review the diff
+# .env(.example), the mobile app identity in mobile/app.json, APP_SCHEME in
+# shared/src/app.ts, and the CLI's binary name and title (cli/identity.go,
+# src/lib/cli/identity.ts). Run once, right after copying the template. Review the diff
 # afterward.
 #
 set -euo pipefail
 
 usage() {
-	echo "Usage: bash scripts/rename-app.sh <new-app-name> [--web-only] [--bundle-id <id>]"
+	echo "Usage: bash scripts/rename-app.sh <new-app-name> [--web-only] [--no-cli] [--bundle-id <id>]"
 }
 die() {
 	echo "$1" >&2
@@ -26,10 +28,12 @@ die() {
 NEW_NAME=""
 BUNDLE_ID=""
 WEB_ONLY=0
+NO_CLI=0
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--) ;; # `pnpm run` may forward a literal separator
 	--web-only) WEB_ONLY=1 ;;
+	--no-cli) NO_CLI=1 ;;
 	--bundle-id)
 		[ $# -ge 2 ] && [ -n "$2" ] || die "--bundle-id needs a value."
 		BUNDLE_ID="$2"
@@ -156,6 +160,17 @@ edit("shared/src/app.ts", [
 		: `export const APP_SCHEME = "${scheme}";`,
 ]);
 
+// CLI identity: the binary name people type (the app name) and its title. The
+// Go and TypeScript copies must match (src/lib/cli/identity.test.ts).
+edit("cli/identity.go", [/^(\s*cliName\s*=\s*)".*"$/m, `$1${JSON.stringify(name)}`], [
+	/^(\s*appTitle\s*=\s*)".*"$/m,
+	`$1${JSON.stringify(title)}`,
+]);
+edit("src/lib/cli/identity.ts", [
+	/^export const CLI_NAME = ".*";$/m,
+	`export const CLI_NAME = ${JSON.stringify(name)};`,
+]);
+
 // Mobile app identity. Edited in place so the file keeps its formatting.
 const appJson = "mobile/app.json";
 if (fs.existsSync(appJson)) {
@@ -190,8 +205,12 @@ for (const p of [".env", ".env.example"]) {
 }
 console.log(`✓ Renamed to "${name}" (title "${title}", db "${dbName}")`);
 if (fs.existsSync(appJson)) console.log(`  mobile: scheme "${scheme}", bundle id "${bundleId}"`);
+if (fs.existsSync("cli/identity.go")) console.log(`  cli: binary "${name}"`);
 NODE
 
+if [ "$NO_CLI" = "1" ]; then
+	bash scripts/remove-cli.sh
+fi
 if [ "$WEB_ONLY" = "1" ]; then
 	bash scripts/remove-mobile.sh
 fi

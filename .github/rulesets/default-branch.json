@@ -34,6 +34,7 @@
 					{ "context": "ci / Build" },
 					{ "context": "ci / DB migration check" },
 					{ "context": "Mobile (type check, tests)" },
+					{ "context": "CLI (go vet, go test)" },
 					{ "context": "lockfile / integrity" },
 					{ "context": "Gitleaks (full history)" }
 				]

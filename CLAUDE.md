@@ -14,6 +14,11 @@ root. See [ADR-0026](./docs/adr/0026-web-and-mobile-workspace.md) and
 [docs/setup/mobile.md](./docs/setup/mobile.md); remove it with
 `pnpm mobile:remove`.
 
+It also ships an optional **command-line tool** (`cli/`, Go) that signs in
+through the browser and serves agents over MCP, with its server side under
+`/cli-auth` and `/api/v1`. See [ADR-0028](./docs/adr/0028-cli-section-in-template.md)
+and [docs/setup/cli.md](./docs/setup/cli.md); remove it with `pnpm cli:remove`.
+
 ## Decisions & Docs
 
 Rationale for foundational choices lives in Architecture Decision Records under
@@ -50,6 +55,7 @@ not provision external or billable resources without explicit authority.
 ## Project Structure
 
 ```
+cli/                      # Go CLI + MCP server (optional; `pnpm cli:remove` deletes it)
 mobile/                   # Expo app (optional; `pnpm mobile:remove` deletes it)
 shared/src/               # @app/shared: api.ts (HTTP contract), app.ts (APP_SCHEME),
                           # auth.ts (Zod sign-up/password), password.ts, legal.ts
@@ -57,10 +63,13 @@ src/
 ├── app/
 │   ├── (auth)/           # sign-in, sign-up, forgot/reset-password
 │   ├── (app)/dashboard/  # protected demo page (requireUser)
+│   ├── (app)/settings/cli/ # CLI install steps + signed-in devices
+│   ├── cli-auth/         # `<cli> login` approval page
 │   ├── (legal)/          # terms, privacy, acceptable-use, ai-disclosure, cookies
 │   └── api/
 │       ├── auth/[...all]/     # better-auth handler
 │       ├── me/                # example session-checked JSON route (used by mobile)
+│       ├── v1/                # bearer-token API for the CLI: oauth/{token,revoke}, me
 │       └── webhooks/stripe/   # signature-verified Stripe webhook
 ├── components/           # auth-form, sign-out-button, billing-button,
 │                         # site-footer, cookie-banner, ai-disclosure-notice
@@ -73,13 +82,14 @@ src/
 │   ├── auth-client.ts    # better-auth React client
 │   ├── auth/             # session.ts (getSession/requireUser), api-session.ts
 │   │                     # (withApiSession for JSON routes), mobile.ts (Expo seam)
+│   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, bearer.ts (withCliBearer)
 │   ├── email/            # pluggable sendEmail()
 │   ├── stripe/           # client, actions, customer, webhook mapping
 │   └── safe-action.ts    # actionClient + authActionClient
 ├── env.ts                # type-safe env
 └── proxy.ts              # Next 16 proxy (formerly middleware): auth redirect + CSP
 scripts/                  # bootstrap.sh, preflight.sh, rename-app.sh, db-local.sh,
-                          # dev-all.sh, remove-mobile.sh, hooks/
+                          # dev-all.sh, remove-mobile.sh, build-cli.sh, remove-cli.sh, hooks/
 ```
 
 ## Common Commands
@@ -92,6 +102,9 @@ pnpm dev:mobile       # Expo dev server (the app needs the web server for its AP
 pnpm dev:all          # web + Expo dev servers
 pnpm mobile:check     # mobile type check, tests, `expo install --check`
 pnpm mobile:remove    # delete the mobile app (web-only project)
+pnpm cli:test         # Go CLI: go vet + go test (needs Go 1.23+)
+pnpm cli:build        # cross-compile the CLI into public/downloads/ (+ SHA256SUMS.txt)
+pnpm cli:remove       # delete the CLI and its server pieces
 pnpm build            # production build
 pnpm check[:fix]      # Biome lint+format
 pnpm test             # unit tests (Vitest)
@@ -240,15 +253,40 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   credit, housing, insurance, healthcare, education) need more than the default
   disclosure — see `docs/legal.md`.
 
-## App CLIs
+## App CLI
 
-If the app gets a CLI, follow [ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md):
-- **Install:** one line (`curl -fsSL https://<app>/install.sh | sh`) for a single binary, with no toolchain or repo checkout needed.
-- **Sign in:** `<cli> login` opens the browser to sign in or sign up and approve, like `claude login`. It falls back to a short code when there is no browser. Never make a person paste a token.
-- **Agent use:** JSON output for agents, plus `logout`, `whoami`, `update` and `mcp`.
-- **Headless tokens:** only for CI.
+The template ships the CLI that [ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md)
+requires ([ADR-0028](./docs/adr/0028-cli-section-in-template.md),
+[docs/setup/cli.md](./docs/setup/cli.md)): one-line install, `<cli> login`
+through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
+`update`, JSON when not on a terminal, and `<cli> mcp`. `<cli>` is the app name.
 
-Copy from the reference implementation in lurking-walrus/sales-tools (`cli/`, `/cli-auth`).
+- `/api/v1` routes use `withCliBearer()` (`src/lib/cli/bearer.ts`): bearer
+  access tokens only, **never cookies**. Don't put `/api/v1` behind
+  `withApiSession()`, and don't accept CLI tokens on other routes.
+- Codes and tokens are stored only as SHA-256 hashes; `/cli-auth` redirects
+  only to loopback (or shows an out-of-band code). Don't widen
+  `isAllowedRedirect()` (`src/lib/cli/oauth.ts`) or weaken its tests.
+- The CLI name lives in `cli/identity.go` and `src/lib/cli/identity.ts`
+  (`rename-app.sh` sets both; a test checks they match).
+- Go is standard library only. Run `pnpm cli:test` after touching `cli/`; CI's
+  `CLI (go vet, go test)` job also checks `gofmt` and cross-compiles.
+
+### Add a command end to end
+
+1. **Command function** in `src/lib/<feature>/commands.ts`: `(userId, input)`,
+   Zod-validated, ownership-checked. The web's server action calls it too.
+2. **`/api/v1` route**: `withCliBearer()` + `readBody(request, schema)` + the
+   command function; answer with `json()` / `apiError()`. Keep it backward
+   compatible (installed CLIs lag).
+3. **CLI command**: append an `operation` to `cli/operations.go`.
+4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
+5. **Tests**: Vitest for the route against `createTestDb()` (PGlite), a Go test
+   in `cli/operations_test.go` with the fake server; extend `e2e/cli.spec.ts`
+   for flows that matter end to end.
+
+Copy the `me` / `me set-name` example (`src/lib/profile/commands.ts` →
+`src/app/api/v1/me/route.ts` → `cli/operations.go`).
 
 ## Provisioning & CLIs
 
@@ -282,7 +320,8 @@ create a repo/environment secret named `CLOUDFLARE_API_TOKEN` or
   sign-up→dashboard→sign-out + protected-route redirect (`auth.spec`), the home
   page (`home.spec`), password-reset pages (`password-reset.spec`), the
   verification-resend page + dashboard resend button (`verify-email.spec`), and
-  the support form (`support.spec`). Shared sign-up helper in `e2e/helpers.ts`.
+  the support form (`support.spec`), and the CLI's browser and typed-code login
+  plus device sign-out (`cli.spec`, needs Go). Shared sign-up helper in `e2e/helpers.ts`.
 - **E2E is local-only.** GitHub Actions never runs Playwright, including for
   Dependabot and manual dispatches. Run `pnpm e2e` before merging changes to a
   covered flow or releasing; see [ADR-0024](./docs/adr/0024-e2e-local-only.md).
@@ -298,6 +337,8 @@ create a repo/environment secret named `CLOUDFLARE_API_TOKEN` or
   called from `.github/workflows/{ci,lockfile,dependabot-auto-merge}.yml`.
   Dependabot patch/minor PRs auto-merge once these pass —
   see [docs/maintenance/dependabot.md](./docs/maintenance/dependabot.md).
+- A local job in `ci.yml`, **`CLI (go vet, go test)`**, is required too
+  (gofmt, vet, `go test -race`, cross-compile); `pnpm cli:remove` deletes it.
 - A local job in `ci.yml`, **`Mobile (type check, tests)`**, is also required:
   `pnpm mobile:check` (Expo check offline) plus an Android + iOS Metro export.
   Don't path-filter it. Dependabot doesn't bump Expo SDK packages; upgrade with

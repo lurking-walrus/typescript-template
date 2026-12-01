@@ -1,6 +1,7 @@
 import { Card } from "@kornorg/design-system";
 import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { BillingButton } from "@/components/billing-button";
 import { ResendVerificationButton } from "@/components/resend-verification-button";
 import { SignOutButton } from "@/components/sign-out-button";
@@ -53,6 +54,20 @@ export default async function DashboardPage() {
 					<BillingButton hasSubscription={Boolean(activeSub)} />
 				</Card>
 			)}
+
+			{/* cli:begin */}
+			<Card className="flex items-center justify-between p-6">
+				<div>
+					<p className="text-sm font-medium">Command line</p>
+					<p className="text-sm text-muted-foreground">
+						Use your account from a terminal or an AI agent.
+					</p>
+				</div>
+				<Link href="/settings/cli" className="text-sm font-medium hover:underline">
+					Set up →
+				</Link>
+			</Card>
+			{/* cli:end */}
 
 			<p className="text-sm text-muted-foreground">
 				This page is protected by <code className="font-mono">requireUser()</code>. Replace it with

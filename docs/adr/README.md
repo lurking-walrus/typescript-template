@@ -59,3 +59,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0025](./0025-typescript-7.md) | TypeScript 7 (native compiler) and its tsconfig conventions | Accepted |
 | [0026](./0026-web-and-mobile-workspace.md) | Web and mobile in one pnpm workspace | Accepted |
 | [0027](./0027-cli-browser-login-zero-setup.md) | App CLIs sign in through the browser and need no setup | Accepted |
+| [0028](./0028-cli-section-in-template.md) | CLI section in the template, Go, optional like mobile | Accepted |

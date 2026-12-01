@@ -68,6 +68,21 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # cli:begin
+      # The CLI (cli/, Go stdlib only) for every OS/arch, into public/downloads/
+      # so `sst deploy` serves it at /downloads/ with SHA256SUMS.txt (ADR-0028).
+      - name: Install Go
+        run: bash scripts/install-go.sh
+
+      - name: Build the CLI
+        env:
+          CLI_VERSION: ${{ github.sha }}
+          # Same rule as appUrl() in sst.config.ts: the binary's default server.
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          APPS_DOMAIN: ${{ vars.APPS_DOMAIN }}
+        run: bash scripts/build-cli.sh
+      # cli:end
+
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
         with:

@@ -1,0 +1,36 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import { copyOfTemplate } from "./template-scripts";
+
+/** scripts/rename-app.sh: the CLI takes the app's name, or goes with --no-cli. */
+
+const dirs: string[] = [];
+const rename = (...args: string[]) => {
+	const dir = copyOfTemplate("rename-app-");
+	dirs.push(dir);
+	execFileSync("bash", ["scripts/rename-app.sh", ...args], { cwd: dir, encoding: "utf8" });
+	return (file: string) => readFileSync(join(dir, file), "utf8");
+};
+
+afterAll(() => {
+	for (const dir of dirs) rmSync(dirname(dir), { recursive: true, force: true });
+});
+
+describe("rename-app.sh", () => {
+	it("names the CLI binary after the app, in Go and TypeScript", () => {
+		const read = rename("acme-notes");
+		expect(read("cli/identity.go")).toMatch(/cliName\s+= "acme-notes"/);
+		expect(read("cli/identity.go")).toMatch(/appTitle\s+= "Acme Notes"/);
+		expect(read("src/lib/cli/identity.ts")).toContain('export const CLI_NAME = "acme-notes";');
+		expect(JSON.parse(read("package.json")).name).toBe("acme-notes");
+	}, 60_000);
+
+	it("removes the CLI with --no-cli", () => {
+		const read = rename("acme-notes", "--no-cli");
+		expect(() => read("cli/identity.go")).toThrow();
+		expect(JSON.parse(read("package.json")).scripts["cli:build"]).toBeUndefined();
+		expect(existsSync(join(dirs.at(-1) ?? "", "src/lib/cli"))).toBe(false);
+	}, 120_000);
+});

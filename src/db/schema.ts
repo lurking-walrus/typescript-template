@@ -136,3 +136,59 @@ export const supportRequest = pgTable(
 		index("support_request_email_created_at_idx").on(table.email, table.createdAt),
 	],
 );
+
+// cli:begin
+/* -------------------------------------------------------------------------- */
+/*  CLI sign-in (ADR-0027, ADR-0028)                                            */
+/*  `<cli> login` gets an authorization code from the /cli-auth approval page   */
+/*  and swaps it for a token pair. Only SHA-256 hashes of codes and tokens are  */
+/*  stored. Each `cli_session` row is one signed-in device, listed (and signed  */
+/*  out) in Settings → Command line. `pnpm cli:remove` deletes both tables.     */
+/* -------------------------------------------------------------------------- */
+
+export const cliAuthCode = pgTable(
+	"cli_auth_code",
+	{
+		codeHash: text("code_hash").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		// PKCE S256 challenge and the exact redirect URI the code was issued for.
+		codeChallenge: text("code_challenge").notNull(),
+		redirectUri: text("redirect_uri").notNull(),
+		deviceName: text("device_name").notNull(),
+		expiresAt: timestamp("expires_at").notNull(),
+		// Set when the code is exchanged; a code works once.
+		usedAt: timestamp("used_at"),
+		createdAt: timestamp("created_at")
+			.$defaultFn(() => new Date())
+			.notNull(),
+	},
+	(table) => [index("cli_auth_code_user_id_idx").on(table.userId)],
+);
+
+export const cliSession = pgTable(
+	"cli_session",
+	{
+		id: text("id")
+			.primaryKey()
+			.$defaultFn(() => crypto.randomUUID()),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		deviceName: text("device_name").notNull(),
+		accessTokenHash: text("access_token_hash").notNull().unique(),
+		accessExpiresAt: timestamp("access_expires_at").notNull(),
+		// Rotated on every refresh; the expiry moves forward each time, so a
+		// device stays signed in until it goes unused for the refresh lifetime.
+		refreshTokenHash: text("refresh_token_hash").notNull().unique(),
+		refreshExpiresAt: timestamp("refresh_expires_at").notNull(),
+		lastUsedAt: timestamp("last_used_at"),
+		revokedAt: timestamp("revoked_at"),
+		createdAt: timestamp("created_at")
+			.$defaultFn(() => new Date())
+			.notNull(),
+	},
+	(table) => [index("cli_session_user_id_idx").on(table.userId)],
+);
+// cli:end

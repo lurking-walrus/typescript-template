@@ -37,6 +37,14 @@ mobile payments, store release, and in-app account deletion are not built.
 Setup and details: [`docs/setup/mobile.md`](./docs/setup/mobile.md);
 the decision: [ADR-0026](./docs/adr/0026-web-and-mobile-workspace.md).
 
+## Command-line tool
+
+`cli/` is a Go CLI named after the app: `curl -fsSL https://<app>/install.sh | sh`,
+then `<app> login` signs in through the browser, and `<app> mcp` gives AI agents
+the same operations as MCP tools. Don't need it? Run `pnpm cli:remove`, or rename
+with `--no-cli`. Details: [`docs/setup/cli.md`](./docs/setup/cli.md);
+the decision: [ADR-0028](./docs/adr/0028-cli-section-in-template.md).
+
 ## Stack
 
 | Tool | Purpose |
