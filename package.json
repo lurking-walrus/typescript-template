@@ -40,20 +40,20 @@
     "sst:check": "sst install"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.91",
-    "@ai-sdk/openai": "^4.0.104",
+    "@ai-sdk/anthropic": "^4.0.112",
+    "@ai-sdk/openai": "^4.0.126",
     "@app/shared": "workspace:*",
-    "@aws-sdk/client-sesv2": "^3.1159.0",
-    "@kornorg/design-system": "^0.8.0",
-    "@neondatabase/serverless": "^1.2.0",
+    "@aws-sdk/client-sesv2": "^3.1181.0",
+    "@kornorg/design-system": "^0.9.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@t3-oss/env-nextjs": "^0.13.11",
-    "ai": "^7.0.156",
+    "ai": "^7.0.185",
     "ai-sdk-provider-claude-code": "4.4.1",
-    "ai-sdk-provider-codex-cli": "2.3.0",
-    "better-auth": "^1.7.28",
+    "ai-sdk-provider-codex-cli": "2.4.0",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
-    "next-safe-action": "^8.7.3",
+    "next-safe-action": "^8.7.4",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -61,9 +61,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.4",
-    "@electric-sql/pglite": "0.5.16",
-    "@playwright/test": "^1.64.1",
+    "@biomejs/biome": "^2.6.9",
+    "@electric-sql/pglite": "0.6.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",
     "@types/pg": "^8.23.1",
@@ -71,11 +71,11 @@
     "@types/react-dom": "^19",
     "dotenv-cli": "^11.1.0",
     "drizzle-kit": "^0.31.11",
-    "google-auth-library": "^11.3.2",
+    "google-auth-library": "^11.3.4",
     "sst": "^4.17.2",
     "tailwindcss": "^4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "overrides": {
