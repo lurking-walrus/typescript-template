@@ -25,7 +25,7 @@ jobs:
   branch:
     name: Create branch + migrate
     if: vars.NEON_PROJECT_ID != '' && github.event.action != 'closed' && github.actor != 'dependabot[bot]'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
     permissions:
       contents: read
       pull-requests: write
@@ -71,7 +71,7 @@ jobs:
   cleanup:
     name: Delete preview branch
     if: vars.NEON_PROJECT_ID != '' && github.event.action == 'closed'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
     steps:
       - name: Delete Neon branch
         uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3

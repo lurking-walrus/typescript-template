@@ -26,7 +26,7 @@ jobs:
     # A required status check (.github/rulesets/default-branch.json): keep the
     # name in sync there. `pnpm cli:remove` deletes this job. See ADR-0028.
     name: CLI (go vet, go test)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,7 +46,7 @@ jobs:
 
   adr-index:
     name: ADR index check
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Unique ADR numbers, complete index
@@ -58,7 +58,7 @@ jobs:
     # name in sync there, and don't add a path filter or `if:` — a required
     # check that never reports blocks every merge. See ADR-0026.
     name: Mobile (type check, tests)
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
     timeout-minutes: 20
     env:
       EXPO_NO_TELEMETRY: "1"
