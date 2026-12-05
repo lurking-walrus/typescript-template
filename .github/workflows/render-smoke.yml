@@ -20,7 +20,7 @@ jobs:
     # render regressions (e.g. a "use client" page reading useSearchParams() that
     # paints blank under the strict CSP) that `pnpm dev` and the dev-server E2E
     # never exercise. See scripts/render-smoke.mts and ADR-0021.
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER == 'true' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
 
     env:
       # Placeholders only. `next build` never connects to the database, and the
