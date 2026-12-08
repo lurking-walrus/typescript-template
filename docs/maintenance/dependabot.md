@@ -41,6 +41,10 @@ prefixed by the caller job name. Required status checks on the `main` ruleset:
 - **`Gitleaks (full history)`** — the secret scan (`secret-scan.yml`). It covers
   all history, so a finding blocks every PR until the credential is revoked or a
   reviewed false positive is added to `.gitleaksignore`.
+- **`Destructive migration check`**: `migration-safety.yml` fails a PR that
+  adds a migration which drops, truncates or retypes data, unless the PR carries
+  the `destructive-migration` label. It runs only on pull requests, so require it
+  once it has run on one.
 
 Editing `.github/rulesets/default-branch.json` changes nothing on GitHub by
 itself: apply it with `scripts/setup-branch-protection.sh`, in this repo and in
