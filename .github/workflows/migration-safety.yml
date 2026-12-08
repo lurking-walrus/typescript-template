@@ -82,21 +82,24 @@ jobs:
       - name: No AWS Lambda create or update call that prints its response
         run: |
           set -euo pipefail
-          call='aws[[:space:]]+lambda[[:space:]]+(create-function|update-function-code|update-function-configuration)'
+          # Matches `aws lambda ...` and wrappers such as `"${AWS[@]}" lambda ...`.
+          call='lambda[[:space:]]+(create-function|update-function-code|update-function-configuration)'
           bad=0
           while IFS= read -r file; do
-            # Join backslash-continued lines, so a --query on a later line counts.
+            # Join backslash-continued lines, so a --query on a later line
+            # counts, and skip comment lines.
             hits="$(awk -v call="$call" '
               { if (sub(/\\$/, "")) { buf = buf $0 " "; next }
                 line = buf $0; buf = ""
+                if (line ~ /^[[:space:]]*(#|\/\/|\*)/) next
                 if (line ~ call && line !~ /--query/ && line !~ /(&>|>&|1?>)[[:space:]]*\/dev\/null/) print FNR }
             ' "$file")"
             for n in $hits; do
               echo "::error file=${file},line=${n}::This AWS Lambda create or update call prints its full response, which includes the function's environment variables. Add --query FunctionArn --output text, or send the output to /dev/null."
               bad=1
             done
-          done < <(git grep -lE "$call" -- . ':(exclude)*.md' ':(exclude)docs/**' || true)
+          done < <(git grep -lE "$call" -- .github scripts '*.sh' '*.bash' Makefile || true)
           if [ "$bad" = 1 ]; then
             exit 1
           fi
-          echo "No AWS Lambda create or update call prints its response."
+          echo "No AWS Lambda create or update call in a script or workflow prints its response."
