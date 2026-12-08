@@ -132,6 +132,10 @@ fi
 echo
 echo "✓ The CLI is removed. Review the diff (including the new drizzle/ migration), then run:"
 echo "    pnpm check && pnpm typecheck && pnpm test"
+if [ "$SCHEMA_BEFORE" != "$(cat src/db/schema.ts 2>/dev/null || true)" ]; then
+	echo "The new migration drops the CLI tables, so its pull request needs the destructive-migration label"
+	echo "to pass the Destructive migration check (docs/maintenance/database-migrations.md)."
+fi
 echo "Docs still describe the CLI (CLAUDE.md, AGENTS.md, docs/setup/cli.md); edit or delete those passages."
 if [ -f .github/rulesets/default-branch.json ]; then
 	echo "If branch protection was already applied on GitHub, re-apply it:"

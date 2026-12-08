@@ -42,6 +42,9 @@ git push
   explicitly as a step *before* `sst deploy`, where `DATABASE_URL` is a real,
   reachable database. Plain local `pnpm build` and CI's build job (fake
   placeholder `DATABASE_URL`) skip it by default.
+- With `FORCE_DB_MIGRATIONS=1`, an empty `DATABASE_URL` is an error, not a
+  skip, so a deploy can never ship code whose migrations silently did not run.
+  The deploy workflow also checks every credential it needs as its first step.
 - To test the full deploy path locally against your dev database:
   `FORCE_DB_MIGRATIONS=1 pnpm build`.
 - To skip migrations on a deploy (e.g. you already applied them by hand): set
@@ -97,6 +100,17 @@ committed — see "What not to do" below.
 migration file — good for iterating on a shape you haven't committed to yet.
 Once it's settled, run `pnpm db:generate` to capture it as a real migration.
 Never use `db:push` against a preview or production database.
+
+### Dropping or retyping data (needs a label)
+
+A merge to main deploys on its own, and a rollback restores code, never data.
+So the `Destructive migration check` job (`.github/workflows/migration-safety.yml`)
+fails any pull request that adds a `drizzle/*.sql` file containing `DROP TABLE`,
+`DROP COLUMN`, `DROP SCHEMA`, `TRUNCATE`, `DELETE FROM`, or a column type change
+(`ALTER COLUMN ... TYPE` / `SET DATA TYPE`). Prefer an additive change (add the
+new column, backfill, switch the code, drop the old one in a later release). When
+the loss is intended, add the `destructive-migration` label to the pull request;
+the check re-runs and passes with warnings.
 
 ## What NOT to do
 
