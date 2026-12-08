@@ -42,7 +42,17 @@ jobs:
     # ceiling is generous: it only stops a hung job holding a slot for hours.
     timeout-minutes: 60
     if: vars.AWS_DEPLOY_ROLE_ARN != ''
-    runs-on: ubuntu-latest
+    # Fail-safe deploy routing (gh-automation-private docs/CI-RUNNER-ROUTING.md,
+    # "Fail-safe routing"): `!= 'false'`, so an unset or unreadable switch means
+    # the fleet, and DEPLOY_RUNNER_CLASS=hosted still selects GitHub-hosted
+    # runners. GitHub-hosted minutes are billing-blocked for private
+    # repositories in this org, so a bare `ubuntu-latest` never starts there;
+    # in this public template the expression resolves to ubuntu-latest. The
+    # fleet target is the ephemeral WSL slots, not the Mac `container` pool:
+    # those containers reach the internet only through an HTTP proxy, and the
+    # migration step below opens a raw Postgres connection
+    # (scripts/db-migrate.mts, `pg`) that cannot leave them.
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","wsl"]' || '["ubuntu-latest"]') }}
     environment: production
     permissions:
       contents: read
@@ -50,6 +60,30 @@ jobs:
       # fails with a confusing "Not authorized to perform sts:AssumeRoleWithWebIdentity".
       id-token: write
     steps:
+      # First, before checkout or any AWS call. An empty DATABASE_URL used to
+      # make `pnpm db:deploy` skip the migrations silently and then ship code
+      # that expects them; an empty Cloudflare value would fail `sst deploy`
+      # partway through. Values are never printed; only the names of the
+      # empty ones are.
+      - name: Fail closed on missing credentials
+        env:
+          AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDFLARE_DNS_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}
+          CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
+          CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in AWS_DEPLOY_ROLE_ARN DATABASE_URL CLOUDFLARE_DNS_API_TOKEN CLOUDFLARE_ZONE_ID CLOUDFLARE_DEFAULT_ACCOUNT_ID; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error title=Missing deploy credential::${name} is empty or unreadable. On GitHub Free a private repository cannot read organization secrets or variables, or environment secrets. Nothing was changed."
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ] || exit 1
+          echo "Every credential the deploy needs is present."
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Install pnpm
@@ -94,6 +128,8 @@ jobs:
       - name: Apply database migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # With this set, scripts/db-deploy.sh fails on an empty DATABASE_URL
+          # instead of skipping the migrations.
           FORCE_DB_MIGRATIONS: "1"
         run: pnpm db:deploy
 
@@ -105,4 +141,43 @@ jobs:
           CLOUDFLARE_ZONE_ID: ${{ vars.CLOUDFLARE_ZONE_ID }}
           # SST can't look the account up with a DNS-only token.
           CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
-        run: pnpm sst deploy --stage production
+        # The output is kept in a file so the health check can read the url
+        # even if .sst/outputs.json is missing.
+        run: |
+          set -o pipefail
+          pnpm sst deploy --stage production 2>&1 | tee "$RUNNER_TEMP/sst-deploy.txt"
+
+      # The site as a visitor reaches it, at the url `sst deploy` reported:
+      # / must answer 2xx (redirects followed), and so must the first
+      # /_next/static asset it references (served from S3 through CloudFront,
+      # apart from the Lambda). Retried, because CloudFront and a new function
+      # take a moment to settle. A failure fails the run. There is no
+      # automatic rollback for an SST deploy here.
+      - name: Health-check the deployed site
+        run: |
+          set -uo pipefail
+          url="$(node -e 'try { process.stdout.write(String(require("./.sst/outputs.json").url || "")) } catch {}')"
+          if [ -z "$url" ]; then
+            url="$(grep -oE '^[[:space:]]*url: https://[^[:space:]]+' "$RUNNER_TEMP/sst-deploy.txt" 2>/dev/null | tail -n 1 | sed -E 's/^[[:space:]]*url: //')"
+          fi
+          url="${url%/}"
+          if [ -z "$url" ]; then
+            echo "::error::sst deploy reported no url output, so the deployed site cannot be checked"
+            exit 1
+          fi
+          page="$RUNNER_TEMP/home.html"
+          for i in 1 2 3 4 5 6; do
+            code="$(curl -sS -L --max-time 30 -o "$page" -w '%{http_code}' "$url/" || true)"
+            asset="$(grep -oE '/_next/static/[A-Za-z0-9._~%/-]+\.(js|css)' "$page" 2>/dev/null | head -n 1)"
+            asset_code=none
+            if [ -n "$asset" ]; then
+              asset_code="$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$url$asset" || true)"
+            fi
+            echo "attempt $i: $url/ answered ${code:-000}; ${asset:-no static asset referenced} answered $asset_code"
+            if [[ "$code" == 2* ]] && [[ "$asset_code" == 2* ]]; then
+              exit 0
+            fi
+            [ "$i" -lt 6 ] && sleep 20
+          done
+          echo "::error title=Health check failed::$url did not serve / and its static assets with 2xx after a deploy"
+          exit 1

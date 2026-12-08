@@ -81,6 +81,8 @@ describe("remove-cli.sh", () => {
 		const sql = read(`drizzle/${migration}`);
 		expect(sql).toContain('DROP TABLE "cli_session"');
 		expect(sql).toContain('DROP TABLE "cli_auth_code"');
+		// The Destructive migration check fails that migration without the label.
+		expect(output).toContain("destructive-migration label");
 	});
 
 	it("removes the dashboard link without leaving an unused import", () => {

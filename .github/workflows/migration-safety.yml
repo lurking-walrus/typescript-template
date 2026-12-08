@@ -1,0 +1,102 @@
+name: Migration safety
+
+# Production deploys start on their own after every merge to main, so nothing
+# a human would have caught at deploy time can be left to a human. This check
+# stops two things before merge:
+#
+#   1. A new migration that destroys data (DROP TABLE/COLUMN/SCHEMA, TRUNCATE,
+#      DELETE FROM, or a column type change). It passes only when the pull
+#      request carries the `destructive-migration` label, which is the explicit
+#      "yes, I mean it" for a change that a rollback cannot undo.
+#   2. An AWS Lambda create or update call that would print its full response,
+#      which includes the function's environment variables, into a public or
+#      shared Actions log.
+#
+# Runs on every pull request with no path filter, and again when a label is
+# added or removed, so the job can be a required status check.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  destructive-migration:
+    name: Destructive migration check
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: No destructive SQL in new migrations without the label
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          # Read from the event payload, so adding or removing the label
+          # re-runs this check with the new answer.
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'destructive-migration') }}
+          MIGRATIONS: drizzle
+        run: |
+          set -euo pipefail
+          added="$(git diff --name-only --no-renames --diff-filter=A "origin/${BASE_REF}...HEAD" -- "$MIGRATIONS/*.sql")"
+          if [ -z "$added" ]; then
+            echo "This pull request adds no migration files under $MIGRATIONS/."
+            exit 0
+          fi
+          pattern='\b(DROP[[:space:]]+(TABLE|COLUMN|SCHEMA)|TRUNCATE|DELETE[[:space:]]+FROM|SET[[:space:]]+DATA[[:space:]]+TYPE)\b|\bALTER[[:space:]]+COLUMN\b[^;]*[[:space:]]TYPE\b'
+          # With the label the findings are warnings, so a passing check carries
+          # no error annotations.
+          level=error
+          if [ "$LABELED" = "true" ]; then
+            level=warning
+          fi
+          found=0
+          while IFS= read -r file; do
+            echo "Checking $file"
+            if matches="$(grep -inE "$pattern" "$file")"; then
+              found=1
+              while IFS= read -r match; do
+                echo "::${level} file=${file},line=${match%%:*}::Destructive statement in a new migration: ${match#*:}"
+              done <<<"$matches"
+            fi
+          done <<<"$added"
+          if [ "$found" = 0 ]; then
+            echo "No destructive statements in the new migrations."
+            exit 0
+          fi
+          if [ "$LABELED" = "true" ]; then
+            echo "::warning title=Destructive migration allowed::The pull request carries the destructive-migration label, so the statements above will run against production on the next deploy."
+            exit 0
+          fi
+          echo "::error title=Destructive migration::A new migration drops, truncates, deletes or retypes data. Production deploys run on their own after merge and a rollback cannot restore data, so make the change additive, or add the destructive-migration label to this pull request if the loss is intended."
+          exit 1
+
+      - name: No AWS Lambda create or update call that prints its response
+        run: |
+          set -euo pipefail
+          call='aws[[:space:]]+lambda[[:space:]]+(create-function|update-function-code|update-function-configuration)'
+          bad=0
+          while IFS= read -r file; do
+            # Join backslash-continued lines, so a --query on a later line counts.
+            hits="$(awk -v call="$call" '
+              { if (sub(/\\$/, "")) { buf = buf $0 " "; next }
+                line = buf $0; buf = ""
+                if (line ~ call && line !~ /--query/ && line !~ /(&>|>&|1?>)[[:space:]]*\/dev\/null/) print FNR }
+            ' "$file")"
+            for n in $hits; do
+              echo "::error file=${file},line=${n}::This AWS Lambda create or update call prints its full response, which includes the function's environment variables. Add --query FunctionArn --output text, or send the output to /dev/null."
+              bad=1
+            done
+          done < <(git grep -lE "$call" -- . ':(exclude)*.md' ':(exclude)docs/**' || true)
+          if [ "$bad" = 1 ]; then
+            exit 1
+          fi
+          echo "No AWS Lambda create or update call prints its response."
