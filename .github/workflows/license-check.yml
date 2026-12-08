@@ -1,0 +1,28 @@
+name: License check
+
+# Checks every production dependency's license against the org licensing
+# policy's "Dependency licenses" table (docs/legal/licensing-policy.md):
+# allowed passes, review first is listed in the job summary, and owner
+# sign-off or an unknown license fails with the package and its license.
+# Owner-approved exceptions go in .github/license-exceptions.json; only the
+# owner adds one. See lurking-walrus/gh-automation README, "license-check.yml".
+#
+# Pilot (lurking-walrus/infra#24): not a required check. Keep it out of
+# .github/rulesets/default-branch.json until its findings are settled.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  licenses:
+    uses: lurking-walrus/gh-automation/.github/workflows/license-check.yml@93d079e800eb9a8cf7026fa1944a110057ecad03 # main 2026-12-08 (license check)
