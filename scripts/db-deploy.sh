@@ -43,9 +43,12 @@ if [ -f .env ]; then
 	set -a && source .env && set +a
 fi
 
+# FORCE_DB_MIGRATIONS=1 means "migrate now". Skipping here used to let a
+# deploy with an empty DATABASE_URL ship code that expects migrations that
+# never ran, so an empty value is an error, not a skip.
 if [ -z "${DATABASE_URL:-}" ]; then
-	echo "→ Skipping DB migrations (DATABASE_URL not set)"
-	exit 0
+	echo "✗ FORCE_DB_MIGRATIONS=1 but DATABASE_URL is empty, so no migration can run. Set DATABASE_URL, or SKIP_DB_MIGRATIONS=1 to skip on purpose." >&2
+	exit 1
 fi
 
 echo "→ Applying pending DB migrations"

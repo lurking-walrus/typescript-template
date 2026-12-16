@@ -35,6 +35,14 @@ the app.
   validation and hostname records. See the next section: it is one shared org
   secret plus two variables, **not** a token per app.
 
+Once `AWS_DEPLOY_ROLE_ARN` is set, the job's first step fails, naming the
+missing one, if any of the others is empty, before checkout or any AWS call.
+After `sst deploy` it requests the deployed URL and one `/_next/static` asset
+(6 tries, 20 seconds apart) and fails the run on anything but 2xx. The
+`Destructive migration check` job (`.github/workflows/migration-safety.yml`)
+blocks a pull request that adds a data-destroying migration unless it carries
+the `destructive-migration` label.
+
 ### Cloudflare DNS access: one org secret, no per-app token
 
 The organization keeps a single Cloudflare API token for DNS, stored as the
