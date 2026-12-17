@@ -96,7 +96,7 @@ jobs:
           # No `cache: pnpm`. This job holds production credentials, so it must
           # never save a cache, and on the self-hosted fleet restoring the
           # ~450 MB store from GitHub's cache took 200-270 s where a cold
-          # install from npm takes ~10 s (.github-private#437).
+          # install from npm takes ~10 s (gh-automation-private#437).
           package-manager-cache: false
 
       - name: Install dependencies
