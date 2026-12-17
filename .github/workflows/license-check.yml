@@ -7,8 +7,10 @@ name: License check
 # Owner-approved exceptions go in .github/license-exceptions.json; only the
 # owner adds one. See lurking-walrus/gh-automation README, "license-check.yml".
 #
-# Pilot (lurking-walrus/infra#24): not a required check. Keep it out of
-# .github/rulesets/default-branch.json until its findings are settled.
+# Pilot (lurking-walrus/infra#24): enforcing since the owner's 2026-12-16
+# decision allowed BlueOak-1.0.0 and the Claude Agent SDK's own terms, the
+# last five findings. Not yet a required check: add it to
+# .github/rulesets/default-branch.json once it has been green on main.
 
 on:
   pull_request:
@@ -25,7 +27,4 @@ concurrency:
 
 jobs:
   licenses:
-    uses: lurking-walrus/gh-automation/.github/workflows/license-check.yml@05c21be4a7bd8dedd99375885c63d54a78de0ad1 # main 2026-12-08 (report-only input)
-    with:
-      # Report-only until the owner decides the 5 packages it flags (lurking-walrus/infra#24, 2026-12-08).
-      report-only: true
+    uses: lurking-walrus/gh-automation/.github/workflows/license-check.yml@7ed23f66a5b7dba945d3000b3d8eb8297c73abfa # main 2026-12-16 (BlueOak-1.0.0, Claude Agent SDK terms)
