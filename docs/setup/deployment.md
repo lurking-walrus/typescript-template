@@ -43,6 +43,16 @@ After `sst deploy` it requests the deployed URL and one `/_next/static` asset
 blocks a pull request that adds a data-destroying migration unless it carries
 the `destructive-migration` label.
 
+The migration and `sst deploy` steps run through `scripts/guard-deploy-log.sh`,
+which withholds any output line that carries a Lambda environment, a secret
+value or a private key and fails the step, so a secret never lands in the
+Actions log (lurking-walrus/infra#31). The `Deploy logs print no secrets` job
+(`.github/workflows/deploy-guards.yml`) keeps it that way on every pull
+request: it runs `scripts/check-deploy-logs.sh` (no shell tracing, no
+environment dumps, no AWS call that prints a secret), tests the guard, and
+fails a workflow whose deploy step skips the guard. A deploy command you add
+goes through the guard too, and into that job's pattern.
+
 ### Cloudflare DNS access: one org secret, no per-app token
 
 The organization keeps a single Cloudflare API token for DNS, stored as the

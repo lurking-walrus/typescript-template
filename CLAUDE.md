@@ -306,6 +306,12 @@ create a repo/environment secret named `CLOUDFLARE_API_TOKEN` or
 `CLOUDFLARE_DNS_API_TOKEN` (it shadows the org one). See
 `docs/setup/deployment.md`.
 
+**Deploy steps run through `scripts/guard-deploy-log.sh`** so a secret never
+reaches the Actions log (lurking-walrus/infra#31); the `Deploy logs print no
+secrets` check (`.github/workflows/deploy-guards.yml`) fails a pull request
+that adds an unguarded deploy step, shell tracing, or an environment dump. A
+line that must stay can end in `# deploy-log-ok: <reason>`.
+
 ## Testing
 
 - Unit: `*.test.ts(x)` alongside source or in `src/__tests__/`; `@/*` → `src/*`.
