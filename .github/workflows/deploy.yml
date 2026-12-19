@@ -131,7 +131,9 @@ jobs:
           # With this set, scripts/db-deploy.sh fails on an empty DATABASE_URL
           # instead of skipping the migrations.
           FORCE_DB_MIGRATIONS: "1"
-        run: pnpm db:deploy
+        # Through the log guard (scripts/guard-deploy-log.sh): output that
+        # carries a secret is withheld and fails the step (lurking-walrus/infra#31).
+        run: ./scripts/guard-deploy-log.sh pnpm db:deploy
 
       - name: Deploy
         env:
@@ -142,10 +144,15 @@ jobs:
           # SST can't look the account up with a DNS-only token.
           CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
         # The output is kept in a file so the health check can read the url
-        # even if .sst/outputs.json is missing.
+        # even if .sst/outputs.json is missing. It runs through the log guard
+        # (scripts/guard-deploy-log.sh, which also folds stderr into stdout):
+        # a line that carries a Lambda environment, a secret value or a private
+        # key is withheld from the log and the file, and fails the step
+        # (lurking-walrus/infra#31). pipefail keeps the guard's failing status
+        # through tee.
         run: |
           set -o pipefail
-          pnpm sst deploy --stage production 2>&1 | tee "$RUNNER_TEMP/sst-deploy.txt"
+          ./scripts/guard-deploy-log.sh pnpm sst deploy --stage production | tee "$RUNNER_TEMP/sst-deploy.txt"
 
       # The site as a visitor reaches it, at the url `sst deploy` reported:
       # / must answer 2xx (redirects followed), and so must the first
