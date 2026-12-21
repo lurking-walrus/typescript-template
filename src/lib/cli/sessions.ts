@@ -1,6 +1,7 @@
 import { and, desc, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { cliAuthCode, cliSession, user } from "@/db/schema";
+import { ownedBy } from "@/lib/auth/ownership";
 import { CLI_NAME } from "./identity";
 import {
 	ACCESS_TTL_S,
@@ -199,8 +200,9 @@ export async function listCliSessions(userId: string) {
 		})
 		.from(cliSession)
 		.where(
-			and(
-				eq(cliSession.userId, userId),
+			ownedBy(
+				cliSession.userId,
+				userId,
 				isNull(cliSession.revokedAt),
 				gt(cliSession.refreshExpiresAt, new Date()),
 			),
@@ -213,7 +215,7 @@ export async function signOutCliSession(userId: string, id: string): Promise<boo
 	const rows = await db
 		.update(cliSession)
 		.set({ revokedAt: new Date() })
-		.where(and(eq(cliSession.id, id), eq(cliSession.userId, userId), isNull(cliSession.revokedAt)))
+		.where(ownedBy(cliSession.userId, userId, eq(cliSession.id, id), isNull(cliSession.revokedAt)))
 		.returning({ id: cliSession.id });
 	return rows.length > 0;
 }

@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { env } from "@/env";
 import { auth } from "@/lib/auth";
+import { hasRole, type Role } from "./roles";
 import { TWO_FACTOR_SETUP_PAGE } from "./two-factor-page";
 import { needsTwoFactorSetup } from "./two-factor-policy";
 
@@ -31,4 +32,17 @@ export async function requireUser(options: { next?: string } = {}) {
 		redirect(twoFactorSetupHref(next));
 	}
 	return session.user;
+}
+
+/**
+ * Require a signed-in user with `role` (ADR-0031), for pages that only some people may open.
+ * Everyone else gets a 404, so the page's existence isn't revealed. Signed-out visitors and
+ * accounts without two-factor go through `requireUser()` first.
+ *
+ *   const admin = await requireRole("admin", { next: "/admin" });
+ */
+export async function requireRole(role: Role, options: { next?: string } = {}) {
+	const user = await requireUser(options);
+	if (!hasRole(user, role)) notFound();
+	return user;
 }

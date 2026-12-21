@@ -72,6 +72,8 @@ for (const file of [
 	".github/workflows/deploy.yml",
 	"src/db/schema.ts",
 	"src/app/(app)/dashboard/page.tsx",
+	"src/__tests__/tenant-isolation.specs.ts",
+	"src/lib/auth/account-deletion.test.ts",
 ]) {
 	edit(file, (text) => {
 		const kept = [];
