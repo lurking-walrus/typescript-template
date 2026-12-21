@@ -9,7 +9,7 @@ import {
 import { Button, Checkbox, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
 import { signIn, signUp } from "@/lib/auth-client";
@@ -30,26 +30,88 @@ function StrengthBar({ score }: { score: number }) {
 	);
 }
 
-function OAuthButtons({ next }: { next: string }) {
+/** Better Auth's error codes on a failed social sign-in, in words a person can act on. */
+function socialErrorMessage(code: string | null): string | null {
+	switch (code) {
+		case null:
+			return null;
+		case "signup_disabled":
+			return "There's no account for that address yet. Create one on the sign-up page.";
+		case "account_not_linked":
+			return "An account with this email exists, but its email isn't verified yet. Sign in with your password and verify it first.";
+		case "email_not_verified":
+			return "That provider hasn't verified the email address, so it can't be used here.";
+		case "access_denied":
+			return "Sign-in was cancelled.";
+		default:
+			return "That sign-in didn't work. Try again.";
+	}
+}
+
+function OAuthButtons({
+	next,
+	isSignUp,
+	agreedToTerms,
+	inviteCode,
+	onError,
+}: {
+	next: string;
+	isSignUp: boolean;
+	agreedToTerms: boolean;
+	inviteCode: string;
+	onError: (message: string) => void;
+}) {
 	const anyEnabled = env.NEXT_PUBLIC_GOOGLE_ENABLED || env.NEXT_PUBLIC_APPLE_ENABLED;
 	if (!anyEnabled) return null;
+	// Signing in never creates an account. Signing up does, only after the Terms checkbox, and
+	// the server checks the same switch, invitation and consent as for the email form.
+	const blocked = isSignUp && !agreedToTerms;
 
 	async function social(provider: "google" | "apple") {
-		await signIn.social({ provider, callbackURL: next });
+		const result = await signIn.social({
+			provider,
+			callbackURL: next,
+			errorCallbackURL: isSignUp ? "/sign-up" : "/sign-in",
+			...(isSignUp
+				? {
+						requestSignUp: true,
+						additionalData: {
+							legalAcceptedVersion: LEGAL_VERSION,
+							...(inviteCode ? { inviteCode } : {}),
+						},
+					}
+				: {}),
+		});
+		if (result?.error) onError(result.error.message ?? "That sign-in didn't work. Try again.");
 	}
 
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-2">
 				{env.NEXT_PUBLIC_GOOGLE_ENABLED && (
-					<Button type="button" variant="outline" onClick={() => social("google")}>
+					<Button
+						type="button"
+						variant="outline"
+						disabled={blocked}
+						onClick={() => social("google")}
+					>
 						Continue with Google
 					</Button>
 				)}
 				{env.NEXT_PUBLIC_APPLE_ENABLED && (
-					<Button type="button" variant="outline" onClick={() => social("apple")}>
+					<Button
+						type="button"
+						variant="outline"
+						disabled={blocked}
+						onClick={() => social("apple")}
+					>
 						Continue with Apple
 					</Button>
+				)}
+				{blocked && (
+					<span className="text-xs text-muted-foreground">
+						Agree to the Terms below to sign up with Google or Apple.
+					</span>
 				)}
 			</div>
 			<div className="flex items-center gap-3 text-xs text-muted-foreground">
@@ -80,7 +142,15 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [agreedToTerms, setAgreedToTerms] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(() =>
+		socialErrorMessage(searchParams.get("error")),
+	);
+	// An invitation link carries the code in the fragment, so it never reaches a server log.
+	const [inviteCode, setInviteCode] = useState("");
+	useEffect(() => {
+		const code = new URLSearchParams(window.location.hash.slice(1)).get("invite");
+		if (code) setInviteCode(code);
+	}, []);
 	const [unverified, setUnverified] = useState(false);
 	const [pending, setPending] = useState(false);
 
@@ -116,7 +186,8 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 					callbackURL: next,
 					legalAcceptedVersion: LEGAL_VERSION,
 					legalAcceptedAt: new Date(),
-				})
+					...(inviteCode ? { inviteCode } : {}),
+				} as Parameters<typeof signUp.email>[0])
 			: await signIn.email({ email, password });
 		setPending(false);
 		if (result.error) {
@@ -136,7 +207,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<OAuthButtons next={next} />
+			<OAuthButtons
+				next={next}
+				isSignUp={isSignUp}
+				agreedToTerms={agreedToTerms}
+				inviteCode={inviteCode}
+				onError={setError}
+			/>
 			<form onSubmit={onSubmit} className="flex flex-col gap-4">
 				{isSignUp && (
 					<div className="flex flex-col gap-1.5">
@@ -211,6 +288,22 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 							required
 						/>
 						{confirmError && <span className="text-xs text-destructive">{confirmError}</span>}
+					</div>
+				)}
+				{isSignUp && !env.NEXT_PUBLIC_SIGNUP_ENABLED && (
+					<div className="flex flex-col gap-1.5">
+						<Label htmlFor="invite">Invitation code</Label>
+						<Input
+							id="invite"
+							name="invite"
+							value={inviteCode}
+							onChange={(e) => setInviteCode(e.target.value)}
+							autoComplete="off"
+							placeholder="ABCDE-FGHJK-MNPQR-STVWX"
+						/>
+						<span className="text-xs text-muted-foreground">
+							Sign-up is by invitation. Your invitation link fills this in.
+						</span>
 					</div>
 				)}
 				{isSignUp && (

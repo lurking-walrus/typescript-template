@@ -60,3 +60,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0026](./0026-web-and-mobile-workspace.md) | Web and mobile in one pnpm workspace | Accepted |
 | [0027](./0027-cli-browser-login-zero-setup.md) | App CLIs sign in through the browser and need no setup | Accepted |
 | [0028](./0028-cli-section-in-template.md) | CLI section in the template, Go, optional like mobile | Accepted |
+| [0029](./0029-sign-up-closed-by-default.md) | Sign-up is closed by default, and Google sign-in follows the same rules | Accepted |

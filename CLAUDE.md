@@ -159,6 +159,12 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
 
 ## Auth
 
+- **Sign-up is closed by default** ([ADR-0029](./docs/adr/0029-sign-up-closed-by-default.md)):
+  only a new install's first account, invitations (`pnpm invite:create`), or
+  `NEXT_PUBLIC_SIGNUP_ENABLED`. A Google/Apple sign-in never creates an account by itself
+  (`disableImplicitSignUp`); the sign-up page asks for one after the Terms checkbox, and the
+  gates in `src/lib/auth/hardening.ts` check it the same way as the email form. Don't add a
+  provider to `trustedProviders`, and don't move rate limits back to memory.
 - Server instance: `src/lib/auth.ts`. Read the session with `getSession()` /
   `requireUser()` from `src/lib/auth/session.ts` in **every** protected page and
   server action — the `src/proxy.ts` cookie check is only an optimistic redirect.

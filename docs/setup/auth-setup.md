@@ -7,6 +7,28 @@ self-hosted — see [ADR-0012](../adr/0012-auth-better-auth.md).
 Redirect/callback URL shape for every provider: `<APP_URL>/api/auth/callback/<provider>`
 (register both `http://localhost:3000/...` and your production URL).
 
+## Who can sign up
+
+Sign-up is **invitation-only by default** (typescript-template#161,
+`src/lib/auth/hardening.ts`):
+
+- A new install's **first** account can always sign up, so the owner gets in.
+- After that, sign-up needs an invitation. Issue one with
+  `pnpm invite:create [email] [--days 7] [--note "..."]`: it prints a code and a
+  `/sign-up#invite=...` link once (only its SHA-256 is stored). With an email, only that
+  address can use it. It works once and expires (30 days at most).
+- `NEXT_PUBLIC_SIGNUP_ENABLED="1"` opens sign-up to anyone. Add it to your `.env` and
+  deploy settings by hand (the org's push rules block edits to `.env.example`).
+
+Google and Apple follow the same rules: "Continue with Google" on the **sign-in** page never
+creates an account. On the **sign-up** page it does, after the Terms checkbox, and only when
+sign-up is open or the invitation is good. A Google account links to an existing account
+with the same address only when both have a verified email.
+
+Other defaults: sign-in, sign-up, reset and two-factor attempts are rate limited per IP and
+counted in the database (`rate_limit` table), so the limit holds across Lambda instances;
+a password reset signs out every other session.
+
 ## Google
 
 1. Cloud Console → **OAuth consent screen** (External): add scopes `email`,
