@@ -39,7 +39,7 @@ describe("remove-cli.sh", () => {
 			"src/app/api/v1",
 			"src/app/install.sh",
 			"src/app/install.ps1",
-			"src/app/(app)/settings",
+			"src/app/(app)/settings/cli",
 		]) {
 			expect(existsSync(join(dir, path)), path).toBe(false);
 		}
@@ -87,7 +87,9 @@ describe("remove-cli.sh", () => {
 
 	it("removes the dashboard link without leaving an unused import", () => {
 		const page = read("src/app/(app)/dashboard/page.tsx");
-		expect(page).not.toMatch(/settings\/cli|cli:begin|next\/link/);
+		expect(page).not.toMatch(/settings\/cli|cli:begin/);
+		// The Security link (ADR-0030) still uses Link, so its import stays.
+		expect(page).toMatch(/settings\/security/);
 	});
 
 	it("leaves a project that passes Biome and the type check", () => {

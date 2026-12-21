@@ -1,4 +1,10 @@
-import { ME_PATH, type MeResponse, meResponseSchema } from "@app/shared/api";
+import {
+	ME_PATH,
+	type MeResponse,
+	meResponseSchema,
+	TWO_FACTOR_REQUIRED_ERROR,
+	TWO_FACTOR_SETUP_PATH,
+} from "@app/shared/api";
 import type { z } from "zod/v4";
 
 export const REQUEST_TIMEOUT_MS = 15_000;
@@ -57,6 +63,15 @@ export async function apiGet<T>(
 
 		if (response.status === 401) {
 			throw new ApiError("Your session has expired. Please sign in again.", 401);
+		}
+		if (response.status === 403) {
+			const refused: unknown = await response.json().catch(() => undefined);
+			if ((refused as { error?: unknown } | undefined)?.error === TWO_FACTOR_REQUIRED_ERROR) {
+				throw new ApiError(
+					`Your account needs two-factor sign-in. Set it up in the web app at ${deps.baseUrl}${TWO_FACTOR_SETUP_PATH}, then try again.`,
+					403,
+				);
+			}
 		}
 		if (!response.ok) {
 			throw new ApiError(`The server returned an error (${response.status}).`, response.status);

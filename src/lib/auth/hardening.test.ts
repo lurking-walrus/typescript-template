@@ -19,6 +19,8 @@ function build(db: TestDb, signupEnabled = false) {
 		legalVersion: LEGAL,
 		signupEnabled,
 		social: { google: { clientId: "id", clientSecret: "secret" } },
+		appUrl: BASE,
+		requireTwoFactor: false,
 	});
 	return betterAuth({
 		database: drizzleAdapter(db, {
@@ -29,6 +31,7 @@ function build(db: TestDb, signupEnabled = false) {
 				account: schema.account,
 				verification: schema.verification,
 				rateLimit: schema.rateLimit,
+				twoFactor: schema.twoFactor,
 			},
 		}),
 		secret: "test-secret-test-secret-test-secret-1234",

@@ -1,6 +1,6 @@
 import { APP_SCHEME } from "@app/shared/app";
 import { expoClient } from "@better-auth/expo/client";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { inferAdditionalFields, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 import * as SecureStore from "expo-secure-store";
 import { REQUEST_TIMEOUT_MS } from "./api-client";
@@ -27,5 +27,8 @@ export const authClient = createAuthClient({
 				legalAcceptedAt: { type: "date", required: false },
 			},
 		}),
+		// The code step of signing in (the web app's ADR-0030). No `onTwoFactorRedirect`:
+		// the sign-in screen reads `twoFactorRedirect` off the result and asks for the code.
+		twoFactorClient(),
 	],
 });

@@ -1,4 +1,5 @@
 import type { z } from "zod/v4";
+import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_ERROR } from "@/lib/auth/two-factor-policy";
 import { CLI_NAME } from "./identity";
 import { bearerAccessToken } from "./oauth";
 import { authenticateAccessToken, type CliUser } from "./sessions";
@@ -46,6 +47,14 @@ export function withCliBearer<P extends Record<string, string> = Record<string, 
 					"WWW-Authenticate": 'Bearer error="invalid_token"',
 				},
 			});
+		}
+		// A token minted before two-factor became required stops working until the
+		// account has an authenticator (ADR-0030).
+		// Imported here, not at the top, so modules that only use this file's helpers
+		// don't need a full environment (their tests have none).
+		const { env } = await import("@/env");
+		if (needsTwoFactorSetup(user, env.REQUIRE_TWO_FACTOR)) {
+			return apiError(403, TWO_FACTOR_REQUIRED_ERROR);
 		}
 		try {
 			return await handler(request, { user }, ((await route?.params) ?? {}) as P);

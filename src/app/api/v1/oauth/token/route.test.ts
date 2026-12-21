@@ -9,6 +9,14 @@ import { POST as token } from "./route";
 
 const testDb = vi.hoisted(() => ({ db: undefined as unknown as TestDb }));
 vi.mock("@/db", () => testDb);
+const twoFactor = vi.hoisted(() => ({ required: false }));
+vi.mock("@/env", () => ({
+	env: {
+		get REQUIRE_TWO_FACTOR() {
+			return twoFactor.required;
+		},
+	},
+}));
 
 /**
  * The CLI's HTTP contract end to end against real SQL: code exchange, the
@@ -118,6 +126,18 @@ describe("/api/v1/me", () => {
 		expect((await cookieOnly.json()).error).toMatch(/login/);
 		// A refresh token is not an access token.
 		expect((await me({ authorization: `Bearer ${pair.refresh_token}` })).status).toBe(401);
+	});
+
+	it("refuses a token while the account still has to set up two-factor (ADR-0030)", async () => {
+		const pair = await login();
+		twoFactor.required = true;
+		try {
+			const refused = await me({ authorization: `Bearer ${pair.access_token}` });
+			expect(refused.status).toBe(403);
+			expect(await refused.json()).toEqual({ error: "two_factor_required" });
+		} finally {
+			twoFactor.required = false;
+		}
 	});
 
 	it("validates a write and returns the issues", async () => {

@@ -90,7 +90,7 @@ for (const file of [
 		if (inside) fail(`"cli:begin" without "cli:end" in ${file}`);
 		if (!removed) return text;
 		let out = `${kept.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd()}\n`;
-		// The dashboard's link to Settings → Command line was the only Link.
+		// Drop the Link import if nothing else on the dashboard links anywhere.
 		if (/^import Link from "next\/link";$/m.test(out) && !/<Link\b/.test(out)) {
 			out = out.replace(/^import Link from "next\/link";\n/m, "");
 		}

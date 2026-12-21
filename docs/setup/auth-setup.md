@@ -29,6 +29,29 @@ Other defaults: sign-in, sign-up, reset and two-factor attempts are rate limited
 counted in the database (`rate_limit` table), so the limit holds across Lambda instances;
 a password reset signs out every other session.
 
+## Two-factor sign-in
+
+Two-factor sign-in is **required by default** ([ADR-0030](../adr/0030-two-factor-required-by-default.md),
+`src/lib/auth/two-factor.ts`):
+
+- After signing up, or the first time an existing account signs in, the app sends the person
+  to `/two-factor/setup`: scan a QR code (or type the key) into an authenticator app, enter its
+  code, and save the 10 backup codes, which are shown once.
+- Every sign-in then asks for a code from the app, or a backup code, after the password and
+  after Google or Apple alike. There are no emailed codes and no "trust this device".
+- Settings → Security makes new backup codes. Turning two-factor off is only offered when it
+  isn't required.
+- Accounts made with Google or Apple have no password, so they set it up without one.
+- `REQUIRE_TWO_FACTOR="false"` makes it optional. Set it in your `.env` and deploy settings by
+  hand (the org's push rules block edits to `.env.example`). The Playwright config sets it for
+  its own dev server.
+- While it is required, an account without it can't use JSON routes (`403
+  {"error":"two_factor_required"}`), server actions or the CLI, and the mobile app tells it to
+  set two-factor up in the web app first.
+- Someone who loses their phone and every backup code is locked out. To let them in, delete
+  their `two_factor` row and set `user.two_factor_enabled` to false; they set it up again at
+  the next sign-in.
+
 ## Google
 
 1. Cloud Console → **OAuth consent screen** (External): add scopes `email`,

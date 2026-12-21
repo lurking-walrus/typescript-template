@@ -143,7 +143,13 @@ export async function revokeByRefreshToken(refreshToken: string): Promise<void> 
 		);
 }
 
-export type CliUser = { id: string; name: string; email: string; sessionId: string };
+export type CliUser = {
+	id: string;
+	name: string;
+	email: string;
+	sessionId: string;
+	twoFactorEnabled: boolean;
+};
 
 /** The access token's owner, or null if the token is unknown, expired or signed out. */
 export async function authenticateAccessToken(token: string): Promise<CliUser | null> {
@@ -154,6 +160,7 @@ export async function authenticateAccessToken(token: string): Promise<CliUser | 
 			id: user.id,
 			name: user.name,
 			email: user.email,
+			twoFactorEnabled: user.twoFactorEnabled,
 		})
 		.from(cliSession)
 		.innerJoin(user, eq(user.id, cliSession.userId))
@@ -172,7 +179,13 @@ export async function authenticateAccessToken(token: string): Promise<CliUser | 
 			.set({ lastUsedAt: new Date() })
 			.where(eq(cliSession.id, row.sessionId));
 	}
-	return { id: row.id, name: row.name, email: row.email, sessionId: row.sessionId };
+	return {
+		id: row.id,
+		name: row.name,
+		email: row.email,
+		sessionId: row.sessionId,
+		twoFactorEnabled: row.twoFactorEnabled === true,
+	};
 }
 
 /** The user's signed-in devices, most recently used first. */

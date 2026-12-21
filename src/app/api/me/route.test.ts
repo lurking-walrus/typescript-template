@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
 const getSession = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } } }));
+vi.mock("@/lib/auth", () => ({ auth: { api: { getSession } }, twoFactorRequired: false }));
 
 const request = () =>
 	new Request("http://localhost:3000/api/me", {
