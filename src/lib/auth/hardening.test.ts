@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/test-db";
-import { hardenedAuthOptions } from "./hardening";
+import { hardenedAuthOptions, PASSWORD_RESET_POLICY } from "./hardening";
 import { hashInviteCode, normalizeInviteCode } from "./signup-invite";
 import { createInvite } from "./signup-invite-store";
 import { USER_ADDITIONAL_FIELDS } from "./user-fields";
@@ -13,6 +13,7 @@ import { USER_ADDITIONAL_FIELDS } from "./user-fields";
 const LEGAL = "2026-01-01";
 const BASE = "http://localhost:3000";
 let ip = 0;
+const resetTokens: string[] = [];
 
 function build(db: TestDb, signupEnabled = false) {
 	const hardening = hardenedAuthOptions({
@@ -40,7 +41,13 @@ function build(db: TestDb, signupEnabled = false) {
 		user: {
 			additionalFields: USER_ADDITIONAL_FIELDS,
 		},
-		emailAndPassword: { enabled: true },
+		emailAndPassword: {
+			enabled: true,
+			...PASSWORD_RESET_POLICY,
+			sendResetPassword: async ({ token }) => {
+				resetTokens.push(token);
+			},
+		},
 		socialProviders: hardening.socialProviders,
 		account: hardening.account,
 		databaseHooks: hardening.databaseHooks,
@@ -169,6 +176,32 @@ describe("sign-in hardening (typescript-template#161)", () => {
 		expect(statuses.slice(0, 5)).not.toContain(429);
 		expect(statuses[5]).toBe(429);
 		expect((await db.select().from(schema.rateLimit)).length).toBeGreaterThan(0);
+	});
+
+	it("a password reset signs the account out everywhere", async () => {
+		const auth = build(db, true);
+		expect((await signUp(auth, "owner@example.com")).status).toBe(200);
+		const signIn = () =>
+			post(auth, "/sign-in/email", {
+				email: "owner@example.com",
+				password: "correct horse battery staple 9",
+			});
+		expect((await signIn()).status).toBe(200);
+		expect((await signIn()).status).toBe(200);
+		expect((await db.select().from(schema.session)).length).toBe(3);
+
+		resetTokens.length = 0;
+		await post(auth, "/request-password-reset", {
+			email: "owner@example.com",
+			redirectTo: "/reset-password",
+		});
+		expect(resetTokens).toHaveLength(1);
+		const reset = await post(auth, "/reset-password", {
+			token: resetTokens[0],
+			newPassword: "a brand new passphrase 42",
+		});
+		expect(reset.status).toBe(200);
+		expect(await db.select().from(schema.session)).toEqual([]);
 	});
 
 	it("the invite script makes codes the server accepts", async () => {

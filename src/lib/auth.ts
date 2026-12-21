@@ -9,7 +9,7 @@ import * as schema from "@/db/schema";
 import { env } from "@/env";
 import { AccountDeletionBlockedError, accountDeletion } from "@/lib/auth/account-deletion";
 import { purgeAccountRows } from "@/lib/auth/account-purge";
-import { hardenedAuthOptions } from "@/lib/auth/hardening";
+import { hardenedAuthOptions, PASSWORD_RESET_POLICY } from "@/lib/auth/hardening";
 import { mobilePlugins, mobileTrustedOrigins } from "@/lib/auth/mobile";
 import { USER_ADDITIONAL_FIELDS } from "@/lib/auth/user-fields";
 import { sendEmail } from "@/lib/email";
@@ -63,8 +63,8 @@ export const auth = betterAuth({
 		// e2e stay frictionless. The verification email is still sent below.
 		requireEmailVerification: env.NODE_ENV === "production",
 		resetPasswordTokenExpiresIn: LINK_EXPIRY_SECONDS,
-		// A reset means the old password may be known to someone else: end every session.
-		revokeSessionsOnPasswordReset: true,
+		// A reset ends every session of the account (src/lib/auth/hardening.ts).
+		...PASSWORD_RESET_POLICY,
 		sendResetPassword: async ({ user, url }) => {
 			await sendEmail({
 				to: user.email,
