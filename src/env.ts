@@ -50,6 +50,10 @@ export const env = createEnv({
 		// Show the OAuth buttons only when the provider is configured.
 		NEXT_PUBLIC_GOOGLE_ENABLED: z.stringbool().default(false),
 		NEXT_PUBLIC_APPLE_ENABLED: z.stringbool().default(false),
+		// Anyone may create an account. Off by default: then sign-up needs an invitation
+		// (`pnpm invite:create`), except for a new install's first account
+		// (src/lib/auth/hardening.ts).
+		NEXT_PUBLIC_SIGNUP_ENABLED: z.stringbool().default(false),
 		// Surface the AI Disclosure footer link + <AiDisclosureNotice> once this
 		// app actually has an AI-facing feature. See src/app/(legal)/ai-disclosure.
 		NEXT_PUBLIC_AI_FEATURES_ENABLED: z.stringbool().default(false),
@@ -82,6 +86,7 @@ export const env = createEnv({
 		NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
 		NEXT_PUBLIC_GOOGLE_ENABLED: process.env.NEXT_PUBLIC_GOOGLE_ENABLED,
 		NEXT_PUBLIC_APPLE_ENABLED: process.env.NEXT_PUBLIC_APPLE_ENABLED,
+		NEXT_PUBLIC_SIGNUP_ENABLED: process.env.NEXT_PUBLIC_SIGNUP_ENABLED,
 		NEXT_PUBLIC_AI_FEATURES_ENABLED: process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED,
 		NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 		NEXT_PUBLIC_STRIPE_PRICE_ID: process.env.NEXT_PUBLIC_STRIPE_PRICE_ID,

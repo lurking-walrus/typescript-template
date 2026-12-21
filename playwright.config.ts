@@ -27,5 +27,8 @@ export default defineConfig({
 		command: `pnpm dev --port ${port}`,
 		url: baseURL,
 		reuseExistingServer: !process.env.CI,
+		// The suite signs up a new account per test; sign-up is invitation-only by default
+		// (src/lib/auth/hardening.ts). A dev server you started yourself needs it too.
+		env: { NEXT_PUBLIC_SIGNUP_ENABLED: "true" },
 	},
 });

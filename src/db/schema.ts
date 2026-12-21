@@ -1,4 +1,4 @@
-import { boolean, index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
 /*  better-auth core tables                                                    */
@@ -69,6 +69,39 @@ export const verification = pgTable("verification", {
 	expiresAt: timestamp("expires_at").notNull(),
 	createdAt: timestamp("created_at").$defaultFn(() => new Date()),
 	updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
+});
+
+/* -------------------------------------------------------------------------- */
+/*  Sign-in hardening (typescript-template#161)                                */
+/* -------------------------------------------------------------------------- */
+
+// better-auth's rate-limit counters (`rateLimit.storage: "database"` in
+// src/lib/auth.ts). The default store is in memory, which on Lambda is one
+// counter per instance that resets on every cold start.
+export const rateLimit = pgTable("rate_limit", {
+	id: text("id").primaryKey(),
+	key: text("key").notNull().unique(),
+	count: integer("count").notNull(),
+	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+// Sign-up invitations while public sign-up is closed (src/lib/auth/signup-invite.ts).
+// Only a SHA-256 of the code is kept; the code itself is shown once, when issued.
+export const signupInvite = pgTable("signup_invite", {
+	id: text("id")
+		.primaryKey()
+		.$defaultFn(() => crypto.randomUUID()),
+	codeHash: text("code_hash").notNull().unique(),
+	// When set, only this address (lower case) may use it.
+	email: text("email"),
+	note: text("note"),
+	expiresAt: timestamp("expires_at").notNull(),
+	usedAt: timestamp("used_at"),
+	usedEmail: text("used_email"),
+	revokedAt: timestamp("revoked_at"),
+	createdAt: timestamp("created_at")
+		.$defaultFn(() => new Date())
+		.notNull(),
 });
 
 /* -------------------------------------------------------------------------- */

@@ -7,6 +7,7 @@ import { LEGAL_VERSION } from "@/content/legal/config";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "@/env";
+import { hardenedAuthOptions } from "@/lib/auth/hardening";
 import { mobilePlugins, mobileTrustedOrigins } from "@/lib/auth/mobile";
 import { sendEmail } from "@/lib/email";
 
@@ -18,15 +19,15 @@ import { sendEmail } from "@/lib/email";
 const LINK_EXPIRY_SECONDS = 60 * 60;
 const LINK_EXPIRY_LABEL = "1 hour";
 
-/** Only enable a social provider when both its id and secret are present. */
-const socialProviders = {
-	...(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
-		? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET } }
-		: {}),
-	...(env.APPLE_CLIENT_ID && env.APPLE_CLIENT_SECRET
-		? { apple: { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET } }
-		: {}),
-};
+const hardening = hardenedAuthOptions({
+	database: db,
+	legalVersion: LEGAL_VERSION,
+	signupEnabled: env.NEXT_PUBLIC_SIGNUP_ENABLED,
+	social: {
+		google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+		apple: { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET },
+	},
+});
 
 export const auth = betterAuth({
 	database: drizzleAdapter(db, {
@@ -36,6 +37,7 @@ export const auth = betterAuth({
 			session: schema.session,
 			account: schema.account,
 			verification: schema.verification,
+			rateLimit: schema.rateLimit,
 		},
 	}),
 	secret: env.BETTER_AUTH_SECRET,
@@ -56,6 +58,8 @@ export const auth = betterAuth({
 		// e2e stay frictionless. The verification email is still sent below.
 		requireEmailVerification: env.NODE_ENV === "production",
 		resetPasswordTokenExpiresIn: LINK_EXPIRY_SECONDS,
+		// A reset means the old password may be known to someone else: end every session.
+		revokeSessionsOnPasswordReset: true,
 		sendResetPassword: async ({ user, url }) => {
 			await sendEmail({
 				to: user.email,
@@ -82,28 +86,12 @@ export const auth = betterAuth({
 			});
 		},
 	},
-	socialProviders,
-	account: {
-		accountLinking: {
-			// Let a social sign-in attach to an existing account with the same email
-			// (e.g. someone who signed up with a password can also "Continue with
-			// Google" and land in the same account, and Google/Apple cross-link too).
-			enabled: true,
-			// Trust whichever social providers are configured: their email is
-			// provider-verified, so it's safe to link on an email match. We keep
-			// `requireLocalEmailVerified` at its secure default (true) — the
-			// pre-existing password account must have verified its own email before a
-			// social login can link into it, which blocks account pre-hijacking (an
-			// attacker pre-creating a password account for someone else's address).
-			trustedProviders: Object.keys(socialProviders),
-		},
-	},
-	// better-auth's built-in limiter; auth routes get stricter per-path limits.
-	rateLimit: {
-		enabled: true,
-		window: 60,
-		max: 100,
-	},
+	// Sign-up switch, invitations, social sign-up consent, account linking and database
+	// rate limits: src/lib/auth/hardening.ts (typescript-template#161).
+	socialProviders: hardening.socialProviders,
+	account: hardening.account,
+	databaseHooks: hardening.databaseHooks,
+	rateLimit: hardening.rateLimit,
 	hooks: {
 		// Server-side password policy (defense in depth — the client form can be
 		// bypassed). Enforces the full policy in shared/src/password.ts, not just the
@@ -116,24 +104,13 @@ export const auth = betterAuth({
 					if (err) throw new APIError("BAD_REQUEST", { message: err });
 				}
 			}
-			// Server-side consent gate (defense in depth — the client checkbox in
-			// auth-form.tsx can be bypassed). Requires the client to submit the
-			// LEGAL_VERSION it displayed, so a stale/cached form can't sneak past a
-			// terms update either.
-			if (ctx.path === "/sign-up/email") {
-				const version = (ctx.body as { legalAcceptedVersion?: string } | undefined)
-					?.legalAcceptedVersion;
-				if (version !== LEGAL_VERSION) {
-					throw new APIError("BAD_REQUEST", {
-						message: "You must accept the current Terms of Service and Privacy Policy.",
-					});
-				}
-			}
+			// The Terms consent and the sign-up switch are checked by the gates in
+			// hardening.ts, for the email form and for Google or Apple sign-ups alike.
 		}),
 	},
 	// nextCookies() ensures Set-Cookie headers from server actions are persisted
 	// (App Router). It must stay the last plugin.
-	plugins: [...mobilePlugins, nextCookies()],
+	plugins: [...hardening.plugins, ...mobilePlugins, nextCookies()],
 });
 
 export type Session = typeof auth.$Infer.Session;

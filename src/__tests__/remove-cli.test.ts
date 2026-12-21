@@ -103,6 +103,10 @@ describe("remove-cli.sh", () => {
 	it("is safe to run again", () => {
 		const again = spawnSync("bash", ["scripts/remove-cli.sh"], { cwd: dir, encoding: "utf8" });
 		expect(again.status, again.stderr).toBe(0);
-		expect(readdirSync(join(dir, "drizzle")).filter((f) => f.endsWith(".sql"))).toHaveLength(4);
+		// The repository's migrations plus the one remove-cli.sh generated, and no second one.
+		const committed = readdirSync(join(process.cwd(), "drizzle")).filter((f) => f.endsWith(".sql"));
+		expect(readdirSync(join(dir, "drizzle")).filter((f) => f.endsWith(".sql"))).toHaveLength(
+			committed.length + 1,
+		);
 	});
 });
