@@ -7,7 +7,12 @@ import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { hardenedAuthOptions } from "./hardening";
-import { authenticatorLabel, isSocialSignInPath, twoFactorRedirectFor } from "./two-factor";
+import {
+	authenticatorLabel,
+	isSocialSignInPath,
+	staleSignInRefusal,
+	twoFactorRedirectFor,
+} from "./two-factor";
 import { needsTwoFactorSetup, twoFactorIsOn } from "./two-factor-policy";
 
 /**
@@ -292,5 +297,28 @@ describe("authenticatorLabel", () => {
 		expect(authenticatorLabel("https://app.example.com/")).toBe("app.example.com");
 		expect(authenticatorLabel(undefined)).toBe("App");
 		expect(authenticatorLabel("not a url")).toBe("App");
+	});
+});
+
+describe("changing two-factor without a password", () => {
+	const now = Date.UTC(2026, 11, 21, 12, 0, 0);
+	const minutesAgo = (m: number) => new Date(now - m * 60_000);
+	it("needs a sign-in from the last 5 minutes", () => {
+		expect(staleSignInRefusal("/two-factor/enable", {}, minutesAgo(4), now)).toBeNull();
+		expect(staleSignInRefusal("/two-factor/enable", {}, minutesAgo(6), now)).toContain(
+			"sign in again",
+		);
+		expect(
+			staleSignInRefusal("/two-factor/generate-backup-codes", {}, minutesAgo(30), now),
+		).not.toBeNull();
+		expect(
+			staleSignInRefusal("/two-factor/disable", { password: "" }, minutesAgo(30), now),
+		).not.toBeNull();
+	});
+	it("leaves a typed password, and other routes, to better-auth", () => {
+		expect(
+			staleSignInRefusal("/two-factor/enable", { password: "x" }, minutesAgo(60), now),
+		).toBeNull();
+		expect(staleSignInRefusal("/two-factor/verify-totp", {}, minutesAgo(60), now)).toBeNull();
 	});
 });

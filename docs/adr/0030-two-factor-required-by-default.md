@@ -34,7 +34,9 @@ and the tests share them:
   a CLI token until the account has it. The decision is one pure function,
   `needsTwoFactorSetup()` in `src/lib/auth/two-factor-policy.ts`.
 - **Accounts without a password** (made with Google or Apple) can set up and manage two-factor
-  without one (`allowPasswordless`); an account with a password must type it.
+  without one (`allowPasswordless`), but only within 5 minutes of signing in
+  (`staleSignInRefusal`), so a copied session can't add its own authenticator; an account with
+  a password must type it.
 
 ## Consequences
 
@@ -44,7 +46,5 @@ and the tests share them:
   to set it up in the web app.
 - Losing the phone and every backup code locks the account; recovery is a manual reset of the
   `two_factor` row and `user.two_factor_enabled` by the operator.
-- A Google- or Apple-only account's session alone can turn two-factor on, so someone holding a
-  stolen session could enrol their own authenticator first. Asking for a fresh sign-in before
-  enrolling would close that and is a possible follow-up.
+- A Google- or Apple-only account that signed in more than 5 minutes ago is asked to sign in again before it can change two-factor.
 - Ported from career-manager's ADR-0076.
