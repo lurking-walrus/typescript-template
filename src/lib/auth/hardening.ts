@@ -58,6 +58,12 @@ export function socialProvidersFrom(credentials: SocialCredentials) {
 	};
 }
 
+/**
+ * Spread into `emailAndPassword`. A reset means the old password may be known to someone
+ * else, so every session of that account ends (typescript-template#161, finding 5).
+ */
+export const PASSWORD_RESET_POLICY = { revokeSessionsOnPasswordReset: true } as const;
+
 export function hardenedAuthOptions(options: {
 	database: Database | (() => Database);
 	legalVersion: string;
