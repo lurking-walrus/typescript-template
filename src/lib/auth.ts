@@ -7,9 +7,14 @@ import { LEGAL_VERSION } from "@/content/legal/config";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { env } from "@/env";
+import { AccountDeletionBlockedError, accountDeletion } from "@/lib/auth/account-deletion";
+import { purgeAccountRows } from "@/lib/auth/account-purge";
 import { hardenedAuthOptions } from "@/lib/auth/hardening";
 import { mobilePlugins, mobileTrustedOrigins } from "@/lib/auth/mobile";
+import { USER_ADDITIONAL_FIELDS } from "@/lib/auth/user-fields";
 import { sendEmail } from "@/lib/email";
+import { isBillingEnabled } from "@/lib/stripe/client";
+import { deleteStripeCustomerFor } from "@/lib/stripe/customer";
 
 /**
  * Lifetime of reset-password and email-verification links. Pinned explicitly (a
@@ -48,10 +53,7 @@ export const auth = betterAuth({
 	// The base URL's own origin is always trusted; this only adds the mobile app.
 	trustedOrigins: mobileTrustedOrigins,
 	user: {
-		additionalFields: {
-			legalAcceptedVersion: { type: "string", required: false, input: true },
-			legalAcceptedAt: { type: "date", required: false, input: true },
-		},
+		additionalFields: USER_ADDITIONAL_FIELDS,
 	},
 	emailAndPassword: {
 		enabled: true,
@@ -113,7 +115,26 @@ export const auth = betterAuth({
 	},
 	// nextCookies() ensures Set-Cookie headers from server actions are persisted
 	// (App Router). It must stay the last plugin.
-	plugins: [...hardening.plugins, ...mobilePlugins, nextCookies()],
+	plugins: [
+		...hardening.plugins,
+		// Settings → Security → Delete account (ADR-0031): billing first, then every row.
+		accountDeletion({
+			deleteAccountData: async (account) => {
+				if (isBillingEnabled) {
+					try {
+						await deleteStripeCustomerFor(account.id);
+					} catch {
+						throw new AccountDeletionBlockedError(
+							"Your subscription couldn't be cancelled, so the account wasn't deleted. Try again in a minute, or contact support.",
+						);
+					}
+				}
+				await purgeAccountRows(db, account);
+			},
+		}),
+		...mobilePlugins,
+		nextCookies(),
+	],
 });
 
 export type Session = typeof auth.$Infer.Session;

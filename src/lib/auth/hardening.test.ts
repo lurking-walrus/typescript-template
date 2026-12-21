@@ -8,6 +8,7 @@ import { createTestDb, type TestDb } from "@/db/test-db";
 import { hardenedAuthOptions } from "./hardening";
 import { hashInviteCode, normalizeInviteCode } from "./signup-invite";
 import { createInvite } from "./signup-invite-store";
+import { USER_ADDITIONAL_FIELDS } from "./user-fields";
 
 const LEGAL = "2026-01-01";
 const BASE = "http://localhost:3000";
@@ -37,10 +38,7 @@ function build(db: TestDb, signupEnabled = false) {
 		secret: "test-secret-test-secret-test-secret-1234",
 		baseURL: BASE,
 		user: {
-			additionalFields: {
-				legalAcceptedVersion: { type: "string", required: false, input: true },
-				legalAcceptedAt: { type: "date", required: false, input: true },
-			},
+			additionalFields: USER_ADDITIONAL_FIELDS,
 		},
 		emailAndPassword: { enabled: true },
 		socialProviders: hardening.socialProviders,

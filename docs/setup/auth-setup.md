@@ -52,6 +52,34 @@ Two-factor sign-in is **required by default** ([ADR-0030](../adr/0030-two-factor
   their `two_factor` row and set `user.two_factor_enabled` to false; they set it up again at
   the next sign-in.
 
+## Who can see what
+
+Authorization ([ADR-0031](../adr/0031-authorization-and-account-deletion.md)):
+
+- **Ownership.** Scope every query to the signed-in user with `ownedBy(table.userId, userId,
+  …)` from `src/lib/auth/ownership.ts`, and check every id a client sends that names another
+  row with `assertOwnedRefs()`, so another account's id reads as "not found".
+- **Every route and server action is tested as another account.**
+  `src/__tests__/tenant-isolation.test.ts` fails until a new one has an entry in
+  `tenant-isolation.specs.ts`: a `check` that calls it with another account's ids, or
+  `{ public: "why" }`.
+- **Roles.** Everyone is `user`; give someone `admin` with `pnpm user:role <email> admin` (and
+  take it back with `user`). Nobody can change their own role from the app. Gate a page with
+  `requireRole("admin", { next })`, a server action with `adminActionClient`, anything else
+  with `hasRole()`.
+
+## Deleting an account
+
+Settings → Security → Delete account deletes the account at once
+([ADR-0031](../adr/0031-authorization-and-account-deletion.md)). The person types DELETE, their
+password (or, without one, signs in again first and deletes within 5 minutes), and their
+authenticator code when two-factor is on. It cancels any Stripe subscription first and deletes
+nothing if that fails. A CLI token can't delete an account.
+
+When you add a table that holds a user's data, give it `onDelete: "cascade"` to `user.id`, or
+name it in `src/lib/auth/account-purge.ts` with why; `src/lib/auth/account-deletion.test.ts`
+fails until you do.
+
 ## Google
 
 1. Cloud Console → **OAuth consent screen** (External): add scopes `email`,

@@ -14,6 +14,7 @@ import {
 	twoFactorRedirectFor,
 } from "./two-factor";
 import { needsTwoFactorSetup, twoFactorIsOn } from "./two-factor-policy";
+import { USER_ADDITIONAL_FIELDS } from "./user-fields";
 
 /**
  * Two-factor sign-in on a real better-auth instance over PGlite, built from the same
@@ -49,10 +50,7 @@ function build(db: TestDb, requireTwoFactor = true) {
 		secret: "test-secret-test-secret-test-secret-1234",
 		baseURL: BASE,
 		user: {
-			additionalFields: {
-				legalAcceptedVersion: { type: "string", required: false, input: true },
-				legalAcceptedAt: { type: "date", required: false, input: true },
-			},
+			additionalFields: USER_ADDITIONAL_FIELDS,
 		},
 		emailAndPassword: { enabled: true },
 		databaseHooks: hardening.databaseHooks,

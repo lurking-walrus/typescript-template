@@ -170,6 +170,18 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   trusted devices (refused server-side in `src/lib/auth/two-factor.ts`). `requireUser({ next })`
   sends an account without it to `/two-factor/setup`; JSON routes, actions and the CLI refuse
   it. Pass a page's own path as `next`.
+- **Authorization** ([ADR-0031](./docs/adr/0031-authorization-and-account-deletion.md)):
+  scope every query with `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
+  (`src/lib/auth/ownership.ts`). A new route or server action fails
+  `src/__tests__/tenant-isolation.test.ts` until it has an entry in
+  `tenant-isolation.specs.ts`. Roles are `user`/`admin` (`src/lib/auth/roles.ts`), set only
+  with `pnpm user:role` (`input: false`, so never by the user); gate with `requireRole()`,
+  `adminActionClient` or `hasRole()`.
+- **Account deletion** (ADR-0031, Settings → Security): `POST /api/auth/account/delete`, session
+  only, typed DELETE + password (or a sign-in from the last 5 minutes) + the second factor;
+  better-auth's `/delete-user` stays off. A new table holding user data needs
+  `onDelete: "cascade"` to `user.id` or an entry in `src/lib/auth/account-purge.ts`;
+  `src/lib/auth/account-deletion.test.ts` fails otherwise.
 - Server instance: `src/lib/auth.ts`. Read the session with `getSession()` /
   `requireUser()` from `src/lib/auth/session.ts` in **every** protected page and
   server action — the `src/proxy.ts` cookie check is only an optimistic redirect.

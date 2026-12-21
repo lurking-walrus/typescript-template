@@ -36,6 +36,7 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "invite:create": "dotenv -e .env -- node scripts/invite.mts",
+    "user:role": "dotenv -e .env -- node scripts/user-role.mts",
     "smoke": "node scripts/render-smoke.mts",
     "smoke:build": "next build && node scripts/render-smoke.mts",
     "sst:check": "sst install"
