@@ -148,6 +148,33 @@ export function socialSecondFactor(): BetterAuthPlugin {
 }
 
 /** Refuses trusted devices, emailed codes, re-enrolling, and turning it off while required. */
+/** How recent a sign-in must be to change two-factor without a password (Google/Apple-only). */
+export const FRESH_SIGN_IN_SECONDS = 5 * 60;
+const CHANGES_FACTOR = new Set([
+	"/two-factor/enable",
+	"/two-factor/disable",
+	"/two-factor/generate-backup-codes",
+]);
+
+/**
+ * A Google- or Apple-only account has no password to confirm a change to its second factor, so
+ * the sign-in itself must be recent: a session someone copied an hour ago can't add their own
+ * authenticator or take new backup codes. With a password, better-auth checks the password.
+ */
+export function staleSignInRefusal(
+	path: string | undefined,
+	body: unknown,
+	sessionCreatedAt: Date | null,
+	now = Date.now(),
+): string | null {
+	if (!path || !CHANGES_FACTOR.has(path)) return null;
+	const password = (body as { password?: unknown } | null | undefined)?.password;
+	if (typeof password === "string" && password.length > 0) return null;
+	if (sessionCreatedAt && now - sessionCreatedAt.getTime() <= FRESH_SIGN_IN_SECONDS * 1000)
+		return null;
+	return "For your security, sign in again, then change two-factor within 5 minutes.";
+}
+
 export function twoFactorGuard(options: { required: boolean }): BetterAuthPlugin {
 	return {
 		id: "two-factor-guard",
@@ -156,7 +183,12 @@ export function twoFactorGuard(options: { required: boolean }): BetterAuthPlugin
 				{
 					matcher: (ctx) => Boolean(ctx.path?.startsWith("/two-factor/")),
 					handler: createAuthMiddleware(async (ctx) => {
-						const session = ctx.path === "/two-factor/enable" ? await getSessionFromCtx(ctx) : null;
+						const session =
+							ctx.path && CHANGES_FACTOR.has(ctx.path) ? await getSessionFromCtx(ctx) : null;
+						const stale = session
+							? staleSignInRefusal(ctx.path, ctx.body, new Date(session.session.createdAt))
+							: null;
+						if (stale) throw new APIError("FORBIDDEN", { message: stale });
 						const refusal = twoFactorRequestRefusal(
 							ctx.path,
 							ctx.body,
