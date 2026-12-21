@@ -23,6 +23,8 @@ export const user = pgTable("user", {
 	// sign-up, and when. Enforced server-side in src/lib/auth.ts.
 	legalAcceptedVersion: text("legal_accepted_version"),
 	legalAcceptedAt: timestamp("legal_accepted_at"),
+	// better-auth's twoFactor plugin (ADR-0030): true once an authenticator is verified.
+	twoFactorEnabled: boolean("two_factor_enabled").default(false),
 	createdAt: timestamp("created_at")
 		.$defaultFn(() => new Date())
 		.notNull(),
@@ -84,6 +86,27 @@ export const rateLimit = pgTable("rate_limit", {
 	count: integer("count").notNull(),
 	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
+
+// better-auth's twoFactor plugin (ADR-0030). Secret and backup codes are encrypted with
+// BETTER_AUTH_SECRET by the plugin.
+export const twoFactor = pgTable(
+	"two_factor",
+	{
+		id: text("id").primaryKey(),
+		secret: text("secret").notNull(),
+		backupCodes: text("backup_codes").notNull(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		verified: boolean("verified").default(true),
+		failedVerificationCount: integer("failed_verification_count").default(0),
+		lockedUntil: timestamp("locked_until"),
+	},
+	(table) => [
+		index("two_factor_secret_idx").on(table.secret),
+		index("two_factor_user_id_idx").on(table.userId),
+	],
+);
 
 // Sign-up invitations while public sign-up is closed (src/lib/auth/signup-invite.ts).
 // Only a SHA-256 of the code is kept; the code itself is shown once, when issued.

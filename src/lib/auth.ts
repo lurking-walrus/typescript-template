@@ -23,6 +23,8 @@ const hardening = hardenedAuthOptions({
 	database: db,
 	legalVersion: LEGAL_VERSION,
 	signupEnabled: env.NEXT_PUBLIC_SIGNUP_ENABLED,
+	appUrl: env.NEXT_PUBLIC_APP_URL,
+	requireTwoFactor: env.REQUIRE_TWO_FACTOR,
 	social: {
 		google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
 		apple: { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET },
@@ -38,6 +40,7 @@ export const auth = betterAuth({
 			account: schema.account,
 			verification: schema.verification,
 			rateLimit: schema.rateLimit,
+			twoFactor: schema.twoFactor,
 		},
 	}),
 	secret: env.BETTER_AUTH_SECRET,
@@ -114,3 +117,9 @@ export const auth = betterAuth({
 });
 
 export type Session = typeof auth.$Infer.Session;
+
+/**
+ * REQUIRE_TWO_FACTOR (ADR-0030), exported here so session helpers read it from the auth
+ * module their tests already mock, instead of importing the validated env themselves.
+ */
+export const twoFactorRequired: boolean = env.REQUIRE_TWO_FACTOR;

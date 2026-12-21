@@ -28,7 +28,8 @@ export default defineConfig({
 		url: baseURL,
 		reuseExistingServer: !process.env.CI,
 		// The suite signs up a new account per test; sign-up is invitation-only by default
-		// (src/lib/auth/hardening.ts). A dev server you started yourself needs it too.
-		env: { NEXT_PUBLIC_SIGNUP_ENABLED: "true" },
+		// (src/lib/auth/hardening.ts), and two-factor is required by default (ADR-0030), which
+		// these flows don't exercise. A dev server you started yourself needs both too.
+		env: { NEXT_PUBLIC_SIGNUP_ENABLED: "true", REQUIRE_TWO_FACTOR: "false" },
 	},
 });

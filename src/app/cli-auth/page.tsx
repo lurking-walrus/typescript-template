@@ -2,7 +2,9 @@ import { Card } from "@kornorg/design-system";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CliApprove } from "@/components/cli/cli-approve";
-import { getSession } from "@/lib/auth/session";
+import { env } from "@/env";
+import { getSession, twoFactorSetupHref } from "@/lib/auth/session";
+import { needsTwoFactorSetup } from "@/lib/auth/two-factor-policy";
 import { CLI_NAME } from "@/lib/cli/identity";
 import { parseCliAuthRequest } from "@/lib/cli/oauth";
 
@@ -22,10 +24,10 @@ export default async function CliAuthPage({ searchParams }: { searchParams: Sear
 		Object.entries(q).filter((e): e is [string, string] => typeof e[1] === "string"),
 	);
 	const session = await getSession();
-	if (!session?.user) {
-		const back = `/cli-auth?${new URLSearchParams(query)}`;
-		redirect(`/sign-in?next=${encodeURIComponent(back)}`);
-	}
+	const back = `/cli-auth?${new URLSearchParams(query)}`;
+	if (!session?.user) redirect(`/sign-in?next=${encodeURIComponent(back)}`);
+	// No CLI token for an account that still has to add an authenticator (ADR-0030).
+	if (needsTwoFactorSetup(session.user, env.REQUIRE_TWO_FACTOR)) redirect(twoFactorSetupHref(back));
 	const parsed = parseCliAuthRequest(q);
 
 	return (

@@ -165,6 +165,11 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   (`disableImplicitSignUp`); the sign-up page asks for one after the Terms checkbox, and the
   gates in `src/lib/auth/hardening.ts` check it the same way as the email form. Don't add a
   provider to `trustedProviders`, and don't move rate limits back to memory.
+- **Two-factor sign-in is required by default** ([ADR-0030](./docs/adr/0030-two-factor-required-by-default.md),
+  `REQUIRE_TWO_FACTOR`): TOTP + backup codes, also after Google/Apple; no emailed codes, no
+  trusted devices (refused server-side in `src/lib/auth/two-factor.ts`). `requireUser({ next })`
+  sends an account without it to `/two-factor/setup`; JSON routes, actions and the CLI refuse
+  it. Pass a page's own path as `next`.
 - Server instance: `src/lib/auth.ts`. Read the session with `getSession()` /
   `requireUser()` from `src/lib/auth/session.ts` in **every** protected page and
   server action — the `src/proxy.ts` cookie check is only an optimistic redirect.

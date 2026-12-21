@@ -12,6 +12,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
+import { TWO_FACTOR_PAGE } from "@/lib/auth/two-factor-page";
 import { signIn, signUp } from "@/lib/auth-client";
 
 const AFTER_AUTH = "/dashboard";
@@ -199,6 +200,11 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 			} else {
 				setError(result.error.message ?? "Something went wrong.");
 			}
+			return;
+		}
+		// A two-factor account gets no session yet: the code step finishes the sign-in.
+		if (result.data && "twoFactorRedirect" in result.data && result.data.twoFactorRedirect) {
+			router.push(`${TWO_FACTOR_PAGE}?next=${encodeURIComponent(next)}`);
 			return;
 		}
 		router.push(next);

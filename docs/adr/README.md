@@ -61,3 +61,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0027](./0027-cli-browser-login-zero-setup.md) | App CLIs sign in through the browser and need no setup | Accepted |
 | [0028](./0028-cli-section-in-template.md) | CLI section in the template, Go, optional like mobile | Accepted |
 | [0029](./0029-sign-up-closed-by-default.md) | Sign-up is closed by default, and Google sign-in follows the same rules | Accepted |
+| [0030](./0030-two-factor-required-by-default.md) | Two-factor is required by default | Accepted |

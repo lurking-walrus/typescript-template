@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Dashboard" };
 const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export default async function DashboardPage() {
-	const user = await requireUser();
+	const user = await requireUser({ next: "/dashboard" });
 
 	const subs = isBillingEnabled
 		? await db.select().from(subscription).where(eq(subscription.userId, user.id))
@@ -54,6 +54,16 @@ export default async function DashboardPage() {
 					<BillingButton hasSubscription={Boolean(activeSub)} />
 				</Card>
 			)}
+
+			<Card className="flex items-center justify-between p-6">
+				<div>
+					<p className="text-sm font-medium">Security</p>
+					<p className="text-sm text-muted-foreground">Two-factor sign-in and backup codes.</p>
+				</div>
+				<Link href="/settings/security" className="text-sm font-medium hover:underline">
+					Manage →
+				</Link>
+			</Card>
 
 			{/* cli:begin */}
 			<Card className="flex items-center justify-between p-6">

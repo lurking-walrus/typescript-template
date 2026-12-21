@@ -9,6 +9,10 @@ export const env = createEnv({
 		// better-auth signing secret. Generate with: openssl rand -base64 32
 		BETTER_AUTH_SECRET: z.string().min(1),
 
+		// Everyone must add an authenticator app before using the app (ADR-0030). On by
+		// default; "0" makes two-factor optional (each user can still turn it on).
+		REQUIRE_TWO_FACTOR: z.stringbool().default(true),
+
 		// ---- Auth: social providers (optional — features gate on presence) ----
 		GOOGLE_CLIENT_ID: z.string().optional(),
 		GOOGLE_CLIENT_SECRET: z.string().optional(),
@@ -68,6 +72,7 @@ export const env = createEnv({
 		DATABASE_URL: process.env.DATABASE_URL,
 		NODE_ENV: process.env.NODE_ENV,
 		BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
+		REQUIRE_TWO_FACTOR: process.env.REQUIRE_TWO_FACTOR,
 		GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 		GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
 		APPLE_CLIENT_ID: process.env.APPLE_CLIENT_ID,

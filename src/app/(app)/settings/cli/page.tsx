@@ -18,7 +18,7 @@ const Code = ({ children }: { children: string }) => (
 
 /** Settings → Command line: install steps and the devices signed in with `<cli> login`. */
 export default async function CliSettingsPage() {
-	const user = await requireUser();
+	const user = await requireUser({ next: "/settings/cli" });
 	const devices = await listCliSessions(user.id);
 	const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
 

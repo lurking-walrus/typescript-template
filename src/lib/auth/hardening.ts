@@ -10,7 +10,9 @@
  *    rules apply as for the email form;
  *  - a social account links to an existing one only when both sides have a verified email;
  *  - rate limits are counted in the database, so they hold across Lambda instances;
- *  - a password reset signs out every other session.
+ *  - a password reset signs out every other session;
+ *  - two-factor sign-in (TOTP + backup codes), also after Google or Apple, required by
+ *    default (REQUIRE_TWO_FACTOR, ADR-0030; two-factor.ts, two-factor-policy.ts).
  */
 import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { getOAuthState } from "better-auth/api";
@@ -20,6 +22,7 @@ import { publicSignupOpen } from "./signup";
 import { admitSignup, emailSignUpGate, redeemInviteOnCreate } from "./signup-invite";
 import { createDatabaseInviteStore } from "./signup-invite-store";
 import { socialSignUpGate, stampSocialSignUpConsent } from "./social-sign-up-gate";
+import { authenticatorLabel, twoFactorPlugins } from "./two-factor";
 
 type Database = typeof appDb;
 
@@ -60,6 +63,9 @@ export function hardenedAuthOptions(options: {
 	legalVersion: string;
 	signupEnabled: boolean;
 	social: SocialCredentials;
+	/** The app's own URL; its host is the label an authenticator app shows. */
+	appUrl: string | undefined;
+	requireTwoFactor: boolean;
 }) {
 	const isPublicSignupOpen = publicSignupOpen({
 		enabled: options.signupEnabled,
@@ -106,6 +112,10 @@ export function hardenedAuthOptions(options: {
 		plugins: [
 			emailSignUpGate({ legalVersion: options.legalVersion, admit }),
 			socialSignUpGate({ legalVersion: options.legalVersion, isSignupAllowed: admit }),
+			...twoFactorPlugins({
+				issuer: authenticatorLabel(options.appUrl),
+				required: options.requireTwoFactor,
+			}),
 		] satisfies BetterAuthPlugin[],
 	} satisfies Partial<BetterAuthOptions>;
 }

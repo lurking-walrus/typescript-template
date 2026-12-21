@@ -29,6 +29,13 @@
       "when": 1797890991264,
       "tag": "0003_signin-hardening",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797891618535,
+      "tag": "0004_two-factor",
+      "breakpoints": true
     }
   ]
 }

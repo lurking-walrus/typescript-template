@@ -34,6 +34,12 @@ describe("fetchMe", () => {
 		await expect(promise).rejects.toMatchObject({ status: 401 });
 	});
 
+	it("says where to set up two-factor sign-in when the server requires it", async () => {
+		const promise = fetchMe(deps(respond(403, { error: "two_factor_required" })));
+		await expect(promise).rejects.toMatchObject({ status: 403 });
+		await expect(promise).rejects.toThrow("http://api.test/two-factor/setup");
+	});
+
 	it("reports other HTTP errors", async () => {
 		await expect(fetchMe(deps(respond(500, {})))).rejects.toMatchObject({
 			status: 500,
