@@ -1,7 +1,8 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	applySupportGroupSettings,
 	GROUPS_SETTINGS_SCOPE,
+	getDelegatedAccessToken,
 	SUPPORT_GROUP_SETTINGS,
 } from "../../scripts/create-support-group";
 
@@ -37,5 +38,30 @@ describe("create-support-group settings", () => {
 		await expect(
 			applySupportGroupSettings("tok", "support@example.com", fetchImpl as unknown as typeof fetch),
 		).rejects.toThrow(/Who can post → add External/);
+	});
+});
+
+describe("auth_mode own-role (#668)", () => {
+	afterEach(() => {
+		vi.unstubAllEnvs();
+	});
+
+	it("returns the workflow-minted token and impersonates nobody", async () => {
+		vi.stubEnv("WORKSPACE_AUTH_MODE", "own-role");
+		vi.stubEnv("WORKSPACE_ACCESS_TOKEN", "own-token");
+		const fetchSpy = vi.spyOn(globalThis, "fetch");
+		await expect(
+			getDelegatedAccessToken("sa@example.com", "admin@example.com", "scope"),
+		).resolves.toBe("own-token");
+		expect(fetchSpy).not.toHaveBeenCalled();
+		fetchSpy.mockRestore();
+	});
+
+	it("fails clearly when the workflow did not mint a token", async () => {
+		vi.stubEnv("WORKSPACE_AUTH_MODE", "own-role");
+		vi.stubEnv("WORKSPACE_ACCESS_TOKEN", "");
+		await expect(
+			getDelegatedAccessToken("sa@example.com", "admin@example.com", "scope"),
+		).rejects.toThrow(/WORKSPACE_ACCESS_TOKEN/);
 	});
 });

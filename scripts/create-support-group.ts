@@ -67,7 +67,15 @@ function requireEnv(name: string): string {
 	return value;
 }
 
-async function getDelegatedAccessToken(serviceAccountEmail: string, subjectEmail: string, scope: string) {
+export async function getDelegatedAccessToken(serviceAccountEmail: string, subjectEmail: string, scope: string) {
+	// #668: "own-role" uses a token minted in the workflow for the job's own
+	// service account (it holds its own Workspace admin role). Nothing is
+	// impersonated. The default stays "delegated".
+	if (process.env.WORKSPACE_AUTH_MODE === "own-role") {
+		const ownToken = process.env.WORKSPACE_ACCESS_TOKEN;
+		if (!ownToken) throw new Error("WORKSPACE_AUTH_MODE=own-role needs WORKSPACE_ACCESS_TOKEN from the workflow.");
+		return ownToken;
+	}
 	const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/iam"] });
 	const client = await auth.getClient();
 

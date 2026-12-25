@@ -22,6 +22,14 @@ const SITE_VERIFICATION_SCOPE = "https://www.googleapis.com/auth/siteverificatio
 const DIRECTORY_DOMAIN_SCOPE = "https://www.googleapis.com/auth/admin.directory.domain";
 
 async function getDelegatedAccessToken(serviceAccountEmail: string, subjectEmail: string, scope: string) {
+	// #668: "own-role" uses a token minted in the workflow for the job's own
+	// service account (it holds its own Workspace admin role). Nothing is
+	// impersonated. The default stays "delegated".
+	if (process.env.WORKSPACE_AUTH_MODE === "own-role") {
+		const ownToken = process.env.WORKSPACE_ACCESS_TOKEN;
+		if (!ownToken) throw new Error("WORKSPACE_AUTH_MODE=own-role needs WORKSPACE_ACCESS_TOKEN from the workflow.");
+		return ownToken;
+	}
 	const auth = new GoogleAuth({ scopes: ["https://www.googleapis.com/auth/iam"] });
 	const client = await auth.getClient();
 
@@ -121,6 +129,16 @@ async function main() {
 	const validCommands = ["get-token", "verify-add", "add-only", "status"];
 	if (!command || !domain || !adminEmail || !validCommands.includes(command)) {
 		console.error(`Usage: node scripts/add-workspace-domain.ts <${validCommands.join("|")}> <domain> <admin-email>`);
+		process.exit(1);
+	}
+
+	if (
+		process.env.WORKSPACE_AUTH_MODE === "own-role" &&
+		(command === "get-token" || command === "verify-add")
+	) {
+		console.error(
+			`${command} stays on auth_mode=delegated until siteVerification is proven for a non-delegated service account (gh-automation-private#668).`,
+		);
 		process.exit(1);
 	}
 
