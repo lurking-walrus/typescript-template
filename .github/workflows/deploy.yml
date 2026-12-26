@@ -165,7 +165,7 @@ jobs:
           set -uo pipefail
           url="$(node -e 'try { process.stdout.write(String(require("./.sst/outputs.json").url || "")) } catch {}')"
           if [ -z "$url" ]; then
-            url="$(grep -oE '^[[:space:]]*url: https://[^[:space:]]+' "$RUNNER_TEMP/sst-deploy.txt" 2>/dev/null | tail -n 1 | sed -E 's/^[[:space:]]*url: //')"
+            url="$(grep -oE '^[[:space:]]*url: https://[^[:space:]]+' "$RUNNER_TEMP/sst-deploy.txt" 2>/dev/null | tail -n 1 | sed -E 's/^[[:space:]]*url: //' || true)"
           fi
           url="${url%/}"
           if [ -z "$url" ]; then
@@ -173,9 +173,11 @@ jobs:
             exit 1
           fi
           page="$RUNNER_TEMP/home.html"
+          # `|| true` on the greps: the shell runs with -e, so a page with no asset
+          # (an error page while CloudFront settles) would end the step, not retry.
           for i in 1 2 3 4 5 6; do
             code="$(curl -sS -L --max-time 30 -o "$page" -w '%{http_code}' "$url/" || true)"
-            asset="$(grep -oE '/_next/static/[A-Za-z0-9._~%/-]+\.(js|css)' "$page" 2>/dev/null | head -n 1)"
+            asset="$(grep -oE '/_next/static/[A-Za-z0-9._~%/-]+\.(js|css)' "$page" 2>/dev/null | head -n 1 || true)"
             asset_code=none
             if [ -n "$asset" ]; then
               asset_code="$(curl -sS -L --max-time 30 -o /dev/null -w '%{http_code}' "$url$asset" || true)"
