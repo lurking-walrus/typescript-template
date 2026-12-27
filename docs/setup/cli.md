@@ -30,7 +30,7 @@ devices, each with **Sign out**.
 | Token and revoke endpoints | `src/app/api/v1/oauth/{token,revoke}/route.ts` |
 | Sign-in state (hashes only) | `src/lib/cli/sessions.ts`, tables `cli_session`, `cli_auth_code` |
 | Bearer auth for `/api/v1` | `withCliBearer()` in `src/lib/cli/bearer.ts` |
-| Example resource | `src/lib/profile/commands.ts` → `src/app/api/v1/me/route.ts` → `me`, `me set-name` |
+| Example resource | `src/lib/profile/operations.ts` → `src/app/api/v1/me/route.ts` → `me`, `me set-name` |
 | Devices page | `src/app/(app)/settings/cli/page.tsx` |
 | Builds and installers | `scripts/build-cli.sh` → `public/downloads/`; `/install.sh`, `/install.ps1` (`src/lib/cli/install-scripts.ts`) |
 
@@ -84,25 +84,29 @@ next. `<cli> help --json` lists the commands.
 Environment: `<CLI>_URL` (server; also `--url`), `<CLI>_CONFIG_DIR` (config
 location), where `<CLI>` is the name upper-cased with `_` for `-`.
 
-## Add a command end to end
+## Add an operation end to end
 
-Order: **command function → `/api/v1` route → CLI operation → MCP tool (free) →
-tests**. The example to copy is the profile (`me`, `me set-name`).
+Order: **operation → `/api/v1` route → CLI operation → MCP tool (free) → tests**
+([ADR-0033](../adr/0033-operation-registry.md)). The examples to copy are the
+profile (`me`, `me set-name`) and, for a list, an id and a destructive action,
+`src/lib/devices/operations.ts`.
 
-1. **Command function** in `src/lib/<feature>/commands.ts`: takes the acting
-   user's id first, validates with a Zod schema, checks ownership, and does the
-   work. A server action for the web UI calls the same function.
-2. **Route** in `src/app/api/v1/<resource>/route.ts`: wrap it in
-   `withCliBearer()`, parse with `readBody(request, schema)`, call the command
-   function, answer with `json()` / `apiError()`. Keep responses backward
+1. **Operation** in `src/lib/<feature>/operations.ts`: `defineOperation()` from
+   `src/operations/scope.ts` with a name, description, role, effect, input and
+   output schemas and `run`. Scope every query with `ownedBy()`. Add it to
+   `src/operations/registry.ts`. The web UI calls it through
+   `operationAction()` (`src/operations/web.ts`) in a `"use server"` file.
+2. **Route** in `src/app/api/v1/<resource>/route.ts`:
+   `export const PATCH = operationRoute(setMyName);`. Keep responses backward
    compatible: installed CLIs lag the server until `<cli> update`.
 3. **CLI operation**: append to `operations` in `cli/operations.go` with the
    command path, MCP tool name, summary, description (say when an agent should
    use it), `ReadOnly`, params and `Call`. Add `Text` for readable output.
    That one entry is both `<cli> <command>` and the MCP tool.
-4. **Tests**: Vitest for the command function and route (use
+4. **Tests**: an entry in `src/__tests__/tenant-isolation.specs.ts` (the suite fails
+   without one), Vitest for the operation (use
    `createTestDb()` from `src/db/test-db.ts` for real SQL, as in
-   `src/app/api/v1/oauth/token/route.test.ts`); a Go test in
+   `src/lib/devices/operations.test.ts`); a Go test in
    `cli/operations_test.go` against the fake server in cli-kit's `clikittest`
    (add the route with `Handle`). Extend `e2e/cli.spec.ts` if the flow matters end to
    end.
@@ -137,7 +141,8 @@ directory index. CI's `CLI (go vet, go test)` job is a required check.
 pnpm cli:remove                       # or: bash scripts/rename-app.sh <name> --no-cli
 ```
 
-This deletes `cli/`, the approval page, `/api/v1`, the devices page, the
+This deletes `cli/`, the approval page, `/api/v1`, the devices page and
+operations, the
 install routes, the build scripts, the CI job and deploy steps, the required
 check, and the `cli:*` scripts, and generates a migration that drops
 `cli_session` and `cli_auth_code`. Commit the migration. Docs prose (this file,

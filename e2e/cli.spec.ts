@@ -105,6 +105,14 @@ test("CLI login through the browser, then sign the device out", async ({ page, b
 	expect(cli(base, "whoami").json.user.email).toBe(email);
 	expect(cli(base, "me", "set-name", "Renamed by CLI").json.user.name).toBe("Renamed by CLI");
 
+	// The web app shows that name and can change it; the CLI reads the change back.
+	await page.goto("/settings/profile");
+	await expect(page.getByLabel("Display name")).toHaveValue("Renamed by CLI");
+	await page.getByLabel("Display name").fill("Renamed on the web");
+	await page.getByRole("button", { name: "Save" }).click();
+	await expect(page.getByRole("status")).toHaveText("Saved.");
+	expect(cli(base, "me").json.user.name).toBe("Renamed on the web");
+
 	// Settings → Command line lists the device; signing it out locks the CLI out.
 	await page.goto("/settings/cli");
 	const list = page.getByTestId("device-list");

@@ -1,10 +1,21 @@
-import { createSafeActionClient } from "next-safe-action";
+import { createSafeActionClient, DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { env } from "@/env";
 import { hasRole, ROLE_REQUIRED_MESSAGE } from "@/lib/auth/roles";
 import { getSession } from "@/lib/auth/session";
 import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/two-factor-policy";
+import { OperationError } from "@/lib/operations";
 
-export const actionClient = createSafeActionClient();
+/**
+ * An OperationError is written for the person, so its message reaches the form. Any other
+ * error is a bug: it is logged, and the person sees only that something went wrong.
+ */
+export const actionClient = createSafeActionClient({
+	handleServerError(error) {
+		if (error instanceof OperationError) return error.message;
+		console.error("Action error:", error.message);
+		return DEFAULT_SERVER_ERROR_MESSAGE;
+	},
+});
 
 /**
  * Action client that requires an authenticated user. The session's user is

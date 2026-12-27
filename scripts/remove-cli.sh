@@ -5,7 +5,7 @@
 # re-run.
 #
 # Deletes cli/, the /cli-auth approval page, /api/v1 (token, revoke and the
-# example /me route), the Settings → Command line page, /install.sh and
+# example /me route), the signed-in devices operations, the Settings → Command line page, /install.sh and
 # /install.ps1, the build scripts, the CI job and deploy steps, and the
 # cli_session / cli_auth_code tables (by generating a migration that drops
 # them). Docs prose is left for you to edit. See ADR-0028.
@@ -31,7 +31,7 @@ const deletes = [
 	"scripts/build-cli.sh",
 	"scripts/install-go.sh",
 	"src/lib/cli",
-	"src/lib/profile",
+	"src/lib/devices",
 	"src/components/cli",
 	"src/app/cli-auth",
 	"src/app/api/v1",
@@ -73,6 +73,7 @@ for (const file of [
 	".github/workflows/deploy.yml",
 	"src/db/schema.ts",
 	"src/app/(app)/dashboard/page.tsx",
+	"src/operations/registry.ts",
 	"src/__tests__/tenant-isolation.specs.ts",
 	"src/lib/auth/account-deletion.test.ts",
 ]) {

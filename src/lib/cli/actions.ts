@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod/v4";
+import { signOutDevice as signOutDeviceOperation } from "@/lib/devices/operations";
 import { authActionClient } from "@/lib/safe-action";
+import { operationAction } from "@/operations/web";
 import { CLI_SETTINGS_PATH } from "./identity";
 import { loopbackRedirect, parseCliAuthRequest } from "./oauth";
-import { createAuthCode, signOutCliSession } from "./sessions";
+import { createAuthCode } from "./sessions";
 
 /** The approval page posts its original query back, and it is validated again here. */
 const decisionSchema = z.object({
@@ -43,10 +45,6 @@ export const decideCliAuth = authActionClient
 				};
 	});
 
-export const signOutDevice = authActionClient
-	.schema(z.object({ id: z.string().min(1).max(64) }))
-	.action(async ({ parsedInput, ctx }) => {
-		const ok = await signOutCliSession(ctx.user.id, parsedInput.id);
-		revalidatePath(CLI_SETTINGS_PATH);
-		return { ok };
-	});
+export const signOutDevice = operationAction(signOutDeviceOperation, {
+	revalidate: [CLI_SETTINGS_PATH],
+});

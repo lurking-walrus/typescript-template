@@ -34,8 +34,9 @@ Quick pointers for any coding agent (Claude Code, Codex, Cursor, …):
   and serves agents over `mcp` ([ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md),
   [ADR-0028](./docs/adr/0028-cli-section-in-template.md)). `/api/v1` is bearer-only
   (`withCliBearer()`), never cookies. Run `pnpm cli:test` after touching `cli/`;
-  `pnpm cli:remove` deletes the CLI. **To add a command end to end:** command function
-  in `src/lib/<feature>/commands.ts` → `/api/v1` route with `withCliBearer()` → an
+  `pnpm cli:remove` deletes the CLI. **To add one end to end:** `defineOperation()`
+  in `src/lib/<feature>/operations.ts`, listed in `src/operations/registry.ts`
+  ([ADR-0033](./docs/adr/0033-operation-registry.md)) → `/api/v1` route with `operationRoute()` → an
   `operation` in `cli/operations.go` (that is both the CLI command and the MCP tool)
   → Vitest (route, `createTestDb()`) and Go tests. Copy the `me` example; details in
   `docs/setup/cli.md`.
