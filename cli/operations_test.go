@@ -1,61 +1,64 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
 	"strings"
 	"testing"
+
+	"appcli/clikit"
+	"appcli/clikit/clikittest"
 )
 
-func signedIn(t *testing.T) (*fakeServer, *testApp) {
+func TestCLIWiring(t *testing.T) { clikittest.Check(t, config()) }
+
+// signedIn is this app's CLI signed in to a fake server with its PATCH route.
+func signedIn(t *testing.T) (*clikittest.Server, *clikittest.CLI) {
 	t.Helper()
-	f := newFakeServer(t)
-	ta := newTestApp(t, nil)
-	ta.browserApproves(f, false)
-	if code := ta.run("--url", f.srv.URL, "login"); code != exitOK {
-		t.Fatalf("login exit %d: %s", code, ta.errb)
-	}
-	return f, ta
+	s := clikittest.NewServer(t, cliName)
+	s.Handle("PATCH /api/v1/me", func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]string
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		if strings.TrimSpace(body["name"]) == "" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			_, _ = w.Write([]byte(`{"error":"Validation failed.","issues":[{"path":"name","message":"Enter a name."}]}`))
+			return
+		}
+		s.SetUser("name", body["name"])
+		s.WriteUser(w)
+	})
+	c := clikittest.NewCLI(t, config(), nil)
+	c.SignIn(s)
+	return s, c
 }
 
 func TestMeShowsTheProfile(t *testing.T) {
-	_, ta := signedIn(t)
-	if code := ta.run("me"); code != exitOK {
-		t.Fatalf("exit %d: %s", code, ta.errb)
+	_, c := signedIn(t)
+	if code := c.Run("me"); code != clikit.ExitOK {
+		t.Fatalf("exit %d: %s", code, c.Err)
 	}
-	if u := decode(t, ta.out)["user"].(map[string]any); u["name"] != "Ada" {
+	if u := clikittest.Decode(t, c.Out)["user"].(map[string]any); u["name"] != "Ada" {
 		t.Fatalf("me %v", u)
 	}
-	ta.run("me", "--text")
-	if !strings.HasPrefix(ta.out.String(), "Ada <ada@example.com>") {
-		t.Fatalf("text %q", ta.out)
+	c.Run("me", "--text")
+	if !strings.HasPrefix(c.Out.String(), "Ada <ada@example.com>") {
+		t.Fatalf("text %q", c.Out)
 	}
 }
 
 func TestMeSetName(t *testing.T) {
-	f, ta := signedIn(t)
-	if code := ta.run("me", "set-name", "Ada L."); code != exitOK {
-		t.Fatalf("exit %d: %s", code, ta.errb)
+	s, c := signedIn(t)
+	if code := c.Run("me", "set-name", "Ada L."); code != clikit.ExitOK {
+		t.Fatalf("exit %d: %s", code, c.Err)
 	}
-	if f.name != "Ada L." {
-		t.Fatalf("server name %q", f.name)
+	if s.User("name") != "Ada L." {
+		t.Fatalf("server name %q", s.User("name"))
 	}
 	// A rejected input exits 5 with the server's issues.
-	if code := ta.run("me", "set-name", " "); code != exitValidation {
-		t.Fatalf("exit %d, want %d", code, exitValidation)
+	if code := c.Run("me", "set-name", " "); code != clikit.ExitValidation {
+		t.Fatalf("exit %d, want %d", code, clikit.ExitValidation)
 	}
-	if issues := decode(t, ta.errb)["issues"].([]any); len(issues) != 1 {
+	if issues := clikittest.Decode(t, c.Err)["issues"].([]any); len(issues) != 1 {
 		t.Fatalf("issues %v", issues)
-	}
-}
-
-func TestEveryOperationIsACommandAndATool(t *testing.T) {
-	seen := map[string]bool{}
-	for _, op := range operations {
-		if c, n := findCommand(strings.Fields(op.Command)); c == nil || n != len(strings.Fields(op.Command)) {
-			t.Errorf("%s: no command", op.Command)
-		}
-		if op.Tool == "" || seen[op.Tool] || op.Summary == "" || op.Description == "" || op.Call == nil {
-			t.Errorf("%s: incomplete or duplicate tool", op.Command)
-		}
-		seen[op.Tool] = true
 	}
 }
