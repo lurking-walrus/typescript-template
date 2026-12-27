@@ -138,7 +138,7 @@ function assertScriptsAllowed(
 	const nonce = sources.find((s) => s.startsWith("'nonce-"))?.slice("'nonce-".length, -1);
 	if (!nonce) failures.push(`${path}: script-src has no nonce`);
 
-	const scripts = [...body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+	const scripts = [...body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)];
 	if (scripts.length === 0) failures.push(`${path}: no <script> tags found`);
 	const blocked = scripts.filter(([, attrs = "", code = ""]) => {
 		const type = /\stype="([^"]*)"/.exec(attrs)?.[1];
