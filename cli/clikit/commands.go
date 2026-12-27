@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"encoding/json"
@@ -9,13 +9,13 @@ import (
 )
 
 // command is one CLI command. Commands that call the app's API come from
-// operations.go (each is also an MCP tool); the rest are the plumbing below.
+// Config.Operations (each is also an MCP tool); the rest are the plumbing below.
 type command struct {
 	name    string // space-separated path, e.g. "me set-name"
 	Summary string
 	Args    []arg // positional arguments, in order
 	Flags   []flag
-	run     func(a *app, inv *invocation) error
+	run     func(a *App, inv *invocation) error
 }
 
 type arg struct {
@@ -47,8 +47,8 @@ func (c *command) minArgs() int {
 	return n
 }
 
-func (c *command) usage() string {
-	parts := []string{cliName, c.name}
+func (c *command) usage(cli string) string {
+	parts := []string{cli, c.name}
 	for _, a := range c.Args {
 		if a.Optional {
 			parts = append(parts, "["+a.Name+"]")
@@ -66,12 +66,10 @@ func (c *command) usage() string {
 	return strings.Join(parts, " ")
 }
 
-// commands is every command: plumbing first, then one per API operation. It
-// is filled in init because help and the commands refer to each other.
-var commands []*command
-
-func init() {
-	commands = []*command{
+// buildCommands returns every command: plumbing first, then one per API
+// operation.
+func (a *App) buildCommands() []*command {
+	commands := []*command{
 		{name: "login", Summary: "Sign in through your browser (or with a short code when there is no browser)",
 			Flags: []flag{
 				{Name: "no-browser", Bool: true, Help: "don't open a browser; approve on any device and type the code shown"},
@@ -84,15 +82,16 @@ func init() {
 		{name: "version", Summary: "Print the CLI version", run: runVersion},
 		{name: "help", Summary: "Show help for a command", Args: []arg{{Name: "command", Optional: true}}, run: runHelp},
 	}
-	for _, op := range operations {
+	for _, op := range a.cfg.Operations {
 		commands = append(commands, op.command())
 	}
+	return commands
 }
 
-func findCommand(words []string) (*command, int) {
+func (a *App) findCommand(words []string) (*command, int) {
 	var best *command
 	n := 0
-	for _, c := range commands {
+	for _, c := range a.commands {
 		path := strings.Fields(c.name)
 		if len(path) > len(words) || len(path) <= n {
 			continue
@@ -116,32 +115,34 @@ func writeJSON(w io.Writer, v any) {
 	w.Write(append(b, '\n'))
 }
 
-const exitCodesHelp = `Exit codes:
+func exitCodesHelp(cli string) string {
+	return `Exit codes:
   0  success
   1  error (server error, network, file I/O)
   2  usage: unknown command, flag or argument
-  3  not signed in, sign-in expired or revoked, or not approved: run ` + "`" + cliName + " login`" + `
+  3  not signed in, sign-in expired or revoked, or not approved: run ` + "`" + cli + " login`" + `
   4  not found
   5  the server rejected the input (details in "issues")`
+}
 
-func (a *app) printHelp(inv *invocation, c *command) {
-	w := a.stdout
+func (a *App) printHelp(inv *invocation, c *command) {
+	w := a.Stdout
 	if !inv.help {
-		w = a.stderr
+		w = a.Stderr
 	}
 	if !a.text(inv) {
-		writeJSON(w, helpJSON(c))
+		writeJSON(w, a.helpJSON(c))
 		return
 	}
 	if c != nil {
-		fmt.Fprintf(w, "%s\n\nUsage: %s\n", c.Summary, c.usage())
+		fmt.Fprintf(w, "%s\n\nUsage: %s\n", c.Summary, c.usage(a.cfg.Name))
 		for _, f := range c.Flags {
 			fmt.Fprintf(w, "  --%-12s %s\n", f.Name, f.Help)
 		}
 		return
 	}
-	fmt.Fprintf(w, "%s: the %s command-line tool.\n\nUsage: %s <command> [flags]\n\nCommands:\n", cliName, appTitle, cliName)
-	for _, c := range commands {
+	fmt.Fprintf(w, "%s: the %s command-line tool.\n\nUsage: %s <command> [flags]\n\nCommands:\n", a.cfg.Name, a.cfg.Title, a.cfg.Name)
+	for _, c := range a.commands {
 		fmt.Fprintf(w, "  %-14s %s\n", c.name, c.Summary)
 	}
 	fmt.Fprintf(w, `
@@ -154,35 +155,35 @@ Global flags:
 Get started:  %s login
 
 %s
-`, envName("URL"), cliName, exitCodesHelp)
+`, a.envName("URL"), a.cfg.Name, exitCodesHelp(a.cfg.Name))
 }
 
 // helpJSON describes the commands for agents (`<cli> help --json`).
-func helpJSON(only *command) map[string]any {
+func (a *App) helpJSON(only *command) map[string]any {
 	list := []map[string]any{}
-	for _, c := range commands {
+	for _, c := range a.commands {
 		if only != nil && c != only {
 			continue
 		}
-		list = append(list, map[string]any{"command": c.name, "summary": c.Summary, "usage": c.usage()})
+		list = append(list, map[string]any{"command": c.name, "summary": c.Summary, "usage": c.usage(a.cfg.Name)})
 	}
 	return map[string]any{
-		"cli":      cliName,
+		"cli":      a.cfg.Name,
 		"commands": list,
 		"exitCodes": map[string]string{
-			"0": "success", "1": "error", "2": "usage", "3": "not signed in: run `" + cliName + " login`",
+			"0": "success", "1": "error", "2": "usage", "3": "not signed in: run `" + a.cfg.Name + " login`",
 			"4": "not found", "5": "validation failed",
 		},
 	}
 }
 
-func runHelp(a *app, inv *invocation) error {
+func runHelp(a *App, inv *invocation) error {
 	inv.help = true
 	if len(inv.pos) == 0 {
 		a.printHelp(inv, nil)
 		return nil
 	}
-	c, n := findCommand(strings.Fields(strings.Join(inv.pos, " ")))
+	c, n := a.findCommand(strings.Fields(strings.Join(inv.pos, " ")))
 	if c == nil || n != len(strings.Fields(strings.Join(inv.pos, " "))) {
 		return usageErr("no such command: %s", strings.Join(inv.pos, " "))
 	}
@@ -190,11 +191,11 @@ func runHelp(a *app, inv *invocation) error {
 	return nil
 }
 
-func runVersion(a *app, inv *invocation) error {
+func runVersion(a *App, inv *invocation) error {
 	if a.text(inv) {
-		fmt.Fprintf(a.stdout, "%s %s (%s/%s)\n", cliName, version, runtime.GOOS, runtime.GOARCH)
+		fmt.Fprintf(a.Stdout, "%s %s (%s/%s)\n", a.cfg.Name, a.cfg.Version, runtime.GOOS, runtime.GOARCH)
 		return nil
 	}
-	writeJSON(a.stdout, map[string]string{"version": version, "os": runtime.GOOS, "arch": runtime.GOARCH})
+	writeJSON(a.Stdout, map[string]string{"version": a.cfg.Version, "os": runtime.GOOS, "arch": runtime.GOARCH})
 	return nil
 }

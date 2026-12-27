@@ -14,7 +14,7 @@ import {
 } from "./oauth";
 
 const VERIFIER = "abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKLMNOP";
-// Same vector as TestPKCEChallengeMatchesTheServer in cli/auth_test.go.
+// Same vector as TestPKCEChallengeMatchesTheServer in cli/clikit/internal_test.go.
 const CHALLENGE = "BFYq2V77iPJsInEDK43nSah5idNG8TJxgJfeRlZ0Prk";
 
 describe("PKCE", () => {

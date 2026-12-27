@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"bufio"
@@ -24,8 +24,8 @@ const (
 // binaryName must match cliBinaryName in src/lib/cli/identity.ts. Every name
 // has an extension: CloudFront serves an extensionless path under a public/
 // folder as a directory index.
-func binaryName(goos, goarch string) string {
-	name := cliName + "-" + goos + "-" + goarch
+func binaryName(cli, goos, goarch string) string {
+	name := cli + "-" + goos + "-" + goarch
 	if goos == "windows" {
 		return name + ".exe"
 	}
@@ -46,13 +46,13 @@ func parseSums(data []byte) map[string]string {
 	return out
 }
 
-func (a *app) download(u string, limit int64) ([]byte, error) {
+func (a *App) download(u string, limit int64) ([]byte, error) {
 	req, err := http.NewRequest("GET", u, nil)
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", userAgent())
-	hc := &http.Client{Timeout: 5 * time.Minute, Transport: a.http.Transport}
+	req.Header.Set("User-Agent", a.userAgent())
+	hc := &http.Client{Timeout: 5 * time.Minute, Transport: a.HTTP.Transport}
 	resp, err := hc.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("downloading %s: %w", u, err)
@@ -77,19 +77,19 @@ func fileSHA256(path string) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-func runUpdate(a *app, inv *invocation) error {
+func runUpdate(a *App, inv *invocation) error {
 	s, err := a.settings(inv)
 	if err != nil {
 		return err
 	}
-	exe, err := a.exePath()
+	exe, err := a.ExePath()
 	if err != nil {
 		return fmt.Errorf("finding this executable: %w", err)
 	}
 	if resolved, err := filepath.EvalSymlinks(exe); err == nil {
 		exe = resolved
 	}
-	name := binaryName(runtime.GOOS, runtime.GOARCH)
+	name := binaryName(a.cfg.Name, runtime.GOOS, runtime.GOARCH)
 	base := s.URL + downloadsPath
 	sums, err := a.download(base+sumsFile, 1<<20)
 	if err != nil {
@@ -110,31 +110,31 @@ func runUpdate(a *app, inv *invocation) error {
 	if hex.EncodeToString(got[:]) != want {
 		return fmt.Errorf("checksum mismatch for %s: not installing it", name)
 	}
-	if err := replaceExecutable(exe, bin); err != nil {
+	if err := a.replaceExecutable(exe, bin); err != nil {
 		return err
 	}
 	return a.reportUpdate(inv, true, exe)
 }
 
-func (a *app) reportUpdate(inv *invocation, updated bool, path string) error {
+func (a *App) reportUpdate(inv *invocation, updated bool, path string) error {
 	if a.text(inv) {
 		if updated {
-			fmt.Fprintf(a.stdout, "Updated %s (was %s).\n", path, version)
+			fmt.Fprintf(a.Stdout, "Updated %s (was %s).\n", path, a.cfg.Version)
 		} else {
-			fmt.Fprintf(a.stdout, "%s is up to date.\n", path)
+			fmt.Fprintf(a.Stdout, "%s is up to date.\n", path)
 		}
 		return nil
 	}
-	writeJSON(a.stdout, map[string]any{"updated": updated, "path": path, "previousVersion": version})
+	writeJSON(a.Stdout, map[string]any{"updated": updated, "path": path, "previousVersion": a.cfg.Version})
 	return nil
 }
 
 // replaceExecutable swaps exe for the new bytes atomically. A running exe
 // can't be overwritten on Windows but can be renamed, so it moves to exe.old
 // (removed on the next run by cleanupOldBinary).
-func replaceExecutable(exe string, bin []byte) error {
+func (a *App) replaceExecutable(exe string, bin []byte) error {
 	dir := filepath.Dir(exe)
-	tmp, err := os.CreateTemp(dir, "."+cliName+"-update-*")
+	tmp, err := os.CreateTemp(dir, "."+a.cfg.Name+"-update-*")
 	if err != nil {
 		return fmt.Errorf("can't write to %s (reinstall with the install script instead): %w", dir, err)
 	}
@@ -171,11 +171,11 @@ func replaceExecutable(exe string, bin []byte) error {
 }
 
 // cleanupOldBinary removes the exe.old a Windows update leaves behind.
-func cleanupOldBinary() {
+func (a *App) cleanupOldBinary() {
 	if runtime.GOOS != "windows" {
 		return
 	}
-	if exe, err := os.Executable(); err == nil {
+	if exe, err := a.ExePath(); err == nil {
 		_ = os.Remove(exe + ".old")
 	}
 }
