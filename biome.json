@@ -47,6 +47,7 @@
 			"shared/**",
 			"mobile/**",
 			"!**/node_modules",
+			"!src/lib/cli/openapi.json",
 			"!!.claude/worktrees",
 			"!mobile/.expo",
 			"!mobile/expo-env.d.ts",

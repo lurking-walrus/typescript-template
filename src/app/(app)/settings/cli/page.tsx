@@ -20,7 +20,7 @@ const Code = ({ children }: { children: string }) => (
 /** Settings → Command line: install steps and the devices signed in with `<cli> login`. */
 export default async function CliSettingsPage() {
 	await requireUser({ next: "/settings/cli" });
-	const { items: devices } = await listDevices.run(await webContext(), {});
+	const { items: devices } = await listDevices.run(await webContext(), { limit: 100 });
 	const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
 
 	return (

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
 import { allTables, tableName } from "@/lib/auth/account-purge";
+import { requestFor } from "@/lib/operations/testing";
 import { registry } from "@/operations/registry";
 import {
 	ACTION_SPECS,
@@ -322,11 +323,38 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 		...Object.entries(ACTION_SPECS),
 		...Object.entries(OPERATION_SPECS),
 	];
-	for (const [key, spec] of entries) {
+	// Gone, with the operations' addresses, once the CLI is removed.
+	const apiRoute = [...routes.entries()].find(([key]) => key.endsWith("/api/v1/[...path]"))?.[1];
+
+	/** Calls an operation the way a client does: over HTTP, with the attacker's token. */
+	async function overHttp(name: string, input: Record<string, unknown>) {
+		const operation = registry.get(name);
+		const request =
+			operation &&
+			requestFor(operation, input, {
+				baseUrl: "http://localhost:3000/api/v1",
+				headers: { authorization: `Bearer ${harness.attacker.extra.bearer}` },
+			});
+		if (!request || !apiRoute) throw new Error(`${name} has no address`);
+		const mod = (await import(apiRoute)) as Record<string, (r: Request) => Promise<Response>>;
+		const response = await mod[request.method]?.(request);
+		const body = (await response?.json()) as Record<string, unknown>;
+		if (!response?.ok) throw Object.assign(new Error(String(body.error)), body);
+		return body;
+	}
+
+	const calls: [string, Spec, Partial<Harness>][] = entries.map(([key, spec]) => [key, spec, {}]);
+	if (apiRoute) {
+		for (const { name, http } of registry.operations) {
+			const spec = OPERATION_SPECS[name];
+			if (http && spec) calls.push([`${name} over HTTP`, spec, { operation: overHttp }]);
+		}
+	}
+	for (const [key, spec, over] of calls) {
 		if ("public" in spec) continue;
 		it(key, async () => {
 			const before = await rowsNaming(harness.db, harness.victim);
-			const output = await spec.check(harness);
+			const output = await spec.check({ ...harness, ...over });
 			expect(await rowsNaming(harness.db, harness.victim), "the victim's rows changed").toEqual(
 				before,
 			);

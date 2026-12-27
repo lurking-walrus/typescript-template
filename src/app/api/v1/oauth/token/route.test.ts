@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { handleApiRequest } from "@/lib/cli/api";
 import { CLI_CLIENT_ID } from "@/lib/cli/identity";
 import { pkceChallenge } from "@/lib/cli/oauth";
 import { createAuthCode } from "@/lib/cli/sessions";
-import { GET as getMe, PATCH as patchMe } from "../../me/route";
 import { POST as revoke } from "../revoke/route";
 import { POST as token } from "./route";
 
@@ -37,7 +37,7 @@ const post = (handler: (r: Request) => Promise<Response>, path: string, body: un
 	);
 
 const me = (headers: Record<string, string>, init: RequestInit = {}) =>
-	(init.method === "PATCH" ? patchMe : getMe)(new Request(`${BASE}/me`, { ...init, headers }));
+	handleApiRequest(new Request(`${BASE}/me`, { ...init, headers }));
 
 let userId: string;
 
@@ -134,7 +134,10 @@ describe("/api/v1/me", () => {
 		try {
 			const refused = await me({ authorization: `Bearer ${pair.access_token}` });
 			expect(refused.status).toBe(403);
-			expect(await refused.json()).toEqual({ error: "two_factor_required" });
+			expect(await refused.json()).toMatchObject({
+				error: "two_factor_required",
+				code: "two_factor_required",
+			});
 		} finally {
 			twoFactor.required = false;
 		}
