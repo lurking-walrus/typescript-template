@@ -4,8 +4,7 @@
 # (`pnpm cli:remove`). One-way; commit first if you may want it back. Safe to
 # re-run.
 #
-# Deletes cli/, the /cli-auth approval page, /api/v1 (token, revoke and the
-# example /me route), the Settings → Command line page, /install.sh and
+# Deletes cli/, the /cli-auth approval page, /api/v1 (the bearer-token API), the signed-in devices operations, the Settings → Command line page, /install.sh and
 # /install.ps1, the build scripts, the CI job and deploy steps, and the
 # cli_session / cli_auth_code tables (by generating a migration that drops
 # them). Docs prose is left for you to edit. See ADR-0028.
@@ -31,7 +30,7 @@ const deletes = [
 	"scripts/build-cli.sh",
 	"scripts/install-go.sh",
 	"src/lib/cli",
-	"src/lib/profile",
+	"src/lib/devices",
 	"src/components/cli",
 	"src/app/cli-auth",
 	"src/app/api/v1",
@@ -60,7 +59,7 @@ const checkJson = (file, text) => {
 
 edit("package.json", (text) => {
 	const pkg = JSON.parse(text);
-	for (const name of ["cli:build", "cli:test", "cli:remove"]) delete pkg.scripts?.[name];
+	for (const name of ["api:generate", "cli:build", "cli:test", "cli:remove"]) delete pkg.scripts?.[name];
 	return `${JSON.stringify(pkg, null, 2)}\n`;
 });
 
@@ -68,10 +67,12 @@ edit("package.json", (text) => {
 // `# cli:begin` (YAML), `// cli:begin` (TS), `{/* cli:begin */}` (JSX).
 const MARKER = /^(?:#|\/\/|\{\/\*)\s*cli:(begin|end)\s*(?:\*\/\})?$/;
 for (const file of [
+	".github/dependabot.yml",
 	".github/workflows/ci.yml",
 	".github/workflows/deploy.yml",
 	"src/db/schema.ts",
 	"src/app/(app)/dashboard/page.tsx",
+	"src/operations/registry.ts",
 	"src/__tests__/tenant-isolation.specs.ts",
 	"src/lib/auth/account-deletion.test.ts",
 ]) {

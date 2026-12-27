@@ -41,7 +41,10 @@ stripe trigger checkout.session.completed          # smoke test → a subscripti
 ## 5. Production
 
 Add a webhook endpoint `<APP_URL>/api/webhooks/stripe` in the Stripe dashboard,
-subscribe to `checkout.session.completed` and `customer.subscription.*`, and use
+subscribe to these events (`HANDLED_EVENTS` in `@kornorg/billing`):
+`checkout.session.completed`, `checkout.session.async_payment_succeeded`,
+`customer.subscription.created`, `.updated`, `.deleted`, `.paused`, `.resumed`,
+`invoice.paid`, `invoice.payment_failed` and `customer.deleted`. Use
 its **live** signing secret. Wire `STRIPE_SECRET_KEY` and
 `STRIPE_WEBHOOK_SIGNING_SECRET` into `sst.config.ts` as `sst.Secret`s (the same
 pattern as `DatabaseUrl`/`BetterAuthSecret`) and the `NEXT_PUBLIC_STRIPE_*`
@@ -49,9 +52,17 @@ values as plain `environment` entries — see [deployment.md](./deployment.md).
 
 ## How it fits together
 
-- `src/lib/stripe/actions.ts` — `createCheckoutSession` / `createBillingPortalSession`
-  (auth-required server actions) create-or-reuse the Stripe customer and redirect.
-- `src/app/api/webhooks/stripe/route.ts` — verifies the signature and upserts
-  subscription state (the DB is a cache of Stripe; treat Stripe as source of truth).
-- Entitlement checks should read the `subscription` table server-side, never a
+Billing is [`@kornorg/billing`](https://github.com/lurking-walrus/packages/tree/main/packages/billing):
+the customer, checkout, portal, webhook, entitlement and account-deletion logic, and the
+`customer`, `subscription` and `stripe_event` tables.
+
+- `src/lib/billing.ts` — this app's configuration of it.
+- `src/lib/app-identity.ts` — `BILLING_APP`, written on this app's Stripe customers (never
+  change it), and `OWNS_UNTAGGED_CUSTOMERS`.
+- `src/lib/stripe/plans.ts` — the plans you sell, each with its configured price.
+  Checkout takes a plan name. To add one, add its name and price variable here.
+- `src/lib/stripe/operations.ts` — checkout and portal, for the web, `/api/v1` and MCP.
+- `src/app/api/webhooks/stripe/route.ts` — the package's handler. It verifies the signature,
+  handles each event once and reads the subscription from Stripe.
+- Entitlement checks use `billing.getEntitlement(userId)` server-side, never a
   client-reported value.

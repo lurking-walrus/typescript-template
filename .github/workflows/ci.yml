@@ -17,7 +17,7 @@ jobs:
   ci:
     # Centralized, standardized CI shared across the template-derived repos.
     # See github.com/lurking-walrus/gh-automation.
-    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@874dc177c1d1e6590d32fbd991a5edb47704ba33 # main 2026-12-06 (fail-safe routing)
+    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main 2026-12-06 (fail-safe routing)
     with:
       migration-check: true
 
@@ -40,6 +40,9 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w cli/"; exit 1; }
           go vet ./...
           go test -race ./...
+      - name: govulncheck
+        working-directory: cli
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Cross-compile every target
         run: CLI_VERSION=ci bash scripts/build-cli.sh
   # cli:end
@@ -65,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm

@@ -34,6 +34,7 @@ describe("remove-cli.sh", () => {
 			"scripts/build-cli.sh",
 			"scripts/install-go.sh",
 			"src/lib/cli",
+			"src/lib/devices",
 			"src/components/cli",
 			"src/app/cli-auth",
 			"src/app/api/v1",
@@ -50,10 +51,19 @@ describe("remove-cli.sh", () => {
 		for (const path of [
 			"src/app/api/me/route.ts",
 			"src/lib/auth/session.ts",
+			"src/operations/scope.ts",
+			"src/lib/profile/operations.ts",
+			"src/lib/profile/actions.ts",
 			"scripts/remove-mobile.sh",
 		]) {
 			expect(existsSync(join(dir, path)), path).toBe(true);
 		}
+	});
+
+	it("keeps the registry, without the devices operations", () => {
+		const registry = read("src/operations/registry.ts");
+		expect(registry).toMatch(/setMyName/);
+		expect(registry).not.toMatch(/Device|cli:begin/);
 	});
 
 	it("removes the scripts, CI job, deploy steps and required check", () => {
@@ -90,6 +100,12 @@ describe("remove-cli.sh", () => {
 		expect(page).not.toMatch(/settings\/cli|cli:begin/);
 		// The Security link (ADR-0030) still uses Link, so its import stays.
 		expect(page).toMatch(/settings\/security/);
+	});
+
+	it("stops Dependabot watching the deleted Go module", () => {
+		const dependabot = read(".github/dependabot.yml");
+		expect(dependabot).not.toMatch(/gomod|cli-kit|cli:begin/);
+		expect(dependabot).toContain('package-ecosystem: "github-actions"');
 	});
 
 	it("leaves a project that passes Biome and the type check", () => {

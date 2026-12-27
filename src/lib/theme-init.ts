@@ -7,11 +7,10 @@
  * regression when adopting the class-based theme.
  *
  * It ships as a static inline <script> in the root layout, allowlisted in the
- * CSP by its **hash** (`THEME_INIT_CSP_HASH`) rather than a per-request nonce.
- * A hash keeps the root layout fully static — reading a nonce via `headers()`
- * would opt every route (including the static legal pages) into dynamic
- * rendering. The hash must equal the SHA-256 (base64) of `THEME_INIT` exactly;
- * `theme-init.test.ts` fails CI if they ever drift.
+ * CSP by its **hash** (`THEME_INIT_CSP_HASH`): Next puts the per-request nonce on
+ * its own scripts only. The hash does not make a page cacheable; pages render per
+ * request for the nonce (ADR-0014). The hash must equal the SHA-256 (base64) of
+ * `THEME_INIT` exactly; `theme-init.test.ts` fails CI if they ever drift.
  */
 export const THEME_INIT =
 	'(function(){try{var m=window.matchMedia("(prefers-color-scheme: dark)");var a=function(){document.documentElement.classList.toggle("dark",m.matches)};a();m.addEventListener("change",a)}catch(e){}})()';

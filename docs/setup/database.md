@@ -9,7 +9,7 @@ code runs against both — `src/db/index.ts` picks the driver from the
 
 ```bash
 brew install postgresql@17 && brew services start postgresql@17
-pnpm db:local          # creates <app>_dev and prints the DATABASE_URL
+pnpm db:local          # creates <app>_dev (DATABASE_URL: postgresql://<you>@localhost:5432/<app>_dev)
 ```
 Local URL (Homebrew socket auth, no password):
 `postgresql://<you>@localhost:5432/<app>_dev`

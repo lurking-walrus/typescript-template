@@ -54,7 +54,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 	}
 
 	return (
-		<form onSubmit={onSubmit} className="flex flex-col gap-4">
+		<form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
 			<Input
 				type="password"
 				value={password}

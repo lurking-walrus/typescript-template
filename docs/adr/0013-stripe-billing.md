@@ -43,3 +43,9 @@ on the same action.
   Node runtime so raw-body signature verification works.
 - The Stripe API version is intentionally not pinned in code (SDK default) to
   avoid build breaks on SDK bumps; pin it per app if a specific version matters.
+
+## Update: the code is a package
+
+The client, webhook, mapping and tables described above are now `@kornorg/billing`, pinned in
+`package.json` and configured in `src/lib/billing.ts`. See
+[stripe.md](../setup/stripe.md).

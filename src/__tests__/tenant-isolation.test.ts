@@ -1,14 +1,17 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { requestFor } from "@kornorg/operations/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
 import { allTables, tableName } from "@/lib/auth/account-purge";
+import { registry } from "@/operations/registry";
 import {
 	ACTION_SPECS,
 	type Account,
 	type CallInit,
 	type Harness,
+	OPERATION_SPECS,
 	ROUTE_SPECS,
 	SEEDERS,
 	type Spec,
@@ -17,7 +20,8 @@ import {
 /**
  * Cross-account isolation (ADR-0031). Scoping is a hand-written `WHERE user_id = ?` in every
  * query, with no row-level security behind it, so this is the systematic check. It discovers
- * every route handler under src/app and every server action, and calls each one as the
+ * every route handler under src/app, every server action and every operation in the registry,
+ * and calls each one as the
  * ATTACKER with the VICTIM's ids where an id fits (tenant-isolation.specs.ts says how). For
  * each call it asserts that
  *   1. none of the victim's rows changed, and no new row names the victim, and
@@ -90,21 +94,25 @@ vi.mock("@/lib/auth/session", () => ({
 	},
 }));
 
-vi.mock("@/lib/stripe/client", () => ({
-	isBillingEnabled: true,
-	getStripe: () => ({
+// The real billing package over a Stripe that records which customer each call names.
+vi.mock("@/lib/billing", async (original) => {
+	const { makeBilling } = await original<typeof import("@/lib/billing")>();
+	const stripe = {
 		customers: {
 			create: async () => {
 				state.stripeCalls.push({ method: "customers.create" });
 				return { id: `cus_new_${crypto.randomUUID()}` };
 			},
+			retrieve: async (id: string) => ({ id }),
 		},
+		subscriptions: { list: async () => ({ data: [] }) },
 		checkout: {
 			sessions: {
 				create: async ({ customer }: { customer: string }) => {
 					state.stripeCalls.push({ method: "checkout.sessions.create", customer });
-					return { url: "https://checkout.stripe.test/session" };
+					return { id: "cs_test", created: 1, url: "https://checkout.stripe.test/session" };
 				},
+				list: async () => ({ data: [] }),
 			},
 		},
 		billingPortal: {
@@ -115,10 +123,23 @@ vi.mock("@/lib/stripe/client", () => ({
 				},
 			},
 		},
-	}),
-}));
+	} as unknown as import("stripe").default;
+	// Made on first use: each test has its own database.
+	let made: { db: unknown; billing: ReturnType<typeof makeBilling> } | undefined;
+	return {
+		makeBilling,
+		get billing() {
+			const db = state.db as unknown as NonNullable<Parameters<typeof makeBilling>[0]>["db"];
+			if (!made || made.db !== db) made = { db, billing: makeBilling({ db, stripe }) };
+			return made.billing;
+		},
+	};
+});
 
-vi.mock("@/lib/email", () => ({ sendEmail: async () => {} }));
+vi.mock("@/lib/email", () => ({
+	sendEmail: async () => {},
+	mailer: { sendEmail: async () => ({ status: "sent" }) },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 vi.mock("next/headers", () => ({
 	headers: async () => new Headers({ host: "localhost:3000" }),
@@ -187,8 +208,16 @@ describe("every entry point is in tenant-isolation.specs.ts", () => {
 		expect(Object.keys(ACTION_SPECS).filter((k) => !actions.has(k))).toEqual([]);
 	});
 
+	it("every operation has a spec, and every spec names an operation that exists", () => {
+		const names = registry.operations.map((o) => o.name);
+		expect(names.filter((n) => !(n in OPERATION_SPECS))).toEqual([]);
+		expect(Object.keys(OPERATION_SPECS).filter((n) => !names.includes(n))).toEqual([]);
+	});
+
 	it("every public entry point says why", () => {
-		for (const spec of [...Object.values(ROUTE_SPECS), ...Object.values(ACTION_SPECS)]) {
+		for (const spec of [ROUTE_SPECS, ACTION_SPECS, OPERATION_SPECS].flatMap((specs) =>
+			Object.values(specs),
+		)) {
 			if ("public" in spec) expect(spec.public.length).toBeGreaterThan(20);
 		}
 	});
@@ -274,12 +303,30 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 			if (!fn) throw new Error(`no export ${name} in ${file}`);
 			return (await fn(input)) as { data?: unknown; serverError?: unknown };
 		};
+		const operate = async (name: string, input: Record<string, unknown>) => {
+			const operation = registry.get(name);
+			if (!operation) throw new Error(`no operation ${name}`);
+			return operation.run(
+				{
+					actor: { userId: attacker.id, via: "token", credentialId: "attacker-token" },
+					user: {
+						id: attacker.id,
+						name: "Attacker",
+						email: attacker.email,
+						role: "user",
+						twoFactorEnabled: false,
+					},
+				},
+				input,
+			);
+		};
 		harness = {
 			db: state.db,
 			victim,
 			attacker,
 			route: call,
 			action: act,
+			operation: operate,
 			stripeCalls: state.stripeCalls,
 		};
 	}, 60_000);
@@ -291,12 +338,40 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 	const entries: [string, Spec][] = [
 		...Object.entries(ROUTE_SPECS),
 		...Object.entries(ACTION_SPECS),
+		...Object.entries(OPERATION_SPECS),
 	];
-	for (const [key, spec] of entries) {
+	// Gone, with the operations' addresses, once the CLI is removed.
+	const apiRoute = [...routes.entries()].find(([key]) => key.endsWith("/api/v1/[...path]"))?.[1];
+
+	/** Calls an operation the way a client does: over HTTP, with the attacker's token. */
+	async function overHttp(name: string, input: Record<string, unknown>) {
+		const operation = registry.get(name);
+		const request =
+			operation &&
+			requestFor(operation, input, {
+				baseUrl: "http://localhost:3000/api/v1",
+				headers: { authorization: `Bearer ${harness.attacker.extra.bearer}` },
+			});
+		if (!request || !apiRoute) throw new Error(`${name} has no address`);
+		const mod = (await import(apiRoute)) as Record<string, (r: Request) => Promise<Response>>;
+		const response = await mod[request.method]?.(request);
+		const body = (await response?.json()) as Record<string, unknown>;
+		if (!response?.ok) throw Object.assign(new Error(String(body.error)), body);
+		return body;
+	}
+
+	const calls: [string, Spec, Partial<Harness>][] = entries.map(([key, spec]) => [key, spec, {}]);
+	if (apiRoute) {
+		for (const { name, http } of registry.operations) {
+			const spec = OPERATION_SPECS[name];
+			if (http && spec) calls.push([`${name} over HTTP`, spec, { operation: overHttp }]);
+		}
+	}
+	for (const [key, spec, over] of calls) {
 		if ("public" in spec) continue;
 		it(key, async () => {
 			const before = await rowsNaming(harness.db, harness.victim);
-			const output = await spec.check(harness);
+			const output = await spec.check({ ...harness, ...over });
 			expect(await rowsNaming(harness.db, harness.victim), "the victim's rows changed").toEqual(
 				before,
 			);

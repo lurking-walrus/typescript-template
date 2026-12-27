@@ -14,7 +14,10 @@ import type { TestDb } from "@/db/test-db";
  *    row names the victim, and that the answer contains none of the victim's ids or email.
  *    The check adds whatever else that entry point should promise.
  *
- * Adding a route or an action means adding it here.
+ * Operations (ADR-0033) are found through the registry. Each is called directly and, when it has
+ * an address, through /api/v1 too.
+ *
+ * Adding a route, an action or an operation means adding it here.
  */
 
 export type Account = {
@@ -40,6 +43,8 @@ export type Harness = {
 	route: (key: string, init?: CallInit) => Promise<Response>;
 	/** Calls a server action as the attacker; returns its result. */
 	action: (key: string, input: unknown) => Promise<{ data?: unknown; serverError?: unknown }>;
+	/** Runs an operation as the attacker; rejects with what it throws. */
+	operation: (name: string, input: Record<string, unknown>) => Promise<Record<string, unknown>>;
 	/** What the fake Stripe client was asked to do, newest last. */
 	stripeCalls: { method: string; customer?: string }[];
 };
@@ -72,6 +77,11 @@ SEEDERS.push(async (db, account) => {
 });
 // cli:end
 
+// cli:begin
+const API_WHY =
+	"Runs operations only. Each one in OPERATION_SPECS is called through this route as well, with the attacker's token.";
+// cli:end
+
 export const ROUTE_SPECS: Record<string, Spec> = {
 	"GET /api/auth/[...all]": {
 		public:
@@ -94,29 +104,12 @@ export const ROUTE_SPECS: Record<string, Spec> = {
 		},
 	},
 	// cli:begin
-	"GET /api/v1/me": {
-		check: async (h) => {
-			const r = await h.route("GET /api/v1/me", { auth: "bearer" });
-			expect(r.status).toBe(200);
-			const body = (await r.json()) as { user: { id: string } };
-			expect(body.user.id).toBe(h.attacker.id);
-			return body;
-		},
-	},
-	"PATCH /api/v1/me": {
-		check: async (h) => {
-			const r = await h.route("PATCH /api/v1/me", {
-				auth: "bearer",
-				body: { name: "Changed", id: h.victim.id, userId: h.victim.id },
-			});
-			expect(r.status).toBe(200);
-			const { eq } = await import("drizzle-orm");
-			const schema = await import("@/db/schema");
-			const [mine] = await h.db.select().from(schema.user).where(eq(schema.user.id, h.attacker.id));
-			expect(mine?.name).toBe("Changed");
-			return r.json();
-		},
-	},
+	"GET /api/v1/[...path]": { public: API_WHY },
+	"POST /api/v1/[...path]": { public: API_WHY },
+	"PUT /api/v1/[...path]": { public: API_WHY },
+	"PATCH /api/v1/[...path]": { public: API_WHY },
+	"DELETE /api/v1/[...path]": { public: API_WHY },
+	"GET /api/v1/openapi.json": { public: "The API's description, the same for everyone." },
 	"POST /api/v1/oauth/token": {
 		public:
 			"The OAuth token endpoint: the code or refresh token in the body is the credential, and it is only ever turned into a session for the account it was issued to (src/lib/cli/sessions.test.ts).",
@@ -135,10 +128,21 @@ export const ACTION_SPECS: Record<string, Spec> = {
 		public:
 			"Anyone may write to support, signed in or not. It stores only what was sent and reads nothing back.",
 	},
+	"src/lib/profile/actions.ts#setDisplayName": {
+		check: async (h) => {
+			const result = await h.action("src/lib/profile/actions.ts#setDisplayName", {
+				name: "Changed",
+				id: h.victim.id,
+				userId: h.victim.id,
+			});
+			expect(result.data).toMatchObject({ user: { id: h.attacker.id, name: "Changed" } });
+			return result;
+		},
+	},
 	"src/lib/stripe/actions.ts#createCheckoutSession": {
 		check: async (h) => {
 			const result = await h.action("src/lib/stripe/actions.ts#createCheckoutSession", {
-				priceId: "price_test",
+				plan: "pro",
 			});
 			expect(result.data).toBeTruthy();
 			expect(h.stripeCalls.at(-1)).toEqual({
@@ -165,7 +169,8 @@ export const ACTION_SPECS: Record<string, Spec> = {
 			const result = await h.action("src/lib/cli/actions.ts#signOutDevice", {
 				id: h.victim.extra.cliSessionId,
 			});
-			expect(result.data).toEqual({ ok: false });
+			expect(result.data).toBeUndefined();
+			expect(result.serverError).toBe("That device isn't signed in.");
 			return result;
 		},
 	},
@@ -190,6 +195,62 @@ export const ACTION_SPECS: Record<string, Spec> = {
 			const codes = await h.db.select().from(schema.cliAuthCode);
 			expect(codes.map((c) => c.userId)).toEqual([h.attacker.id]);
 			return result;
+		},
+	},
+	// cli:end
+};
+
+export const OPERATION_SPECS: Record<string, Spec> = {
+	"me.get": {
+		check: async (h) => {
+			const output = await h.operation("me.get", { id: h.victim.id });
+			expect(output).toMatchObject({ user: { id: h.attacker.id } });
+			return output;
+		},
+	},
+	"me.setName": {
+		check: async (h) => {
+			const output = await h.operation("me.setName", {
+				name: "Changed",
+				id: h.victim.id,
+				userId: h.victim.id,
+			});
+			expect(output).toMatchObject({ user: { id: h.attacker.id, name: "Changed" } });
+			return output;
+		},
+	},
+	"billing.startCheckout": {
+		check: async (h) => {
+			const output = await h.operation("billing.startCheckout", {
+				plan: "pro",
+				customer: h.victim.stripeCustomerId,
+			});
+			expect(h.stripeCalls.at(-1)?.customer).toBe(h.attacker.stripeCustomerId);
+			return output;
+		},
+	},
+	"billing.openPortal": {
+		check: async (h) => {
+			const output = await h.operation("billing.openPortal", {
+				customer: h.victim.stripeCustomerId,
+			});
+			expect(h.stripeCalls.at(-1)?.customer).toBe(h.attacker.stripeCustomerId);
+			return output;
+		},
+	},
+	// cli:begin
+	"devices.list": {
+		check: async (h) => {
+			const output = await h.operation("devices.list", { userId: h.victim.id });
+			expect(output.items).toMatchObject([{ id: h.attacker.extra.cliSessionId }]);
+			return output;
+		},
+	},
+	"devices.signOut": {
+		check: async (h) => {
+			const refused = h.operation("devices.signOut", { id: h.victim.extra.cliSessionId });
+			await expect(refused).rejects.toMatchObject({ code: "not_found" });
+			return refused.catch((error) => ({ message: error.message, issues: error.issues }));
 		},
 	},
 	// cli:end

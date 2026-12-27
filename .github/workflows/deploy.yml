@@ -51,7 +51,7 @@ jobs:
     # fleet target is the ephemeral WSL slots, not the Mac `container` pool:
     # those containers reach the internet only through an HTTP proxy, and the
     # migration step below opens a raw Postgres connection
-    # (scripts/db-migrate.mts, `pg`) that cannot leave them.
+    # (`app db deploy`, `pg`) that cannot leave them.
     runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","wsl"]' || '["ubuntu-latest"]') }}
     environment: production
     permissions:
@@ -59,6 +59,8 @@ jobs:
       # Required for the OIDC token exchange; without it the role assumption
       # fails with a confusing "Not authorized to perform sts:AssumeRoleWithWebIdentity".
       id-token: write
+      # The migration step reads the label that approves a destructive migration.
+      pull-requests: read
     steps:
       # First, before checkout or any AWS call. An empty DATABASE_URL used to
       # make `pnpm db:deploy` skip the migrations silently and then ship code
@@ -94,7 +96,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           # No `cache: pnpm`. This job holds production credentials, so it must
@@ -122,7 +124,7 @@ jobs:
       # cli:end
 
       - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
           # CloudFront reads ACM certificates from us-east-1 and nowhere else,
@@ -132,15 +134,20 @@ jobs:
       - name: Apply database migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          # With this set, scripts/db-deploy.sh fails on an empty DATABASE_URL
+          # With this set, `app db deploy` fails on an empty DATABASE_URL
           # instead of skipping the migrations.
           FORCE_DB_MIGRATIONS: "1"
+          # A destructive migration on a database with data is refused unless the
+          # pull request that added it has the destructive-migration label.
+          GITHUB_TOKEN: ${{ github.token }}
         # Through the log guard (actions/guard-deploy-log): output that
         # carries a secret is withheld and fails the step (lurking-walrus/infra#31).
         run: '"$GUARD_DEPLOY_LOG" pnpm db:deploy'
 
       - name: Deploy
         env:
+          # The sender of the app's email; sst.config.ts refuses to deploy without it.
+          EMAIL_FROM: ${{ vars.EMAIL_FROM }}
           # The org's shared DNS-only token, under the name SST's Cloudflare
           # provider reads. Deploy step only; never a repo-level copy.
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}

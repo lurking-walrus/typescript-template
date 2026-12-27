@@ -1,3 +1,4 @@
+import { billingTables } from "@kornorg/billing/schema";
 import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
@@ -128,70 +129,22 @@ export const signupInvite = pgTable("signup_invite", {
 });
 
 /* -------------------------------------------------------------------------- */
-/*  Stripe billing tables                                                       */
+/*  Stripe billing tables (@kornorg/billing)                                    */
 /*  Populated by the webhook at src/app/api/webhooks/stripe/route.ts.          */
 /*  Inert until STRIPE_SECRET_KEY is set. See docs/adr/0013-stripe-billing.md.  */
 /* -------------------------------------------------------------------------- */
 
-export const customer = pgTable("customer", {
-	userId: text("user_id")
-		.primaryKey()
-		.references(() => user.id, { onDelete: "cascade" }),
-	stripeCustomerId: text("stripe_customer_id").notNull().unique(),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
-
-export const subscription = pgTable("subscription", {
-	// Stripe subscription id (sub_…) is the natural primary key.
-	id: text("id").primaryKey(),
-	userId: text("user_id")
-		.notNull()
-		.references(() => user.id, { onDelete: "cascade" }),
-	stripeCustomerId: text("stripe_customer_id").notNull(),
-	// active | trialing | past_due | canceled | incomplete | … (Stripe status string)
-	status: text("status").notNull(),
-	priceId: text("price_id"),
-	currentPeriodEnd: timestamp("current_period_end"),
-	cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-	updatedAt: timestamp("updated_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
+export const { customer, subscription, stripeEvent } = billingTables({ owner: () => user.id });
 
 /* -------------------------------------------------------------------------- */
 /*  Support requests                                                            */
 /*  Every accepted /support submission is stored here before it is emailed —   */
 /*  an audit trail that survives email-delivery failures, and the data the     */
-/*  anti-spam rate limiter counts against (src/lib/support/anti-spam.ts).      */
+/*  anti-spam rate limiter counts against (@kornorg/email).      */
 /*  `ip_hash` is a salted SHA-256 of the client IP, never the raw address.     */
 /* -------------------------------------------------------------------------- */
 
-export const supportRequest = pgTable(
-	"support_request",
-	{
-		id: text("id")
-			.primaryKey()
-			.$defaultFn(() => crypto.randomUUID()),
-		name: text("name").notNull(),
-		email: text("email").notNull(),
-		category: text("category").notNull(),
-		message: text("message").notNull(),
-		ipHash: text("ip_hash").notNull(),
-		createdAt: timestamp("created_at")
-			.$defaultFn(() => new Date())
-			.notNull(),
-	},
-	(table) => [
-		// Both rate-limit windows query "rows for X newer than T".
-		index("support_request_ip_hash_created_at_idx").on(table.ipHash, table.createdAt),
-		index("support_request_email_created_at_idx").on(table.email, table.createdAt),
-	],
-);
+export { supportRequest } from "@kornorg/email/schema";
 
 // cli:begin
 /* -------------------------------------------------------------------------- */

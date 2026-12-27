@@ -22,26 +22,33 @@ export function CliDevices({ devices }: { devices: CliDevice[] }) {
 		);
 	}
 	return (
-		<ul className="flex flex-col divide-y rounded-md border text-sm" data-testid="device-list">
-			{devices.map((d) => (
-				<li key={d.id} className="flex flex-wrap items-center gap-3 p-3">
-					<span className="font-medium">{d.deviceName}</span>
-					<span className="text-xs text-muted-foreground">
-						signed in {d.createdLabel} · last used {d.lastUsedLabel}
-					</span>
-					<Button
-						type="button"
-						size="sm"
-						variant="outline"
-						className="ml-auto"
-						disabled={signOut.isPending}
-						onClick={() => signOut.execute({ id: d.id })}
-						aria-label={`Sign out ${d.deviceName}`}
-					>
-						Sign out
-					</Button>
-				</li>
-			))}
-		</ul>
+		<>
+			{signOut.result.serverError && (
+				<p role="alert" className="text-sm text-destructive">
+					{signOut.result.serverError}
+				</p>
+			)}
+			<ul className="flex flex-col divide-y rounded-md border text-sm" data-testid="device-list">
+				{devices.map((d) => (
+					<li key={d.id} className="flex flex-wrap items-center gap-3 p-3">
+						<span className="font-medium">{d.deviceName}</span>
+						<span className="text-xs text-muted-foreground">
+							signed in {d.createdLabel} · last used {d.lastUsedLabel}
+						</span>
+						<Button
+							type="button"
+							size="sm"
+							variant="outline"
+							className="ml-auto"
+							disabled={signOut.isPending}
+							onClick={() => signOut.execute({ id: d.id })}
+							aria-label={`Sign out ${d.deviceName}`}
+						>
+							Sign out
+						</Button>
+					</li>
+				))}
+			</ul>
+		</>
 	);
 }

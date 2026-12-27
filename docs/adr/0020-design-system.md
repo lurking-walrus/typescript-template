@@ -32,10 +32,10 @@ Depend on `@kornorg/design-system` and build the template's UI from it:
 **Dark mode** becomes class-based (`.dark` on `<html>`) to match the design
 system. A tiny inline theme-init script (`src/lib/theme-init.ts`) sets that class
 from the OS preference before paint, preserving the previous automatic behavior
-with no flash. It is allowlisted in the CSP by **hash**, not a per-request nonce,
-so the root layout stays static — reading a nonce via `headers()` would opt every
-route (including the static legal pages) into dynamic rendering. A unit test
-keeps the hash in sync with the script.
+with no flash. It is allowlisted in the CSP by **hash**, because Next puts the
+per-request nonce on its own scripts only. Pages still render per request
+([ADR-0014](./0014-content-security-policy.md)). A unit test keeps the hash in
+sync with the script.
 
 ## Consequences
 

@@ -62,6 +62,18 @@ updates:
           - "version-update:semver-patch"
     # mobile:end
     groups:
+      # The organization's shared packages (lurking-walrus/packages and friends),
+      # pinned to exact versions, move in one pull request of their own. It is
+      # auto-merged like any other, so only after the required checks pass; the
+      # packages' ./testing checks are part of those. Before 1.0 a minor release
+      # may change an interface: then a check fails and the pull request waits.
+      # Must stay above all-dependencies.
+      kornorg:
+        patterns:
+          - "@kornorg/*"
+        update-types:
+          - "minor"
+          - "patch"
       # mobile:begin
       # Also used by the web app, but pinned to other versions by the Expo SDK.
       # Not ignored (web must keep getting updates); grouped on their own so a
@@ -101,3 +113,15 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # cli:begin
+  # The CLI's one module, lurking-walrus/cli-kit: each release arrives as a pull
+  # request that the CLI job gates.
+  - package-ecosystem: "gomod"
+    directory: "/cli"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+  # cli:end

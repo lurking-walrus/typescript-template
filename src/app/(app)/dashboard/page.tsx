@@ -1,26 +1,18 @@
 import { Card } from "@kornorg/design-system";
-import { eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillingButton } from "@/components/billing-button";
 import { ResendVerificationButton } from "@/components/resend-verification-button";
 import { SignOutButton } from "@/components/sign-out-button";
-import { db } from "@/db";
-import { subscription } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
-import { isBillingEnabled } from "@/lib/stripe/client";
+import { billing } from "@/lib/billing";
 
 export const metadata: Metadata = { title: "Dashboard" };
-
-const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export default async function DashboardPage() {
 	const user = await requireUser({ next: "/dashboard" });
 
-	const subs = isBillingEnabled
-		? await db.select().from(subscription).where(eq(subscription.userId, user.id))
-		: [];
-	const activeSub = subs.find((s) => ACTIVE_STATUSES.has(s.status));
+	const plan = billing.enabled ? await billing.getEntitlement(user.id) : null;
 
 	return (
 		<div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-6 py-16">
@@ -30,7 +22,12 @@ export default async function DashboardPage() {
 			</div>
 
 			<Card className="p-6">
-				<p className="text-sm text-muted-foreground">Signed in as</p>
+				<div className="flex items-center justify-between">
+					<p className="text-sm text-muted-foreground">Signed in as</p>
+					<Link href="/settings/profile" className="text-sm font-medium hover:underline">
+						Edit →
+					</Link>
+				</div>
 				<p className="text-lg font-medium">{user.name}</p>
 				<p className="text-sm text-muted-foreground">{user.email}</p>
 				{!user.emailVerified && (
@@ -43,15 +40,15 @@ export default async function DashboardPage() {
 				)}
 			</Card>
 
-			{isBillingEnabled && (
+			{plan && (
 				<Card className="flex items-center justify-between p-6">
 					<div>
 						<p className="text-sm font-medium">Billing</p>
 						<p className="text-sm text-muted-foreground">
-							{activeSub ? `Plan active (${activeSub.status})` : "No active subscription"}
+							{plan.active ? `Plan active (${plan.status})` : "No active subscription"}
 						</p>
 					</div>
-					<BillingButton hasSubscription={Boolean(activeSub)} />
+					<BillingButton hasSubscription={plan.active} />
 				</Card>
 			)}
 

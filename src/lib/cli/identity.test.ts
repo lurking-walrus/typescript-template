@@ -10,10 +10,12 @@ describe("CLI identity", () => {
 		expect(go).toMatch(new RegExp(`cliName\\s*=\\s*"${CLI_NAME}"`));
 	});
 
-	it("names the builds the way the Go updater and build script do", () => {
-		expect(readFileSync("cli/clikit/update.go", "utf8")).toContain('return name + ".bin"');
+	// cli/identity_test.go checks that `update` asks for the same names.
+	it("names the builds the way the build script does", () => {
 		const build = readFileSync("scripts/build-cli.sh", "utf8");
 		for (const { os, arch } of CLI_TARGETS) expect(build).toContain(`${os}/${arch}`);
+		expect(build).toContain('file="$NAME-$goos-$goarch.bin"');
+		expect(build).toContain('file="$NAME-$goos-$goarch.exe"');
 		expect(cliBinaryName("windows", "arm64")).toBe(`${CLI_NAME}-windows-arm64.exe`);
 		expect(cliBinaryName("darwin", "arm64")).toBe(`${CLI_NAME}-darwin-arm64.bin`);
 	});

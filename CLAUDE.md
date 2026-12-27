@@ -69,7 +69,7 @@ src/
 │   └── api/
 │       ├── auth/[...all]/     # better-auth handler
 │       ├── me/                # example session-checked JSON route (used by mobile)
-│       ├── v1/                # bearer-token API for the CLI: oauth/{token,revoke}, me
+│       ├── v1/                # bearer-token API for the CLI: oauth/{token,revoke}, [...path] (operations)
 │       └── webhooks/stripe/   # signature-verified Stripe webhook
 ├── components/           # auth-form, sign-out-button, billing-button,
 │                         # site-footer, cookie-banner, ai-disclosure-notice
@@ -82,10 +82,12 @@ src/
 │   ├── auth-client.ts    # better-auth React client
 │   ├── auth/             # session.ts (getSession/requireUser), api-session.ts
 │   │                     # (withApiSession for JSON routes), mobile.ts (Expo seam)
-│   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, bearer.ts (withCliBearer)
+│   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, api.ts (/api/v1), openapi.json
 │   ├── email/            # pluggable sendEmail()
+│   ├── operations/       # generic operation core (future package; imports only zod)
 │   ├── stripe/           # client, actions, customer, webhook mapping
 │   └── safe-action.ts    # actionClient + authActionClient
+├── operations/           # this app's side: scope.ts (access), registry.ts, web.ts (Next.js)
 ├── env.ts                # type-safe env
 └── proxy.ts              # Next 16 proxy (formerly middleware): auth redirect + CSP
 scripts/                  # bootstrap.sh, preflight.sh, rename-app.sh, db-local.sh,
@@ -105,6 +107,7 @@ pnpm mobile:remove    # delete the mobile app (web-only project)
 pnpm cli:test         # Go CLI: go vet + go test (needs Go 1.23+)
 pnpm cli:build        # cross-compile the CLI into public/downloads/ (+ SHA256SUMS.txt)
 pnpm cli:remove       # delete the CLI and its server pieces
+pnpm api:generate     # rewrite src/lib/cli/openapi.json after changing an operation
 pnpm build            # production build
 pnpm check[:fix]      # Biome lint+format
 pnpm test             # unit tests (Vitest)
@@ -172,7 +175,7 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   it. Pass a page's own path as `next`.
 - **Authorization** ([ADR-0031](./docs/adr/0031-authorization-and-account-deletion.md)):
   scope every query with `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
-  (`src/lib/auth/ownership.ts`). A new route or server action fails
+  (`src/lib/auth/ownership.ts`). A new route, server action or operation fails
   `src/__tests__/tenant-isolation.test.ts` until it has an entry in
   `tenant-isolation.specs.ts`. Roles are `user`/`admin` (`src/lib/auth/roles.ts`), set only
   with `pnpm user:role` (`input: false`, so never by the user); gate with `requireRole()`,
@@ -237,10 +240,24 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
 - User-facing AI features additionally need `<AiDisclosureNotice>` +
   `NEXT_PUBLIC_AI_FEATURES_ENABLED` (see Legal below).
 
+## Operations
+
+- Every action a person can take is defined once as an **operation**
+  ([ADR-0033](./docs/adr/0033-operation-registry.md)): `defineOperation()` from
+  `src/operations/scope.ts`, in `src/lib/<feature>/operations.ts`, listed in
+  `src/operations/registry.ts`. Server actions (`operationAction()`,
+  `src/operations/web.ts`), pages and API routes only call it. Don't put business logic
+  in an action or a route; the ADR lists the few exemptions.
+- Operations never import `next/*` or `src/lib/cli/`, and `src/lib/operations/` (the generic
+  part, a future package) imports only `zod`. A test enforces both.
+- Refuse with `OperationError(code, message)`; its message is shown to people. A write that can
+  be previewed gets a `dryRun`.
+- Each operation needs an entry in `src/__tests__/tenant-isolation.specs.ts`.
+
 ## Server Actions
 
-- `next-safe-action`: `actionClient` for public, `authActionClient` (adds
-  `ctx.user`) for authenticated. Define with `.schema(zod).action(async ({ parsedInput, ctx }) => …)`.
+- `next-safe-action`: `operationAction()` for operations; for the exemptions, `actionClient`
+  for public and `authActionClient` (adds `ctx.user`) for authenticated. Define with `.schema(zod).action(async ({ parsedInput, ctx }) => …)`.
 
 ## API routes and Mobile
 
@@ -284,7 +301,7 @@ requires ([ADR-0028](./docs/adr/0028-cli-section-in-template.md),
 through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 `update`, JSON when not on a terminal, and `<cli> mcp`. `<cli>` is the app name.
 
-- `/api/v1` routes use `withCliBearer()` (`src/lib/cli/bearer.ts`): bearer
+- `/api/v1` is built from the operation registry (`src/lib/cli/api.ts`): bearer
   access tokens only, **never cookies**. Don't put `/api/v1` behind
   `withApiSession()`, and don't accept CLI tokens on other routes.
 - Codes and tokens are stored only as SHA-256 hashes; `/cli-auth` redirects
@@ -295,21 +312,21 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 - Go is standard library only. Run `pnpm cli:test` after touching `cli/`; CI's
   `CLI (go vet, go test)` job also checks `gofmt` and cross-compiles.
 
-### Add a command end to end
+### Add an operation end to end
 
-1. **Command function** in `src/lib/<feature>/commands.ts`: `(userId, input)`,
-   Zod-validated, ownership-checked. The web's server action calls it too.
-2. **`/api/v1` route**: `withCliBearer()` + `readBody(request, schema)` + the
-   command function; answer with `json()` / `apiError()`. Keep it backward
-   compatible (installed CLIs lag).
+1. **Operation** in `src/lib/<feature>/operations.ts` (see Operations above), listed in
+   `src/operations/registry.ts`.
+2. **Address**: `http: { method, path }` on the operation serves it under `/api/v1`; then
+   `pnpm api:generate`. Keep it backward compatible (installed CLIs lag). A list uses
+   `pageInput` and `page()`.
 3. **CLI command**: append an `operation` to `cli/operations.go`.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
-5. **Tests**: Vitest for the route against `createTestDb()` (PGlite), a Go test
-   in `cli/operations_test.go` with the fake server; extend `e2e/cli.spec.ts`
-   for flows that matter end to end.
+5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `createTestDb()`
+   (PGlite), a Go test in `cli/operations_test.go` with the fake server; extend
+   `e2e/cli.spec.ts` for flows that matter end to end.
 
-Copy the `me` / `me set-name` example (`src/lib/profile/commands.ts` →
-`src/app/api/v1/me/route.ts` → `cli/operations.go`).
+Copy the `me` / `me set-name` example (`src/lib/profile/operations.ts` →
+`cli/operations.go`).
 
 ## Provisioning & CLIs
 
@@ -372,3 +389,7 @@ line that must stay can end in `# deploy-log-ok: <reason>`.
   `pnpm mobile:check` (Expo check offline) plus an Android + iOS Metro export.
   Don't path-filter it. Dependabot doesn't bump Expo SDK packages; upgrade with
   `expo install --fix` (`docs/setup/mobile.md`).
+
+## AWS access
+
+Never ask the owner to sign in to AWS, and never use a stored access key. Reach AWS through GitHub Actions with OIDC. In lurking-walrus repositories, follow the org's [Agent AWS access](https://github.com/lurking-walrus/gh-automation-private/blob/main/docs/AGENT-AWS-ACCESS.md) guide (org members only).

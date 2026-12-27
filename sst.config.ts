@@ -19,7 +19,7 @@
  * 14-day CloudWatch log retention on every log group.
  *
  * ┌─ Things worth knowing before you run `sst deploy` ─────────────────────────┐
- * │ • DATABASE_URL must be a *.neon.tech host. src/db/driver.ts refuses a TCP  │
+ * │ • DATABASE_URL must be a *.neon.tech host. createDb() refuses a TCP     │
  * │   `pg` pool inside Lambda: a pool per concurrent invocation exhausts       │
  * │   Neon's connection limit long before real load.                          │
  * │ • CloudWatch log retention defaults to *never expire*. Log groups          │
@@ -74,8 +74,40 @@ export default $config({
 		const betterAuthSecret = new sst.Secret("BetterAuthSecret");
 
 		/* ------------------------------- The app -------------------------------- */
+		// A production server with no sender refuses to start (src/lib/email), so a deploy
+		// without one stops here, before anything changes.
+		const emailFrom = process.env.EMAIL_FROM;
+		if (!emailFrom && !$dev) {
+			throw new Error("Set EMAIL_FROM to a sender SES has verified (docs/setup/aws-ses.md).");
+		}
+		// `address` or `Name <address>`. IAM and the identity's ARN want the address alone.
+		const sender = emailFrom?.match(/<([^<>]+)>\s*$/)?.[1] ?? emailFrom?.trim();
+		const senderDomain = sender?.split("@")[1]?.toLowerCase();
+		if (sender && !senderDomain) throw new Error("EMAIL_FROM holds no email address.");
+
 		const web = new sst.aws.Nextjs("Web", {
+			// SST's default (3.9.14) cannot bundle image optimization for Next.js 16.5.
+			openNextVersion: "4.3.1",
 			domain: domainConfig(),
+			// The visitor's address, for the support form's rate limit (src/lib/support).
+			// Set here, over anything the visitor sent.
+			edge: {
+				viewerRequest: {
+					injection: `event.request.headers["x-viewer-ip"] = { value: event.viewer.ip };`,
+				},
+			},
+			// Send email as the sender, from its domain's SES identity, and nothing else.
+			permissions: sender
+				? [
+						{
+							actions: ["ses:SendEmail"],
+							resources: [
+								$interpolate`arn:aws:ses:us-east-1:${aws.getCallerIdentityOutput({}).accountId}:identity/${senderDomain}`,
+							],
+							conditions: [{ test: "StringEquals", variable: "ses:FromAddress", values: [sender] }],
+						},
+					]
+				: [],
 			environment: {
 				NEXT_PUBLIC_APP_URL: appUrl(),
 				// The signal that replaces VERCEL_ENV. src/lib/ai/deployment-boundary.ts
@@ -83,6 +115,7 @@ export default $config({
 				// (ADR-0022) — without it, moving off Vercel would disarm that guard.
 				DEPLOY_ENV: isProduction ? "production" : "preview",
 				AWS_REGION: "us-east-1",
+				EMAIL_FROM: emailFrom ?? "",
 
 				DATABASE_URL: databaseUrl.value,
 				BETTER_AUTH_SECRET: betterAuthSecret.value,

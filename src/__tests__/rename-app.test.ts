@@ -25,6 +25,10 @@ describe("rename-app.sh", () => {
 		expect(read("cli/identity.go")).toMatch(/appTitle\s+= "Acme Notes"/);
 		expect(read("src/lib/cli/identity.ts")).toContain('export const CLI_NAME = "acme-notes";');
 		expect(JSON.parse(read("package.json")).name).toBe("acme-notes");
+		// Billing's name for this app, and the name its email shows, must not be the template's.
+		expect(read("src/lib/app-identity.ts")).toContain('export const BILLING_APP = "acme-notes";');
+		expect(read("src/lib/app-identity.ts")).toContain('export const APP_TITLE = "Acme Notes";');
+		expect(read("src/lib/app-identity.ts")).toContain("OWNS_UNTAGGED_CUSTOMERS = false;");
 	}, 60_000);
 
 	it("removes the CLI with --no-cli", () => {

@@ -11,8 +11,8 @@
 # Updates package.json name, the SST app name, the app title (layout metadata,
 # home heading and its e2e assertion, README heading), the local dev DB name in
 # .env(.example), the mobile app identity in mobile/app.json, APP_SCHEME in
-# shared/src/app.ts, and the CLI's binary name and title (cli/identity.go,
-# src/lib/cli/identity.ts). Run once, right after copying the template. Review the diff
+# shared/src/app.ts, the names email and billing use (src/lib/app-identity.ts), and
+# the CLI's binary name and title (cli/identity.go, src/lib/cli/identity.ts). Run once, right after copying the template. Review the diff
 # afterward.
 #
 set -euo pipefail
@@ -171,6 +171,13 @@ edit("src/lib/cli/identity.ts", [
 	`export const CLI_NAME = ${JSON.stringify(name)};`,
 ]);
 
+// The names email and billing use (src/lib/app-identity.ts).
+edit(
+	"src/lib/app-identity.ts",
+	[/^export const APP_TITLE = ".*";$/m, `export const APP_TITLE = ${JSON.stringify(title)};`],
+	[/^export const BILLING_APP = ".*";$/m, `export const BILLING_APP = ${JSON.stringify(name)};`],
+);
+
 // Mobile app identity. Edited in place so the file keeps its formatting.
 const appJson = "mobile/app.json";
 if (fs.existsSync(appJson)) {
@@ -204,6 +211,8 @@ for (const p of [".env", ".env.example"]) {
 	fs.writeFileSync(p, t);
 }
 console.log(`✓ Renamed to "${name}" (title "${title}", db "${dbName}")`);
+console.log(`  billing: app "${name}". It names this app's Stripe customers: never change it.`);
+console.log("  legal: fill in src/content/legal/config.ts. pnpm test fails until you do.");
 if (fs.existsSync(appJson)) console.log(`  mobile: scheme "${scheme}", bundle id "${bundleId}"`);
 if (fs.existsSync("cli/identity.go")) console.log(`  cli: binary "${name}"`);
 NODE

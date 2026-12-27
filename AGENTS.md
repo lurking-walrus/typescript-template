@@ -33,9 +33,10 @@ Quick pointers for any coding agent (Claude Code, Codex, Cursor, …):
 - **App CLI:** `cli/` (Go, stdlib only) signs in through the browser like `claude login`
   and serves agents over `mcp` ([ADR-0027](./docs/adr/0027-cli-browser-login-zero-setup.md),
   [ADR-0028](./docs/adr/0028-cli-section-in-template.md)). `/api/v1` is bearer-only
-  (`withCliBearer()`), never cookies. Run `pnpm cli:test` after touching `cli/`;
-  `pnpm cli:remove` deletes the CLI. **To add a command end to end:** command function
-  in `src/lib/<feature>/commands.ts` → `/api/v1` route with `withCliBearer()` → an
+  (`src/lib/cli/api.ts`), never cookies. Run `pnpm cli:test` after touching `cli/`;
+  `pnpm cli:remove` deletes the CLI. **To add one end to end:** `defineOperation()`
+  in `src/lib/<feature>/operations.ts`, listed in `src/operations/registry.ts`
+  ([ADR-0033](./docs/adr/0033-operation-registry.md)) → its `http` address, then `pnpm api:generate` → an
   `operation` in `cli/operations.go` (that is both the CLI command and the MCP tool)
   → Vitest (route, `createTestDb()`) and Go tests. Copy the `me` example; details in
   `docs/setup/cli.md`.
@@ -50,3 +51,7 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## AWS access
+
+Never ask the owner to sign in to AWS, and never use a stored access key. Reach AWS through GitHub Actions with OIDC. In lurking-walrus repositories, follow the org's [Agent AWS access](https://github.com/lurking-walrus/gh-automation-private/blob/main/docs/AGENT-AWS-ACCESS.md) guide (org members only).

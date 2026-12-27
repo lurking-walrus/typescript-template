@@ -27,4 +27,4 @@ concurrency:
 
 jobs:
   licenses:
-    uses: lurking-walrus/gh-automation/.github/workflows/license-check.yml@7ed23f66a5b7dba945d3000b3d8eb8297c73abfa # main 2026-12-16 (BlueOak-1.0.0, Claude Agent SDK terms)
+    uses: lurking-walrus/gh-automation/.github/workflows/license-check.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main 2026-12-16 (BlueOak-1.0.0, Claude Agent SDK terms)

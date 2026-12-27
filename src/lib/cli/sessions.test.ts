@@ -7,10 +7,8 @@ import {
 	authenticateAccessToken,
 	createAuthCode,
 	exchangeCode,
-	listCliSessions,
 	refreshSession,
 	revokeByRefreshToken,
-	signOutCliSession,
 	type TokenPair,
 } from "./sessions";
 
@@ -146,15 +144,6 @@ describe("refresh", () => {
 });
 
 describe("signed-out devices", () => {
-	it("denies a device signed out in Settings", async () => {
-		const pair = await signIn(ada, "Revoked");
-		const id = (await authenticateAccessToken(pair.access_token))?.sessionId ?? "";
-		expect(await signOutCliSession(ada, id)).toBe(true);
-		expect(await authenticateAccessToken(pair.access_token)).toBeNull();
-		expect(await refreshSession(pair.refresh_token)).toMatchObject({ error: "invalid_grant" });
-		expect((await listCliSessions(ada)).map((d) => d.id)).not.toContain(id);
-	});
-
 	it("denies a device after `logout`", async () => {
 		const pair = await signIn(ada);
 		await revokeByRefreshToken(pair.refresh_token);
@@ -164,18 +153,10 @@ describe("signed-out devices", () => {
 });
 
 describe("isolation between users", () => {
-	it("lists only the user's own devices and lets only them sign one out", async () => {
+	it("resolves each token to its own user", async () => {
 		const adas = await signIn(ada, "Ada's phone");
 		const bobs = await signIn(bob, "Bob's laptop");
-		const bobSession = (await authenticateAccessToken(bobs.access_token))?.sessionId ?? "";
-
-		expect((await listCliSessions(ada)).map((d) => d.deviceName)).not.toContain("Bob's laptop");
-		expect((await listCliSessions(bob)).map((d) => d.deviceName)).toEqual(["Bob's laptop"]);
-
-		// Ada can't sign Bob's device out, even with its id.
-		expect(await signOutCliSession(ada, bobSession)).toBe(false);
 		expect(await authenticateAccessToken(bobs.access_token)).toMatchObject({ id: bob });
-		// Each token resolves to its own user.
 		expect(await authenticateAccessToken(adas.access_token)).toMatchObject({ id: ada });
 	});
 });

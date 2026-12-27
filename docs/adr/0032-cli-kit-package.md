@@ -40,5 +40,7 @@ Still standard library only, as ADR-0028 requires.
 - The server contract `clikit` expects (`/cli-auth`, `/api/v1/oauth/*`,
   `GET /api/v1/me`, `/downloads/`) is now an interface. Changing it needs a
   new version of the module.
-- Until the module is published the code still lives here, and `pnpm
-  cli:remove` still deletes all of it with `cli/`.
+- The module is published and pinned in `cli/go.mod`. `pnpm cli:remove`
+  deletes `cli/` and its Dependabot entry.
+- The module adds to the code moved out of here: `doctor`, `completion`,
+  `schema`, `--yes`, `--dry-run`, and exit codes 6 to 8. A 403 exits 6, not 3.

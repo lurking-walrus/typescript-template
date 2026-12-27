@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"appcli/clikit"
-	"appcli/clikit/clikittest"
+	clikit "github.com/lurking-walrus/cli-kit"
+	"github.com/lurking-walrus/cli-kit/clikittest"
 )
 
 func TestCLIWiring(t *testing.T) { clikittest.Check(t, config()) }
