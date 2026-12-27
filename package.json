@@ -61,7 +61,7 @@
     "ai-sdk-provider-codex-cli": "2.4.0",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
-    "next": "16.4.6",
+    "next": "16.5.3",
     "next-safe-action": "^8.7.4",
     "pg": "^8.23.1",
     "react": "19.3.1",
