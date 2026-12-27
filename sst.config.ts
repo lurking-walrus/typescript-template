@@ -80,6 +80,10 @@ export default $config({
 		if (!emailFrom && !$dev) {
 			throw new Error("Set EMAIL_FROM to a sender SES has verified (docs/setup/aws-ses.md).");
 		}
+		// `address` or `Name <address>`. IAM and the identity's ARN want the address alone.
+		const sender = emailFrom?.match(/<([^<>]+)>\s*$/)?.[1] ?? emailFrom?.trim();
+		const senderDomain = sender?.split("@")[1]?.toLowerCase();
+		if (sender && !senderDomain) throw new Error("EMAIL_FROM holds no email address.");
 
 		const web = new sst.aws.Nextjs("Web", {
 			domain: domainConfig(),
@@ -90,6 +94,18 @@ export default $config({
 					injection: `event.request.headers["x-viewer-ip"] = { value: event.viewer.ip };`,
 				},
 			},
+			// Send email as the sender, from its domain's SES identity, and nothing else.
+			permissions: sender
+				? [
+						{
+							actions: ["ses:SendEmail"],
+							resources: [
+								$interpolate`arn:aws:ses:us-east-1:${aws.getCallerIdentityOutput({}).accountId}:identity/${senderDomain}`,
+							],
+							conditions: [{ test: "StringEquals", variable: "ses:FromAddress", values: [sender] }],
+						},
+					]
+				: [],
 			environment: {
 				NEXT_PUBLIC_APP_URL: appUrl(),
 				// The signal that replaces VERCEL_ENV. src/lib/ai/deployment-boundary.ts
