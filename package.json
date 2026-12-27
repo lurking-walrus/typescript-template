@@ -78,7 +78,7 @@
     "google-auth-library": "^11.3.4",
     "sst": "^4.17.2",
     "tailwindcss": "^4",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "pnpm": {
