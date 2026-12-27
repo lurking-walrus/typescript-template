@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   deploy-guards:
-    uses: lurking-walrus/gh-automation/.github/workflows/deploy-guards.yml@d4b285cac24e9566aaf9493a415f0eaf937a30a5 # gh-automation#56; re-pin to main after it merges
+    uses: lurking-walrus/gh-automation/.github/workflows/deploy-guards.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56

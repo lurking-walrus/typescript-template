@@ -88,7 +88,7 @@ jobs:
 
       # Sets GUARD_DEPLOY_LOG, which the deploy steps below run through.
       - name: Set up the deploy log guard
-        uses: lurking-walrus/gh-automation/actions/guard-deploy-log@d4b285cac24e9566aaf9493a415f0eaf937a30a5 # gh-automation#56; re-pin to main after it merges
+        uses: lurking-walrus/gh-automation/actions/guard-deploy-log@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
