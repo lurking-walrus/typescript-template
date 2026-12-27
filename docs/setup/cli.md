@@ -25,7 +25,7 @@ devices, each with **Sign out**.
 | Piece | Where |
 | --- | --- |
 | The app's part of the Go client | `cli/` — `identity.go` (name), `operations.go` (API commands = MCP tools, and their text output) |
-| Sign-in, output, update and MCP (stdlib only, the same in every app) | `cli/clikit/` ([ADR-0032](../adr/0032-cli-kit-package.md)) |
+| Sign-in, output, update and MCP (stdlib only, the same in every app) | [`cli-kit`](https://github.com/lurking-walrus/cli-kit), pinned in `cli/go.mod` ([ADR-0032](../adr/0032-cli-kit-package.md)) |
 | Approval page | `src/app/cli-auth/page.tsx`, `src/components/cli/cli-approve.tsx` |
 | Token and revoke endpoints | `src/app/api/v1/oauth/{token,revoke}/route.ts` |
 | Sign-in state (hashes only) | `src/lib/cli/sessions.ts`, tables `cli_session`, `cli_auth_code` |
@@ -77,6 +77,9 @@ next. `<cli> help --json` lists the commands.
 | 3 | not signed in, sign-in expired or revoked, or not approved: run `<cli> login` |
 | 4 | not found |
 | 5 | the server rejected the input (`issues` says which field) |
+| 6 | signed in, but not allowed |
+| 7 | conflict: it changed or already exists |
+| 8 | rate limited (`retryAfter` is in seconds) |
 
 Environment: `<CLI>_URL` (server; also `--url`), `<CLI>_CONFIG_DIR` (config
 location), where `<CLI>` is the name upper-cased with `_` for `-`.
@@ -100,7 +103,7 @@ tests**. The example to copy is the profile (`me`, `me set-name`).
 4. **Tests**: Vitest for the command function and route (use
    `createTestDb()` from `src/db/test-db.ts` for real SQL, as in
    `src/app/api/v1/oauth/token/route.test.ts`); a Go test in
-   `cli/operations_test.go` against the fake server in `cli/clikit/clikittest`
+   `cli/operations_test.go` against the fake server in cli-kit's `clikittest`
    (add the route with `Handle`). Extend `e2e/cli.spec.ts` if the flow matters end to
    end.
 5. Run `pnpm check:fix && pnpm test && pnpm cli:test`.
@@ -143,5 +146,6 @@ CLAUDE.md, AGENTS.md) is left for you to edit.
 ## Not built
 
 Long-lived tokens for CI (ADR-0027's headless fallback), OS keychain storage,
-and per-command scopes. Publishing `cli/clikit/` as the
-`lurking-walrus/cli-kit` Go module is the next step (ADR-0032).
+and per-command scopes. Changes to sign-in, output,
+update or MCP are made in `lurking-walrus/cli-kit` and arrive here as a
+Dependabot pull request.

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"io"
 
-	"appcli/clikit"
+	clikit "github.com/lurking-walrus/cli-kit"
 )
 
 // Each operation is one call to the app's /api/v1, and becomes both a CLI

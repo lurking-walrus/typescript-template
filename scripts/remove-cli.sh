@@ -68,6 +68,7 @@ edit("package.json", (text) => {
 // `# cli:begin` (YAML), `// cli:begin` (TS), `{/* cli:begin */}` (JSX).
 const MARKER = /^(?:#|\/\/|\{\/\*)\s*cli:(begin|end)\s*(?:\*\/\})?$/;
 for (const file of [
+	".github/dependabot.yml",
 	".github/workflows/ci.yml",
 	".github/workflows/deploy.yml",
 	"src/db/schema.ts",

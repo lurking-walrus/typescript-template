@@ -28,7 +28,7 @@ export const CLI_TARGETS = [
 /**
  * File name of one build under /downloads/. Every name has an extension: the
  * CloudFront router serves an extensionless path in a public/ subfolder as a
- * directory index. Must match binaryName() in cli/clikit/update.go and
+ * directory index. Must match the name cli-kit's `update` asks for and
  * scripts/build-cli.sh.
  */
 export function cliBinaryName(os: string, arch: string): string {
