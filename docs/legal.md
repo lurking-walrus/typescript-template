@@ -34,7 +34,7 @@ Plus:
 
 ## For apps copied from this template
 
-1. Replace `src/content/legal/config.ts` with your own entity name, address/contact channel, governing-law venue, dates, and AI provider list. Then delete the `configCheck` line in `src/__tests__/legal.test.ts`, so a placeholder left behind fails the tests.
+1. Replace `src/content/legal/config.ts` with your own entity name, address/contact channel, governing-law venue, dates, and AI provider list. `pnpm test` fails while a placeholder is left (`src/__tests__/legal.test.ts`); only the template itself, by its package name, is let through.
 2. Run the launch checklist in [`docs/legal/product-terms.md`](./legal/product-terms.md#launch-checklist), and have all five pages reviewed by counsel for your own entity and jurisdictional footprint as soon as you can, before launch for anything that handles health data, serves children, or gives financial guidance.
 3. Decide whether you need a **GDPR/UK GDPR Article 27 representative** — relevant if you have a meaningful EU/UK user base, since a public deployment doesn't geofence itself.
 4. Decide whether you want a mandatory-arbitration / class-action-waiver clause in the ToS. Deliberately left out as a business decision, not a default.

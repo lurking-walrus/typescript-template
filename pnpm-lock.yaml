@@ -13,14 +13,6 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   hono@>=4.0.0 <4.13.26: ^4.13.26
 
-patchedDependencies:
-  '@kornorg/billing@0.1.0':
-    hash: 24ccf3b09bbca296a13c25c0f59f160f441b4837f573cc4feab4c853a8de5b9e
-    path: patches/@kornorg__billing@0.1.0.patch
-  '@kornorg/email@0.1.0':
-    hash: dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a
-    path: patches/@kornorg__email@0.1.0.patch
-
 importers:
 
   .:
@@ -38,23 +30,23 @@ importers:
         specifier: ^3.1181.0
         version: 3.1181.0
       '@kornorg/app-tools':
-        specifier: 0.1.0
-        version: 0.1.0(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)
+        specifier: 0.1.1
+        version: 0.1.1(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)
       '@kornorg/billing':
-        specifier: 0.1.0
-        version: 0.1.0(patch_hash=24ccf3b09bbca296a13c25c0f59f160f441b4837f573cc4feab4c853a8de5b9e)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(stripe@23.2.0(@types/node@26.6.11))
+        specifier: 0.1.1
+        version: 0.1.1(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(stripe@23.2.0(@types/node@26.6.11))
       '@kornorg/design-system':
         specifier: ^0.9.0
         version: 0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@kornorg/email':
-        specifier: 0.1.0
-        version: 0.1.0(patch_hash=dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a)(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)
+        specifier: 0.1.1
+        version: 0.1.1(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)
       '@kornorg/legal':
-        specifier: 0.1.0
-        version: 0.1.0(@kornorg/design-system@0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
+        specifier: 0.2.0
+        version: 0.2.0(@kornorg/design-system@0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
       '@kornorg/operations':
-        specifier: 0.1.0
-        version: 0.1.0(zod@4.6.7)
+        specifier: 0.1.1
+        version: 0.1.1(zod@4.6.7)
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -1630,8 +1622,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kornorg/app-tools@0.1.0':
-    resolution: {integrity: sha512-9XOszDsZ2dna/+WaKRijMPBIcU6v3N6j8yJIM4g2Q83YgmT3xyYTg4QaMrjhJewCEOf3VQcQfcFAS5+Dl8aD0A==}
+  '@kornorg/app-tools@0.1.1':
+    resolution: {integrity: sha512-f+rOoOsluyu40fFfCzuxiWgnatrfAZpkJ3HoQDZTiF0DQAnOycOWLomSHl48VghOP4r4m2svBoyNnNRMjxbwgg==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -1646,8 +1638,8 @@ packages:
       pg:
         optional: true
 
-  '@kornorg/billing@0.1.0':
-    resolution: {integrity: sha512-L89S+pD3wU3awSbs8GMwivb2aMePSIIRc/d10UwFzPX+QJVaj64VbHKFT50hGGxKuQcaKhV8k7M8mIdA/6+SqA==}
+  '@kornorg/billing@0.1.1':
+    resolution: {integrity: sha512-LLWJg00e2DMbFnOXFGL6ryHeRuu7eVllm3OciJ/tkSSFxTvc2BbyiO5TCfB9cvASInIhdN5LRRKljo5e2egoQQ==}
     engines: {node: '>=24'}
     peerDependencies:
       drizzle-orm: ^0.45.4
@@ -1660,8 +1652,8 @@ packages:
       react: '>=19'
       react-dom: '>=19'
 
-  '@kornorg/email@0.1.0':
-    resolution: {integrity: sha512-66bw/vJA0h5VkNiXzJUqCuqFpO4JeIeqaRxnMQrWtqFyciMBktnk3BV4nnmBPCj8g0g7dDFJl2ZX06S25xGgFg==}
+  '@kornorg/email@0.1.1':
+    resolution: {integrity: sha512-dSXHzdWcnd8+ow742ebTABAjiNp88P9AuN7qeTIxKw6LGIQ69pv/1mBhk9lvhpKQk6cpJ1RJsUYrnf4omqUHDg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@aws-sdk/client-sesv2': ^3.1181.0
@@ -1672,8 +1664,8 @@ packages:
       vitest:
         optional: true
 
-  '@kornorg/legal@0.1.0':
-    resolution: {integrity: sha512-BKOHOdy5eUBBIgw+yLXcopB1d8iZ5Kk06yTnPjjwFdly+R0HSJRUPA5Wa5Hnog74JOtkDVTaVdqo9hfTmXLZnQ==}
+  '@kornorg/legal@0.2.0':
+    resolution: {integrity: sha512-MZ5BukQl07ef1qLdAHj0YSX/DG0Xhh4pCrPLk/OsowNbeZ7Of+n3UivtWKwwdnFfv4MdF2pkjC8HwvLlc2zG9w==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -1688,8 +1680,8 @@ packages:
       vitest:
         optional: true
 
-  '@kornorg/operations@0.1.0':
-    resolution: {integrity: sha512-XVHFoXiugdokAZujNSzV9EX5tf2cOEAehlRadN2rA3hG8EAn8+OFVs64IfBeev+COHp9r+dENiNWjScGO4YzUw==}
+  '@kornorg/operations@0.1.1':
+    resolution: {integrity: sha512-XOPfgYM7raWT45MLA3jQE6auB6Cx2kcKj5j8UZeZRHqTHjlsBbxTx/hPeW1HtKua/nBpct8XhRijJJ7vuLckXA==}
     engines: {node: '>=24'}
     peerDependencies:
       zod: ^4.6.7
@@ -7399,13 +7391,13 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kornorg/app-tools@0.1.0(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)':
+  '@kornorg/app-tools@0.1.1(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(pg@8.23.1)':
     optionalDependencies:
       '@neondatabase/serverless': 1.2.2
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       pg: 8.23.1
 
-  '@kornorg/billing@0.1.0(patch_hash=24ccf3b09bbca296a13c25c0f59f160f441b4837f573cc4feab4c853a8de5b9e)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(stripe@23.2.0(@types/node@26.6.11))':
+  '@kornorg/billing@0.1.1(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(stripe@23.2.0(@types/node@26.6.11))':
     dependencies:
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       stripe: 23.2.0(@types/node@26.6.11)
@@ -7423,7 +7415,7 @@ snapshots:
       - '@types/react'
       - '@types/react-dom'
 
-  '@kornorg/email@0.1.0(patch_hash=dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a)(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)':
+  '@kornorg/email@0.1.1(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)':
     dependencies:
       '@aws-sdk/client-sesv2': 3.1181.0
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
@@ -7431,7 +7423,7 @@ snapshots:
     optionalDependencies:
       vitest: 5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
-  '@kornorg/legal@0.1.0(@kornorg/design-system@0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))':
+  '@kornorg/legal@0.2.0(@kornorg/design-system@0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))':
     dependencies:
       '@kornorg/design-system': 0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
@@ -7440,7 +7432,7 @@ snapshots:
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
       vitest: 5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
-  '@kornorg/operations@0.1.0(zod@4.6.7)':
+  '@kornorg/operations@0.1.1(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 
