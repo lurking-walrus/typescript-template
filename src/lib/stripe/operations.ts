@@ -22,6 +22,7 @@ export const startCheckout = defineOperation({
 		"Start a subscription checkout and return the URL where the user pays. Nothing is charged until they finish there.",
 	role: "user",
 	effect: "write",
+	http: { method: "POST", path: "/billing/checkout" },
 	input: z.object({ priceId: z.string().optional() }),
 	output: urlOutput,
 	async run(context, input) {
@@ -47,6 +48,7 @@ export const openBillingPortal = defineOperation({
 		"Return a short-lived URL to the billing portal, where the user can change or cancel their subscription.",
 	role: "user",
 	effect: "write",
+	http: { method: "POST", path: "/billing/portal" },
 	input: z.object({}),
 	output: urlOutput,
 	async run(context) {

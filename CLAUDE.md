@@ -69,7 +69,7 @@ src/
 │   └── api/
 │       ├── auth/[...all]/     # better-auth handler
 │       ├── me/                # example session-checked JSON route (used by mobile)
-│       ├── v1/                # bearer-token API for the CLI: oauth/{token,revoke}, me
+│       ├── v1/                # bearer-token API for the CLI: oauth/{token,revoke}, [...path] (operations)
 │       └── webhooks/stripe/   # signature-verified Stripe webhook
 ├── components/           # auth-form, sign-out-button, billing-button,
 │                         # site-footer, cookie-banner, ai-disclosure-notice
@@ -82,7 +82,7 @@ src/
 │   ├── auth-client.ts    # better-auth React client
 │   ├── auth/             # session.ts (getSession/requireUser), api-session.ts
 │   │                     # (withApiSession for JSON routes), mobile.ts (Expo seam)
-│   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, bearer.ts (withCliBearer)
+│   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, api.ts (/api/v1), openapi.json
 │   ├── email/            # pluggable sendEmail()
 │   ├── operations/       # generic operation core (future package; imports only zod)
 │   ├── stripe/           # client, actions, customer, webhook mapping
@@ -107,6 +107,7 @@ pnpm mobile:remove    # delete the mobile app (web-only project)
 pnpm cli:test         # Go CLI: go vet + go test (needs Go 1.23+)
 pnpm cli:build        # cross-compile the CLI into public/downloads/ (+ SHA256SUMS.txt)
 pnpm cli:remove       # delete the CLI and its server pieces
+pnpm api:generate     # rewrite src/lib/cli/openapi.json after changing an operation
 pnpm build            # production build
 pnpm check[:fix]      # Biome lint+format
 pnpm test             # unit tests (Vitest)
@@ -300,7 +301,7 @@ requires ([ADR-0028](./docs/adr/0028-cli-section-in-template.md),
 through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 `update`, JSON when not on a terminal, and `<cli> mcp`. `<cli>` is the app name.
 
-- `/api/v1` routes use `withCliBearer()` (`src/lib/cli/bearer.ts`): bearer
+- `/api/v1` is built from the operation registry (`src/lib/cli/api.ts`): bearer
   access tokens only, **never cookies**. Don't put `/api/v1` behind
   `withApiSession()`, and don't accept CLI tokens on other routes.
 - Codes and tokens are stored only as SHA-256 hashes; `/cli-auth` redirects
@@ -315,8 +316,9 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 
 1. **Operation** in `src/lib/<feature>/operations.ts` (see Operations above), listed in
    `src/operations/registry.ts`.
-2. **`/api/v1` route**: `export const PATCH = operationRoute(theOperation)`
-   (`src/lib/cli/operation-route.ts`). Keep it backward compatible (installed CLIs lag).
+2. **Address**: `http: { method, path }` on the operation serves it under `/api/v1`; then
+   `pnpm api:generate`. Keep it backward compatible (installed CLIs lag). A list uses
+   `pageInput` and `page()`.
 3. **CLI command**: append an `operation` to `cli/operations.go`.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
 5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `createTestDb()`
@@ -324,7 +326,7 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
    `e2e/cli.spec.ts` for flows that matter end to end.
 
 Copy the `me` / `me set-name` example (`src/lib/profile/operations.ts` →
-`src/app/api/v1/me/route.ts` → `cli/operations.go`).
+`cli/operations.go`).
 
 ## Provisioning & CLIs
 

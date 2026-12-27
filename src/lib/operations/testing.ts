@@ -1,5 +1,6 @@
 import { z } from "zod/v4";
-import type { OperationContext } from "./define";
+import type { AnyOperation, OperationContext } from "./define";
+import { endpointOf } from "./endpoint";
 import type { OperationRegistry } from "./registry";
 
 /**
@@ -11,7 +12,8 @@ export function registryProblems<Context extends OperationContext>(
 	registry: OperationRegistry<Context>,
 ): string[] {
 	const problems: string[] = [];
-	for (const { name, description, input, output } of registry.operations) {
+	for (const operation of registry.operations) {
+		const { name, description, input, output } = operation;
 		if (description.trim().length < 20) {
 			problems.push(`${name}: describe what it does and when to use it`);
 		}
@@ -20,11 +22,50 @@ export function registryProblems<Context extends OperationContext>(
 			["output", output, "output"],
 		] as const) {
 			try {
-				z.toJSONSchema(schema, { io });
+				// A reference points inside this one schema, so it would dangle in the API document.
+				if (JSON.stringify(z.toJSONSchema(schema, { io })).includes('"$ref"')) {
+					problems.push(`${name}: ${label}: a recursive schema can't be published`);
+				}
 			} catch (error) {
 				problems.push(`${name}: ${label}: ${error instanceof Error ? error.message : error}`);
 			}
 		}
+		if ("items" in output.shape && !("nextCursor" in output.shape && "cursor" in input.shape)) {
+			problems.push(`${name}: a list needs pageInput and page()`);
+		}
+		try {
+			endpointOf(operation);
+		} catch (error) {
+			problems.push(error instanceof Error ? error.message : String(error));
+		}
 	}
 	return problems;
+}
+
+/** The request a client sends to call an operation, or null when the API doesn't offer it. */
+export function requestFor<Context extends OperationContext>(
+	operation: AnyOperation<Context>,
+	input: Record<string, unknown>,
+	options: { baseUrl: string; headers?: Record<string, string>; dryRun?: boolean },
+): Request | null {
+	const endpoint = endpointOf(operation);
+	if (!endpoint) return null;
+	const rest = { ...input };
+	const path = endpoint.segments.map(({ value, param }) => {
+		if (!param) return value;
+		delete rest[value];
+		return encodeURIComponent(String(input[value]));
+	});
+	const url = new URL(`${options.baseUrl}/${path.join("/")}`);
+	if (options.dryRun) url.searchParams.set("dryRun", "true");
+	if (!endpoint.hasBody) {
+		for (const [key, value] of Object.entries(rest)) {
+			for (const one of [value].flat()) url.searchParams.append(key, String(one));
+		}
+	}
+	return new Request(url, {
+		method: endpoint.method,
+		headers: { "content-type": "application/json", ...options.headers },
+		body: endpoint.hasBody ? JSON.stringify(rest) : undefined,
+	});
 }

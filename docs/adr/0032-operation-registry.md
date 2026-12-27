@@ -82,6 +82,31 @@ Cache invalidation is a caller's job: `operationAction(…, { revalidate })` nam
 app that caches data by tag should put an `invalidate(tag)` function in its context, filled in
 by each interface, so a change made through the API also clears the web app's cache.
 
+### The API
+
+`/api/v1` is one catch-all route over the registry (`createHttpHandler()`, mounted in
+`src/lib/cli/api.ts`). An operation joins it by naming its address:
+`http: { method: "DELETE", path: "/devices/{id}" }`.
+
+- **Addresses are written, not derived from names**, so renaming an operation can't break an
+  installed client, and `/me` kept its address.
+- **`{id}` in the path wins over the body**, so a request can't name one record in its address
+  and change another.
+- **One error body**: `code`, `error`, and optionally `issues` and `hint`. `error` and `issues`
+  mean what they did before; `code` and `hint` are new.
+- **Lists are `{ items, nextCursor }`** with `limit` and `cursor`, from `pageInput` and
+  `page()`. `registryProblems()` fails a list without them. Cursors hold a position, not an
+  offset, so rows added meanwhile don't shift the pages.
+- **`?dryRun=true`** asks for a dry run. Any value other than true or false is refused, since
+  reading a typo as "no" would do the thing for real.
+- **`openapi.json` is committed and is what the app serves** at `/api/v1/openapi.json`, without
+  sign-in. A test fails when it is out of date; `pnpm api:generate` rewrites it. It lists every
+  operation with an address, admin ones too, so don't put anything secret in a description.
+- Recursive schemas can't be published. Return a tree as a flat list with parent ids.
+
+Still to come in slice 2: rate limits, idempotency keys, `409` for a stale update, and a minimum
+client version. They belong inside the handler and need nothing from existing operations.
+
 ### What may be exempt
 
 Something that writes may stay outside the registry only for one of these reasons:
@@ -102,7 +127,6 @@ checks.
 - Signing out a device that isn't yours or is already gone is now an error, `not_found`,
   instead of `{ ok: false }`.
 - `pnpm cli:remove` keeps the registry, the profile operations and the profile page.
-- `/api/v1` routes are still one file each; slice 2 builds them from the registry. `/api/me`
-  answers from the session without a query and is unchanged.
+- `/api/me` answers from the session without a query and is unchanged.
 - Removing the generic part leaves the functions inside each `run`, which take ordinary
   arguments.

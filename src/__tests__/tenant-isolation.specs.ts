@@ -14,8 +14,8 @@ import type { TestDb } from "@/db/test-db";
  *    row names the victim, and that the answer contains none of the victim's ids or email.
  *    The check adds whatever else that entry point should promise.
  *
- * Operations (ADR-0032) are found through the registry and called directly, so one is covered
- * whether or not a route or an action uses it yet.
+ * Operations (ADR-0032) are found through the registry. Each is called directly and, when it has
+ * an address, through /api/v1 too.
  *
  * Adding a route, an action or an operation means adding it here.
  */
@@ -77,6 +77,11 @@ SEEDERS.push(async (db, account) => {
 });
 // cli:end
 
+// cli:begin
+const API_WHY =
+	"Runs operations only. Each one in OPERATION_SPECS is called through this route as well, with the attacker's token.";
+// cli:end
+
 export const ROUTE_SPECS: Record<string, Spec> = {
 	"GET /api/auth/[...all]": {
 		public:
@@ -99,29 +104,12 @@ export const ROUTE_SPECS: Record<string, Spec> = {
 		},
 	},
 	// cli:begin
-	"GET /api/v1/me": {
-		check: async (h) => {
-			const r = await h.route("GET /api/v1/me", { auth: "bearer" });
-			expect(r.status).toBe(200);
-			const body = (await r.json()) as { user: { id: string } };
-			expect(body.user.id).toBe(h.attacker.id);
-			return body;
-		},
-	},
-	"PATCH /api/v1/me": {
-		check: async (h) => {
-			const r = await h.route("PATCH /api/v1/me", {
-				auth: "bearer",
-				body: { name: "Changed", id: h.victim.id, userId: h.victim.id },
-			});
-			expect(r.status).toBe(200);
-			const { eq } = await import("drizzle-orm");
-			const schema = await import("@/db/schema");
-			const [mine] = await h.db.select().from(schema.user).where(eq(schema.user.id, h.attacker.id));
-			expect(mine?.name).toBe("Changed");
-			return r.json();
-		},
-	},
+	"GET /api/v1/[...path]": { public: API_WHY },
+	"POST /api/v1/[...path]": { public: API_WHY },
+	"PUT /api/v1/[...path]": { public: API_WHY },
+	"PATCH /api/v1/[...path]": { public: API_WHY },
+	"DELETE /api/v1/[...path]": { public: API_WHY },
+	"GET /api/v1/openapi.json": { public: "The API's description, the same for everyone." },
 	"POST /api/v1/oauth/token": {
 		public:
 			"The OAuth token endpoint: the code or refresh token in the body is the credential, and it is only ever turned into a session for the account it was issued to (src/lib/cli/sessions.test.ts).",

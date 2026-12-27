@@ -1,9 +1,9 @@
-import { desc, eq, gt, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, or, type SQL } from "drizzle-orm";
 import { z } from "zod/v4";
 import { db } from "@/db";
 import { cliSession } from "@/db/schema";
 import { ownedBy } from "@/lib/auth/ownership";
-import { OperationError, timestamp } from "@/lib/operations";
+import { decodeCursor, OperationError, page, pageInput, timestamp, toPage } from "@/lib/operations";
 import { defineOperation } from "@/operations/scope";
 
 /**
@@ -27,15 +27,24 @@ const columns = {
 	lastUsedAt: cliSession.lastUsedAt,
 };
 
+/** Rows after this position in the list. The id settles two sign-ins in the same moment. */
+const olderThan = (createdAt: Date, id: string) =>
+	or(
+		lt(cliSession.createdAt, createdAt),
+		and(eq(cliSession.createdAt, createdAt), lt(cliSession.id, id)),
+	) as SQL;
+
 export const listDevices = defineOperation({
 	name: "devices.list",
 	description:
-		"List the devices signed in to this account with the command-line tool, most recently used first.",
+		"List the devices signed in to this account with the command-line tool, newest sign-in first.",
 	role: "user",
 	effect: "read",
-	input: z.object({}),
-	output: z.object({ items: z.array(device) }),
-	async run({ actor }) {
+	http: { method: "GET", path: "/devices" },
+	input: z.object(pageInput),
+	output: page(device),
+	async run({ actor }, { limit, cursor }) {
+		const after = decodeCursor(cursor, z.tuple([z.iso.datetime(), z.string()]));
 		const rows = await db
 			.select(columns)
 			.from(cliSession)
@@ -45,10 +54,16 @@ export const listDevices = defineOperation({
 					actor.userId,
 					isNull(cliSession.revokedAt),
 					gt(cliSession.refreshExpiresAt, new Date()),
+					...(after ? [olderThan(new Date(after[0]), after[1])] : []),
 				),
 			)
-			.orderBy(desc(cliSession.lastUsedAt));
-		return { items: rows.map((row) => ({ ...row, current: row.id === actor.credentialId })) };
+			.orderBy(desc(cliSession.createdAt), desc(cliSession.id))
+			.limit(limit + 1);
+		return toPage(
+			rows.map((row) => ({ ...row, current: row.id === actor.credentialId })),
+			limit,
+			(row) => [row.createdAt.toISOString(), row.id],
+		);
 	},
 });
 
@@ -67,6 +82,7 @@ export const signOutDevice = defineOperation({
 		"Sign one device out of this account. It stops working at once and has to sign in again. Get the id from the device list.",
 	role: "user",
 	effect: "destructive",
+	http: { method: "DELETE", path: "/devices/{id}" },
 	input: z.object({ id: z.string().min(1).max(64) }),
 	output: z.object({ device }),
 	async run({ actor }, { id }) {
