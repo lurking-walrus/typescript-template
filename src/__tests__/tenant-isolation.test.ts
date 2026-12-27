@@ -4,11 +4,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
 import { allTables, tableName } from "@/lib/auth/account-purge";
+import { registry } from "@/operations/registry";
 import {
 	ACTION_SPECS,
 	type Account,
 	type CallInit,
 	type Harness,
+	OPERATION_SPECS,
 	ROUTE_SPECS,
 	SEEDERS,
 	type Spec,
@@ -17,7 +19,8 @@ import {
 /**
  * Cross-account isolation (ADR-0031). Scoping is a hand-written `WHERE user_id = ?` in every
  * query, with no row-level security behind it, so this is the systematic check. It discovers
- * every route handler under src/app and every server action, and calls each one as the
+ * every route handler under src/app, every server action and every operation in the registry,
+ * and calls each one as the
  * ATTACKER with the VICTIM's ids where an id fits (tenant-isolation.specs.ts says how). For
  * each call it asserts that
  *   1. none of the victim's rows changed, and no new row names the victim, and
@@ -187,8 +190,16 @@ describe("every entry point is in tenant-isolation.specs.ts", () => {
 		expect(Object.keys(ACTION_SPECS).filter((k) => !actions.has(k))).toEqual([]);
 	});
 
+	it("every operation has a spec, and every spec names an operation that exists", () => {
+		const names = registry.operations.map((o) => o.name);
+		expect(names.filter((n) => !(n in OPERATION_SPECS))).toEqual([]);
+		expect(Object.keys(OPERATION_SPECS).filter((n) => !names.includes(n))).toEqual([]);
+	});
+
 	it("every public entry point says why", () => {
-		for (const spec of [...Object.values(ROUTE_SPECS), ...Object.values(ACTION_SPECS)]) {
+		for (const spec of [ROUTE_SPECS, ACTION_SPECS, OPERATION_SPECS].flatMap((specs) =>
+			Object.values(specs),
+		)) {
 			if ("public" in spec) expect(spec.public.length).toBeGreaterThan(20);
 		}
 	});
@@ -274,12 +285,30 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 			if (!fn) throw new Error(`no export ${name} in ${file}`);
 			return (await fn(input)) as { data?: unknown; serverError?: unknown };
 		};
+		const operate = async (name: string, input: Record<string, unknown>) => {
+			const operation = registry.get(name);
+			if (!operation) throw new Error(`no operation ${name}`);
+			return operation.run(
+				{
+					actor: { userId: attacker.id, via: "token", credentialId: "attacker-token" },
+					user: {
+						id: attacker.id,
+						name: "Attacker",
+						email: attacker.email,
+						role: "user",
+						twoFactorEnabled: false,
+					},
+				},
+				input,
+			);
+		};
 		harness = {
 			db: state.db,
 			victim,
 			attacker,
 			route: call,
 			action: act,
+			operation: operate,
 			stripeCalls: state.stripeCalls,
 		};
 	}, 60_000);
@@ -291,6 +320,7 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 	const entries: [string, Spec][] = [
 		...Object.entries(ROUTE_SPECS),
 		...Object.entries(ACTION_SPECS),
+		...Object.entries(OPERATION_SPECS),
 	];
 	for (const [key, spec] of entries) {
 		if ("public" in spec) continue;

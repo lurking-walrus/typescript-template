@@ -34,6 +34,7 @@ describe("remove-cli.sh", () => {
 			"scripts/build-cli.sh",
 			"scripts/install-go.sh",
 			"src/lib/cli",
+			"src/lib/devices",
 			"src/components/cli",
 			"src/app/cli-auth",
 			"src/app/api/v1",
@@ -50,10 +51,19 @@ describe("remove-cli.sh", () => {
 		for (const path of [
 			"src/app/api/me/route.ts",
 			"src/lib/auth/session.ts",
+			"src/lib/operations/index.ts",
+			"src/lib/profile/operations.ts",
+			"src/lib/profile/actions.ts",
 			"scripts/remove-mobile.sh",
 		]) {
 			expect(existsSync(join(dir, path)), path).toBe(true);
 		}
+	});
+
+	it("keeps the registry, without the devices operations", () => {
+		const registry = read("src/operations/registry.ts");
+		expect(registry).toMatch(/setMyName/);
+		expect(registry).not.toMatch(/Device|cli:begin/);
 	});
 
 	it("removes the scripts, CI job, deploy steps and required check", () => {

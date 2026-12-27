@@ -84,8 +84,10 @@ src/
 │   │                     # (withApiSession for JSON routes), mobile.ts (Expo seam)
 │   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, bearer.ts (withCliBearer)
 │   ├── email/            # pluggable sendEmail()
+│   ├── operations/       # generic operation core (future package; imports only zod)
 │   ├── stripe/           # client, actions, customer, webhook mapping
 │   └── safe-action.ts    # actionClient + authActionClient
+├── operations/           # this app's side: scope.ts (access), registry.ts, web.ts (Next.js)
 ├── env.ts                # type-safe env
 └── proxy.ts              # Next 16 proxy (formerly middleware): auth redirect + CSP
 scripts/                  # bootstrap.sh, preflight.sh, rename-app.sh, db-local.sh,
@@ -172,7 +174,7 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   it. Pass a page's own path as `next`.
 - **Authorization** ([ADR-0031](./docs/adr/0031-authorization-and-account-deletion.md)):
   scope every query with `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
-  (`src/lib/auth/ownership.ts`). A new route or server action fails
+  (`src/lib/auth/ownership.ts`). A new route, server action or operation fails
   `src/__tests__/tenant-isolation.test.ts` until it has an entry in
   `tenant-isolation.specs.ts`. Roles are `user`/`admin` (`src/lib/auth/roles.ts`), set only
   with `pnpm user:role` (`input: false`, so never by the user); gate with `requireRole()`,
@@ -237,10 +239,24 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
 - User-facing AI features additionally need `<AiDisclosureNotice>` +
   `NEXT_PUBLIC_AI_FEATURES_ENABLED` (see Legal below).
 
+## Operations
+
+- Every action a person can take is defined once as an **operation**
+  ([ADR-0032](./docs/adr/0032-operation-registry.md)): `defineOperation()` from
+  `src/operations/scope.ts`, in `src/lib/<feature>/operations.ts`, listed in
+  `src/operations/registry.ts`. Server actions (`operationAction()`,
+  `src/operations/web.ts`), pages and API routes only call it. Don't put business logic
+  in an action or a route; the ADR lists the few exemptions.
+- Operations never import `next/*` or `src/lib/cli/`, and `src/lib/operations/` (the generic
+  part, a future package) imports only `zod`. A test enforces both.
+- Refuse with `OperationError(code, message)`; its message is shown to people. A write that can
+  be previewed gets a `dryRun`.
+- Each operation needs an entry in `src/__tests__/tenant-isolation.specs.ts`.
+
 ## Server Actions
 
-- `next-safe-action`: `actionClient` for public, `authActionClient` (adds
-  `ctx.user`) for authenticated. Define with `.schema(zod).action(async ({ parsedInput, ctx }) => …)`.
+- `next-safe-action`: `operationAction()` for operations; for the exemptions, `actionClient`
+  for public and `authActionClient` (adds `ctx.user`) for authenticated. Define with `.schema(zod).action(async ({ parsedInput, ctx }) => …)`.
 
 ## API routes and Mobile
 
@@ -295,20 +311,19 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 - Go is standard library only. Run `pnpm cli:test` after touching `cli/`; CI's
   `CLI (go vet, go test)` job also checks `gofmt` and cross-compiles.
 
-### Add a command end to end
+### Add an operation end to end
 
-1. **Command function** in `src/lib/<feature>/commands.ts`: `(userId, input)`,
-   Zod-validated, ownership-checked. The web's server action calls it too.
-2. **`/api/v1` route**: `withCliBearer()` + `readBody(request, schema)` + the
-   command function; answer with `json()` / `apiError()`. Keep it backward
-   compatible (installed CLIs lag).
+1. **Operation** in `src/lib/<feature>/operations.ts` (see Operations above), listed in
+   `src/operations/registry.ts`.
+2. **`/api/v1` route**: `export const PATCH = operationRoute(theOperation)`
+   (`src/lib/cli/operation-route.ts`). Keep it backward compatible (installed CLIs lag).
 3. **CLI command**: append an `operation` to `cli/operations.go`.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
-5. **Tests**: Vitest for the route against `createTestDb()` (PGlite), a Go test
-   in `cli/operations_test.go` with the fake server; extend `e2e/cli.spec.ts`
-   for flows that matter end to end.
+5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `createTestDb()`
+   (PGlite), a Go test in `cli/operations_test.go` with the fake server; extend
+   `e2e/cli.spec.ts` for flows that matter end to end.
 
-Copy the `me` / `me set-name` example (`src/lib/profile/commands.ts` →
+Copy the `me` / `me set-name` example (`src/lib/profile/operations.ts` →
 `src/app/api/v1/me/route.ts` → `cli/operations.go`).
 
 ## Provisioning & CLIs
