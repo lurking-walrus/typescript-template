@@ -1,13 +1,13 @@
-import { env } from "@/env";
-import { NotOwnedError } from "@/lib/auth/ownership";
-import { hasRole, ROLE_REQUIRED_MESSAGE, ROLES, type Role } from "@/lib/auth/roles";
-import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/two-factor-policy";
 import {
 	type AuthorizeRequest,
 	defineScope,
 	type OperationContext,
 	OperationError,
-} from "@/lib/operations";
+} from "@kornorg/operations";
+import { env } from "@/env";
+import { NotOwnedError } from "@/lib/auth/ownership";
+import { hasRole, ROLE_REQUIRED_MESSAGE, ROLES, type Role } from "@/lib/auth/roles";
+import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/two-factor-policy";
 
 /** What this app's operations get: who is acting, and that person's account. */
 export type AppContext = OperationContext & {

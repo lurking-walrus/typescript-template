@@ -51,7 +51,7 @@ describe("remove-cli.sh", () => {
 		for (const path of [
 			"src/app/api/me/route.ts",
 			"src/lib/auth/session.ts",
-			"src/lib/operations/index.ts",
+			"src/operations/scope.ts",
 			"src/lib/profile/operations.ts",
 			"src/lib/profile/actions.ts",
 			"scripts/remove-mobile.sh",

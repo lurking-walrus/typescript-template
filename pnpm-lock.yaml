@@ -32,6 +32,9 @@ importers:
       '@kornorg/design-system':
         specifier: ^0.9.0
         version: 0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@kornorg/operations':
+        specifier: 0.1.0
+        version: 0.1.0(zod@4.6.7)
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -1613,6 +1616,12 @@ packages:
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
+
+  '@kornorg/operations@0.1.0':
+    resolution: {integrity: sha512-XVHFoXiugdokAZujNSzV9EX5tf2cOEAehlRadN2rA3hG8EAn8+OFVs64IfBeev+COHp9r+dENiNWjScGO4YzUw==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      zod: ^4.6.7
 
   '@modelcontextprotocol/sdk@1.32.2':
     resolution: {integrity: sha512-SWsVtH/0vULSQStoZ6xxH2K09Li8fXYTMC64ZeogCdpZ3XSi1eCPOByV1OpuJxuI3OcmHhosDWYyii07tpPsLw==}
@@ -7331,6 +7340,10 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  '@kornorg/operations@0.1.0(zod@4.6.7)':
+    dependencies:
+      zod: 4.6.7
 
   '@modelcontextprotocol/sdk@1.32.2(zod@4.6.7)':
     dependencies:

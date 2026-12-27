@@ -48,6 +48,7 @@
     "@app/shared": "workspace:*",
     "@aws-sdk/client-sesv2": "^3.1181.0",
     "@kornorg/design-system": "^0.9.0",
+    "@kornorg/operations": "0.1.0",
     "@neondatabase/serverless": "^1.2.2",
     "@t3-oss/env-nextjs": "^0.13.11",
     "ai": "^7.0.185",

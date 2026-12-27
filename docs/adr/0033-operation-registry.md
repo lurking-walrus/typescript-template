@@ -38,14 +38,15 @@ result. The function inside can't be reached without those steps.
 
 | Where | What |
 | --- | --- |
-| `src/lib/operations/` | The generic part. Imports only `zod` and itself. |
+| [`@kornorg/operations`](https://github.com/lurking-walrus/packages/tree/main/packages/operations) | The generic part, a package pinned to an exact version (it was `src/lib/operations/`). |
 | `src/operations/scope.ts` | This app's context and access rules; exports `defineOperation`. |
 | `src/operations/registry.ts` | The list of every operation. |
 | `src/operations/web.ts` | The Next.js side: `webContext()` and `operationAction()`. |
 | `src/lib/<feature>/operations.ts` | The operations themselves. |
 
-`src/__tests__/operations-boundary.test.ts` fails if the generic folder imports anything else,
-or if any operation reaches Next.js or `src/lib/cli/`, however indirectly.
+`src/__tests__/operations-boundary.test.ts` fails if any operation reaches Next.js or
+`src/lib/cli/`, however indirectly, or if the registry can't be published (the package's
+`registryProblems`).
 
 The choices that are expensive to change later:
 

@@ -1,10 +1,10 @@
+import { buildOpenApi, createHttpHandler, OperationError } from "@kornorg/operations";
 import { env } from "@/env";
 import {
 	needsTwoFactorSetup,
 	TWO_FACTOR_REQUIRED_ERROR,
 	TWO_FACTOR_REQUIRED_MESSAGE,
 } from "@/lib/auth/two-factor-policy";
-import { buildOpenApi, createHttpHandler, OperationError } from "@/lib/operations";
 import { registry } from "@/operations/registry";
 import type { AppContext } from "@/operations/scope";
 import { CLI_NAME } from "./identity";
