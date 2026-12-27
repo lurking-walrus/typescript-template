@@ -7,9 +7,11 @@
  * rename-app skills prompt for this). Don't ship the defaults: they render
  * directly on the public Terms/Privacy pages.
  */
+import { defineLegalConfig } from "@kornorg/legal";
+
 export { LEGAL_VERSION } from "@app/shared/legal";
 
-export const legalConfig = {
+export const legalConfig = defineLegalConfig({
 	companyName: "Your Company LLC",
 	companyEntityType: "a limited liability company",
 	registeredAddress: "Available upon written request to the contact email below.",
@@ -23,4 +25,4 @@ export const legalConfig = {
 	effectiveDate: "January 1, 2026",
 	lastUpdated: "January 1, 2026",
 	aiSubprocessors: [],
-} as const;
+});

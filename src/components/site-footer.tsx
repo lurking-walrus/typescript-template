@@ -1,8 +1,7 @@
+import { LegalLinks } from "@kornorg/legal/ui";
 import Link from "next/link";
 import { legalConfig } from "@/content/legal/config";
 import { env } from "@/env";
-
-const linkClass = "hover:text-foreground hover:underline";
 
 export function SiteFooter() {
 	return (
@@ -11,26 +10,22 @@ export function SiteFooter() {
 				<span>
 					© {new Date().getFullYear()} {legalConfig.companyName}
 				</span>
-				<Link href="/terms" className={linkClass}>
-					Terms
-				</Link>
-				<Link href="/privacy" className={linkClass}>
-					Privacy
-				</Link>
-				<Link href="/acceptable-use" className={linkClass}>
-					Acceptable Use
-				</Link>
-				<Link href="/cookies" className={linkClass}>
-					Cookies
-				</Link>
-				<Link href="/support" className={linkClass}>
-					Support
-				</Link>
-				{env.NEXT_PUBLIC_AI_FEATURES_ENABLED && (
-					<Link href="/ai-disclosure" className={linkClass}>
-						AI Disclosure
-					</Link>
-				)}
+				<LegalLinks
+					label="Legal and support"
+					linkComponent={Link}
+					links={[
+						{ href: "/terms", label: "Terms" },
+						{ href: "/privacy", label: "Privacy" },
+						{ href: "/acceptable-use", label: "Acceptable Use" },
+						{ href: "/cookies", label: "Cookies" },
+						{ href: "/support", label: "Support" },
+						{
+							href: "/ai-disclosure",
+							label: "AI Disclosure",
+							when: env.NEXT_PUBLIC_AI_FEATURES_ENABLED,
+						},
+					]}
+				/>
 			</div>
 		</footer>
 	);

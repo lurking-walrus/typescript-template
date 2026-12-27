@@ -75,3 +75,9 @@ disclosure at the point of use, not just buried in a footer link.
   assessments, human-review/appeal paths, and jurisdiction-specific notices.
   The AI Disclosure page flags this explicitly rather than implying the default
   disclosure covers it.
+
+## Update: the behaviour is a package
+
+The cookie notice, disclosure notice, footer links and page frame are now `@kornorg/legal`. The
+words stay in this app: the pages under `src/app/(legal)/`, `src/content/legal/` and the notice
+component. A dismissed notice is now stored in a first-party `consent` cookie.

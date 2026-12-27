@@ -1,11 +1,13 @@
+import { ConsentBanner, ConsentProvider } from "@kornorg/legal/client";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { CookieBanner } from "@/components/cookie-banner";
 import { SiteFooter } from "@/components/site-footer";
+import { bannerText, consentConfig } from "@/content/legal/consent";
 import { THEME_INIT } from "@/lib/theme-init";
 // Design-system feel: tokens + compiled component styles + Geist faces. Swap
 // this one import to restyle the whole app (e.g. `.../themes/cobalt.css`).
 import "@kornorg/design-system/themes/modern-neutral.css";
+import "@kornorg/legal/styles.css";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,9 +48,11 @@ export default function RootLayout({
 				<script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
 			</head>
 			<body className="min-h-full flex flex-col">
-				{children}
-				<SiteFooter />
-				<CookieBanner />
+				<ConsentProvider config={consentConfig}>
+					{children}
+					<SiteFooter />
+					<ConsentBanner text={bannerText} />
+				</ConsentProvider>
 			</body>
 		</html>
 	);
