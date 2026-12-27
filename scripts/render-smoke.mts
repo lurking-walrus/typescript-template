@@ -181,7 +181,8 @@ async function main(): Promise<void> {
 	// Otherwise boot the production server ourselves.
 	const server = spawn("pnpm", ["exec", "next", "start", "-p", PORT], {
 		stdio: ["ignore", "inherit", "inherit"],
-		env: process.env,
+		// A production server won't start without a sender. Nothing here sends mail.
+		env: { EMAIL_FROM: "noreply@render-smoke.app", AWS_REGION: "us-east-1", ...process.env },
 	});
 	let serverExited = false;
 	server.on("exit", () => {

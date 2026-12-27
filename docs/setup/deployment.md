@@ -159,8 +159,9 @@ register the production OAuth redirect URIs.
    — set via `environment` in `sst.config.ts` (`appUrl()`).
 2. Register production OAuth redirect URIs (`<APP_URL>/api/auth/callback/<provider>`).
 3. Add the Stripe **live** webhook endpoint + signing secret.
-4. Confirm `AWS_REGION` + `EMAIL_FROM` are set and `EMAIL_FROM` is a verified SES
-   identity/domain in that region (email verification is required in prod).
+4. Set the `EMAIL_FROM` repository variable to a verified SES identity/domain in
+   `us-east-1` before the first deploy; the deploy stops without it (email
+   verification is required in prod).
    The app's Lambda execution role is the runtime credential — no static AWS
    key belongs in source, `.env.example`, or GitHub Actions. Full SES
    provisioning + hardening checklist (DKIM/SPF/DMARC, sandbox exit,

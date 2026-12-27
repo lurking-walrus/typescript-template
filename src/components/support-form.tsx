@@ -11,12 +11,12 @@ import {
 	SelectValue,
 	Textarea,
 } from "@kornorg/design-system";
+import { SUPPORT_CATEGORIES } from "@kornorg/email/support/schema";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { env } from "@/env";
 import { submitSupportRequest } from "@/lib/support/actions";
-import { SUPPORT_CATEGORIES } from "@/lib/support/schema";
 
 /**
  * Support / "report a bug" form. Public — usable signed in or out. Name and
@@ -24,7 +24,7 @@ import { SUPPORT_CATEGORIES } from "@/lib/support/schema";
  * that emails the app's support inbox with the sender as reply-to.
  *
  * Anti-spam: an invisible honeypot field, plus a Cloudflare Turnstile challenge
- * when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set (see src/lib/support/anti-spam.ts
+ * when NEXT_PUBLIC_TURNSTILE_SITE_KEY is set (see src/lib/support/actions.ts
  * for the server side).
  */
 export function SupportForm({

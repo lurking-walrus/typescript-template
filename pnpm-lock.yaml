@@ -13,6 +13,11 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   hono@>=4.0.0 <4.13.26: ^4.13.26
 
+patchedDependencies:
+  '@kornorg/email@0.1.0':
+    hash: dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a
+    path: patches/@kornorg__email@0.1.0.patch
+
 importers:
 
   .:
@@ -35,6 +40,9 @@ importers:
       '@kornorg/design-system':
         specifier: ^0.9.0
         version: 0.9.0(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@kornorg/email':
+        specifier: 0.1.0
+        version: 0.1.0(patch_hash=dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a)(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)
       '@kornorg/operations':
         specifier: 0.1.0
         version: 0.1.0(zod@4.6.7)
@@ -1635,6 +1643,18 @@ packages:
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
+
+  '@kornorg/email@0.1.0':
+    resolution: {integrity: sha512-66bw/vJA0h5VkNiXzJUqCuqFpO4JeIeqaRxnMQrWtqFyciMBktnk3BV4nnmBPCj8g0g7dDFJl2ZX06S25xGgFg==}
+    engines: {node: '>=24'}
+    peerDependencies:
+      '@aws-sdk/client-sesv2': ^3.1181.0
+      drizzle-orm: ^0.45.4
+      vitest: ^5.1.2
+      zod: ^4.6.7
+    peerDependenciesMeta:
+      vitest:
+        optional: true
 
   '@kornorg/operations@0.1.0':
     resolution: {integrity: sha512-XVHFoXiugdokAZujNSzV9EX5tf2cOEAehlRadN2rA3hG8EAn8+OFVs64IfBeev+COHp9r+dENiNWjScGO4YzUw==}
@@ -7365,6 +7385,14 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
+
+  '@kornorg/email@0.1.0(patch_hash=dd82563cf2dbf6ce2251a40dc2f2cfc6bf3a994ce64961cdf001098f9829363a)(@aws-sdk/client-sesv2@3.1181.0)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1))(vitest@5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))(zod@4.6.7)':
+    dependencies:
+      '@aws-sdk/client-sesv2': 3.1181.0
+      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.1)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.9)(pg@8.23.1)
+      zod: 4.6.7
+    optionalDependencies:
+      vitest: 5.1.2(@types/node@26.6.11)(vite@8.1.7(@types/node@26.6.11)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
   '@kornorg/operations@0.1.0(zod@4.6.7)':
     dependencies:

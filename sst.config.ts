@@ -74,8 +74,22 @@ export default $config({
 		const betterAuthSecret = new sst.Secret("BetterAuthSecret");
 
 		/* ------------------------------- The app -------------------------------- */
+		// A production server with no sender refuses to start (src/lib/email), so a deploy
+		// without one stops here, before anything changes.
+		const emailFrom = process.env.EMAIL_FROM;
+		if (!emailFrom && !$dev) {
+			throw new Error("Set EMAIL_FROM to a sender SES has verified (docs/setup/aws-ses.md).");
+		}
+
 		const web = new sst.aws.Nextjs("Web", {
 			domain: domainConfig(),
+			// The visitor's address, for the support form's rate limit (src/lib/support).
+			// Set here, over anything the visitor sent.
+			edge: {
+				viewerRequest: {
+					injection: `event.request.headers["x-viewer-ip"] = { value: event.viewer.ip };`,
+				},
+			},
 			environment: {
 				NEXT_PUBLIC_APP_URL: appUrl(),
 				// The signal that replaces VERCEL_ENV. src/lib/ai/deployment-boundary.ts
@@ -83,6 +97,7 @@ export default $config({
 				// (ADR-0022) — without it, moving off Vercel would disarm that guard.
 				DEPLOY_ENV: isProduction ? "production" : "preview",
 				AWS_REGION: "us-east-1",
+				EMAIL_FROM: emailFrom ?? "",
 
 				DATABASE_URL: databaseUrl.value,
 				BETTER_AUTH_SECRET: betterAuthSecret.value,
