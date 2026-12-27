@@ -101,3 +101,15 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # cli:begin
+  # The CLI's one module, lurking-walrus/cli-kit: each release arrives as a pull
+  # request that the CLI job gates.
+  - package-ecosystem: "gomod"
+    directory: "/cli"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    labels:
+      - "dependencies"
+  # cli:end

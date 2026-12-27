@@ -40,6 +40,9 @@ jobs:
           test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w cli/"; exit 1; }
           go vet ./...
           go test -race ./...
+      - name: govulncheck
+        working-directory: cli
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
       - name: Cross-compile every target
         run: CLI_VERSION=ci bash scripts/build-cli.sh
   # cli:end

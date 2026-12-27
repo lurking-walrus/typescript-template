@@ -10,10 +10,10 @@
 # https://go.dev/dl/?mode=json&include=all
 set -euo pipefail
 
-GO_VERSION="1.23.12"
+GO_VERSION="1.27.5"
 declare -A SHA256=(
-	[linux-amd64]="d3847fef834e9db11bf64e3fb34db9c04db14e068eeb064f49af747010454f90"
-	[linux-arm64]="52ce172f96e21da53b1ae9079808560d49b02ac86cecfa457217597f9bc28ab3"
+	[linux-amd64]="174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+	[linux-arm64]="6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb"
 )
 
 case "$(uname -m)" in

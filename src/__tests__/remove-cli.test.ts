@@ -102,6 +102,12 @@ describe("remove-cli.sh", () => {
 		expect(page).toMatch(/settings\/security/);
 	});
 
+	it("stops Dependabot watching the deleted Go module", () => {
+		const dependabot = read(".github/dependabot.yml");
+		expect(dependabot).not.toMatch(/gomod|cli-kit|cli:begin/);
+		expect(dependabot).toContain('package-ecosystem: "github-actions"');
+	});
+
 	it("leaves a project that passes Biome and the type check", () => {
 		const biome = spawnSync("pnpm", ["exec", "biome", "check", "--error-on-warnings", "."], {
 			cwd: dir,
