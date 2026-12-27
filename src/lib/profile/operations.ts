@@ -37,6 +37,7 @@ export const getMe = defineOperation({
 		"Get the signed-in user's profile: id, name, email and whether the email is verified.",
 	role: "user",
 	effect: "read",
+	http: { method: "GET", path: "/me" },
 	input: z.object({}),
 	output: profileOutput,
 	run: ({ actor }) => readProfile(actor.userId),
@@ -47,6 +48,7 @@ export const setMyName = defineOperation({
 	description: "Change the signed-in user's display name. Returns the updated profile.",
 	role: "user",
 	effect: "write",
+	http: { method: "PATCH", path: "/me" },
 	input: z.object({
 		name: z.string().trim().min(1, "Enter a name.").max(100, "Use at most 100 characters."),
 	}),

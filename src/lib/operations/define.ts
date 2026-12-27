@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import type { HttpBinding } from "./endpoint";
 import { OperationError } from "./errors";
 
 /** Which interface is calling. `token` is a long-lived credential with no person present. */
@@ -42,6 +43,8 @@ export type Operation<
 	readonly role: string;
 	readonly effect: Effect;
 	readonly supportsDryRun: boolean;
+	/** Its address in the API. Undefined means the API doesn't offer it. */
+	readonly http?: HttpBinding;
 	readonly input: Input;
 	readonly output: Output;
 	/**
@@ -100,6 +103,11 @@ export type OperationDefinition<
 	description: string;
 	role: Role;
 	effect: Effect;
+	/**
+	 * Its address in the API: `{ method: "DELETE", path: "/devices/{id}" }`. `{id}` is the input
+	 * field `id`; the others are the query string of a GET or DELETE, or else the JSON body.
+	 */
+	http?: HttpBinding;
 	input: Input;
 	/** Fields that aren't listed here never leave the operation. */
 	output: Output;
@@ -129,7 +137,7 @@ export function defineScope<
 		definition: OperationDefinition<Scoped, Role, Input, Output> &
 			(z.output<Input> extends Needs ? unknown : { input: z.ZodType<Needs> }),
 	): Operation<Context, Input, Output> {
-		const { name, description, role, effect, input, output } = definition;
+		const { name, description, role, effect, http, input, output } = definition;
 
 		async function perform(
 			context: Context | null,
@@ -176,6 +184,7 @@ export function defineScope<
 			role,
 			effect,
 			supportsDryRun: effect === "read" || definition.dryRun !== undefined,
+			http,
 			input,
 			output,
 			async run(context: Context | null, raw: z.input<Input>, options: RunOptions = {}) {

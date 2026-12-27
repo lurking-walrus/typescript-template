@@ -24,6 +24,7 @@
     "mobile:remove": "bash scripts/remove-mobile.sh",
     "cli:build": "bash scripts/build-cli.sh",
     "cli:test": "cd cli && test -z \"$(gofmt -l .)\" && go vet ./... && go test ./...",
+    "api:generate": "vitest run src/lib/cli/api.test.ts -t openapi.json -u",
     "cli:remove": "bash scripts/remove-cli.sh",
     "bootstrap": "bash scripts/bootstrap.sh",
     "preflight": "bash scripts/preflight.sh",

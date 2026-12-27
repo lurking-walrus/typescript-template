@@ -18,10 +18,14 @@ export {
 	timestamp,
 	type Via,
 } from "./define";
+export type { HttpBinding, HttpMethod } from "./endpoint";
 export {
 	OPERATION_ERROR_STATUS,
 	OperationError,
 	type OperationErrorCode,
 	type OperationIssue,
 } from "./errors";
+export { type ApiErrorBody, createHttpHandler, type HttpHandlerOptions } from "./http";
+export { buildOpenApi } from "./openapi";
+export { decodeCursor, page, pageInput, toPage } from "./pagination";
 export { createRegistry, type OperationRegistry, toolName } from "./registry";

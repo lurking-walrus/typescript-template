@@ -29,8 +29,9 @@ devices, each with **Sign out**.
 | Approval page | `src/app/cli-auth/page.tsx`, `src/components/cli/cli-approve.tsx` |
 | Token and revoke endpoints | `src/app/api/v1/oauth/{token,revoke}/route.ts` |
 | Sign-in state (hashes only) | `src/lib/cli/sessions.ts`, tables `cli_session`, `cli_auth_code` |
-| Bearer auth for `/api/v1` | `withCliBearer()` in `src/lib/cli/bearer.ts` |
-| Example resource | `src/lib/profile/operations.ts` → `src/app/api/v1/me/route.ts` → `me`, `me set-name` |
+| `/api/v1`, built from the operation registry | `src/lib/cli/api.ts` (bearer auth), `src/app/api/v1/[...path]/route.ts` |
+| API description | `src/lib/cli/openapi.json`, served at `/api/v1/openapi.json` |
+| Example resource | `src/lib/profile/operations.ts` → `me`, `me set-name` |
 | Devices page | `src/app/(app)/settings/cli/page.tsx` |
 | Builds and installers | `scripts/build-cli.sh` → `public/downloads/`; `/install.sh`, `/install.ps1` (`src/lib/cli/install-scripts.ts`) |
 
@@ -60,7 +61,8 @@ The server stores SHA-256 hashes only. Single use and rotation are conditional
 `/api/v1` accepts only `Authorization: Bearer <access token>`, never the
 session cookie, so it has no CSRF surface. Browser and mobile routes stay under
 `/api` with `withApiSession()`. Responses are `private, no-store`; errors are
-`{ error, issues? }` with 401, 404, 422 or 500.
+`{ code, error, issues?, hint? }`: `code` is stable, `error` is for people.
+Lists answer `{ items, nextCursor }` and take `limit` and `cursor`.
 
 ### Output and exit codes
 
@@ -86,7 +88,7 @@ location), where `<CLI>` is the name upper-cased with `_` for `-`.
 
 ## Add an operation end to end
 
-Order: **operation → `/api/v1` route → CLI operation → MCP tool (free) → tests**
+Order: **operation → CLI operation → MCP tool (free) → tests**
 ([ADR-0033](../adr/0033-operation-registry.md)). The examples to copy are the
 profile (`me`, `me set-name`) and, for a list, an id and a destructive action,
 `src/lib/devices/operations.ts`.
@@ -96,9 +98,10 @@ profile (`me`, `me set-name`) and, for a list, an id and a destructive action,
    output schemas and `run`. Scope every query with `ownedBy()`. Add it to
    `src/operations/registry.ts`. The web UI calls it through
    `operationAction()` (`src/operations/web.ts`) in a `"use server"` file.
-2. **Route** in `src/app/api/v1/<resource>/route.ts`:
-   `export const PATCH = operationRoute(setMyName);`. Keep responses backward
-   compatible: installed CLIs lag the server until `<cli> update`.
+2. **Address**: give the operation `http: { method, path }` and it is served under
+   `/api/v1`; there is no route to write. Run `pnpm api:generate` and commit
+   `openapi.json`. Keep responses backward compatible: installed CLIs lag the
+   server until `<cli> update`.
 3. **CLI operation**: append to `operations` in `cli/operations.go` with the
    command path, MCP tool name, summary, description (say when an agent should
    use it), `ReadOnly`, params and `Call`. Add `Text` for readable output.
