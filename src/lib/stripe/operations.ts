@@ -1,6 +1,6 @@
+import { OperationError } from "@kornorg/operations";
 import { z } from "zod/v4";
 import { env } from "@/env";
-import { OperationError } from "@/lib/operations";
 import { type AppContext, defineOperation } from "@/operations/scope";
 import { getStripe, isBillingEnabled } from "./client";
 import { getOrCreateStripeCustomer } from "./customer";

@@ -1,4 +1,4 @@
-import { createRegistry } from "@/lib/operations";
+import { createRegistry } from "@kornorg/operations";
 import { getMe, setMyName } from "@/lib/profile/operations";
 import { openBillingPortal, startCheckout } from "@/lib/stripe/operations";
 import type { AppContext } from "./scope";

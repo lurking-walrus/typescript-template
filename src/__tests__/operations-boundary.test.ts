@@ -1,18 +1,17 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
+import { registryProblems } from "@kornorg/operations/testing";
 import { describe, expect, it, vi } from "vitest";
-import { registryProblems } from "@/lib/operations/testing";
 
 vi.mock("@/db", () => ({ db: {} }));
 vi.mock("@/env", () => ({ env: {} }));
 
 /**
- * What keeps operations callable from anywhere (ADR-0033): the generic folder stays generic, so
- * it can become a package, and nothing an operation imports needs Next.js or the CLI.
+ * What keeps operations callable from anywhere (ADR-0033): nothing an operation imports needs
+ * Next.js or the CLI.
  */
 
 const ROOT = process.cwd();
-const GENERIC = join(ROOT, "src/lib/operations");
 
 function importsOf(file: string): string[] {
 	const source = readFileSync(file, "utf8");
@@ -56,17 +55,6 @@ function reach(entry: string) {
 }
 
 describe("operation boundaries", () => {
-	it("src/lib/operations imports only zod and itself", () => {
-		const outside = readdirSync(GENERIC)
-			.filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"))
-			.flatMap((f) =>
-				importsOf(join(GENERIC, f))
-					.filter((s) => s !== "zod/v4" && !/^\.\/[\w-]+$/.test(s))
-					.map((s) => `${f}: ${s}`),
-			);
-		expect(outside).toEqual([]);
-	});
-
 	it("no operation reaches Next.js or the CLI's code", () => {
 		const { files, packages } = reach(join(ROOT, "src/operations/registry.ts"));
 		// The walk works: it got through the operations to the database.

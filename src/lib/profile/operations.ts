@@ -1,8 +1,8 @@
+import { OperationError } from "@kornorg/operations";
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { db } from "@/db";
 import { user } from "@/db/schema";
-import { OperationError } from "@/lib/operations";
 import { defineOperation } from "@/operations/scope";
 
 /** The signed-in person's profile: the smallest example of a read and a write (ADR-0033). */

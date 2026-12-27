@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { requestFor } from "@kornorg/operations/testing";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
 import { allTables, tableName } from "@/lib/auth/account-purge";
-import { requestFor } from "@/lib/operations/testing";
 import { registry } from "@/operations/registry";
 import {
 	ACTION_SPECS,
