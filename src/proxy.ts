@@ -22,9 +22,10 @@ const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
  */
 function buildCsp(nonce: string): string {
 	const dev = process.env.NODE_ENV !== "production";
-	// The static theme-init inline script (src/lib/theme-init.ts) is allowlisted
-	// by its hash, so the root layout needs no per-request nonce and stays fully
-	// static. Hashes stay valid alongside 'strict-dynamic'.
+	// Next stamps the nonce onto its scripts while rendering, so every page this
+	// policy covers must render per request (src/app/layout.tsx). The theme-init
+	// inline script (src/lib/theme-init.ts) is ours, not Next's, and is allowed by
+	// its hash; hashes stay valid alongside 'strict-dynamic'.
 	const scriptSrc = dev
 		? `'self' 'unsafe-eval' 'unsafe-inline'`
 		: `'self' 'nonce-${nonce}' '${THEME_INIT_CSP_HASH}' 'strict-dynamic'`;

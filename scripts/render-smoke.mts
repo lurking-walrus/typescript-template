@@ -15,6 +15,10 @@
  * server, so neither ever exercised the failure. This does, against a real
  * `next build && next start`.
  *
+ * It also requests every page twice and requires each <script> tag to carry that
+ * response's CSP nonce or an allowed hash. A prerendered or cached page fails
+ * this: the browser would block all its scripts (ADR-0014).
+ *
  * The CSP guard below also makes the smoke fail loudly if it is ever pointed at
  * a dev server — a green run against the wrong server would be worse than none.
  *
@@ -24,6 +28,7 @@
  */
 
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 type Check = {
@@ -79,6 +84,12 @@ const CHECKS: Check[] = [
 	{ path: "/acceptable-use", desc: "acceptable-use", contains: ["Acceptable Use Policy"] },
 	{ path: "/ai-disclosure", desc: "ai-disclosure", contains: ["AI Disclosure"] },
 	{ path: "/cookies", desc: "cookies", contains: ["Cookie Policy"] },
+	{
+		path: "/smoke-no-such-page",
+		desc: "not-found page",
+		status: 404,
+		contains: ["could not be found"],
+	},
 ];
 
 const PORT = process.env.PORT ?? "3000";
@@ -108,6 +119,43 @@ function assertProductionCsp(cspHeader: string | null, path: string, failures: s
 	}
 }
 
+/**
+ * Under 'strict-dynamic' a script runs only with this response's nonce or an
+ * allowed hash. Returns the nonce the policy named.
+ */
+function assertScriptsAllowed(
+	cspHeader: string | null,
+	body: string,
+	path: string,
+	failures: string[],
+): string | undefined {
+	const sources =
+		cspHeader
+			?.split(";")
+			.map((d) => d.trim())
+			.find((d) => d.startsWith("script-src "))
+			?.split(/\s+/) ?? [];
+	const nonce = sources.find((s) => s.startsWith("'nonce-"))?.slice("'nonce-".length, -1);
+	if (!nonce) failures.push(`${path}: script-src has no nonce`);
+
+	const scripts = [...body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+	if (scripts.length === 0) failures.push(`${path}: no <script> tags found`);
+	const blocked = scripts.filter(([, attrs = "", code = ""]) => {
+		const type = /\stype="([^"]*)"/.exec(attrs)?.[1];
+		// A data block such as JSON-LD is never executed.
+		if (type && !/^(module|importmap|text\/javascript)$/i.test(type)) return false;
+		if (nonce && attrs.includes(` nonce="${nonce}"`)) return false;
+		if (/\ssrc=/.test(attrs)) return true;
+		return !sources.includes(`'sha256-${createHash("sha256").update(code).digest("base64")}'`);
+	});
+	if (blocked.length > 0) {
+		failures.push(
+			`${path}: ${blocked.length} of ${scripts.length} scripts have neither this response's nonce nor an allowed hash, so the browser blocks them`,
+		);
+	}
+	return nonce;
+}
+
 async function runChecks(): Promise<string[]> {
 	const failures: string[] = [];
 	for (const check of CHECKS) {
@@ -127,7 +175,25 @@ async function runChecks(): Promise<string[]> {
 			failures.push(`${check.path} (${check.desc}): status ${res.status}, expected ${expectedStatus}`);
 		}
 
-		assertProductionCsp(res.headers.get("content-security-policy"), check.path, failures);
+		const csp = res.headers.get("content-security-policy");
+		assertProductionCsp(csp, check.path, failures);
+		const nonce = assertScriptsAllowed(csp, body, check.path, failures);
+
+		// Again: the second request is the one a cache would answer.
+		try {
+			const again = await fetch(url, { redirect: "manual" });
+			const nonceAgain = assertScriptsAllowed(
+				again.headers.get("content-security-policy"),
+				await again.text(),
+				`${check.path} (second request)`,
+				failures,
+			);
+			if (nonce && nonce === nonceAgain) {
+				failures.push(`${check.path}: two requests got the same nonce`);
+			}
+		} catch (err) {
+			failures.push(`${check.path}: second request failed — ${(err as Error).message}`);
+		}
 
 		for (const needle of check.contains ?? []) {
 			if (!body.includes(needle)) {
