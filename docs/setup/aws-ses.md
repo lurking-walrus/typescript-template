@@ -92,8 +92,12 @@ send to them.
 
 ## 4. Least-privilege IAM for the app
 
-The app only ever calls `SendEmail`. Give its role/user exactly that, scoped
-to the verified identity — nothing else (no `ses:*`, no identity management):
+The app only ever calls `SendEmail`. `sst.config.ts` grants the deployed function
+exactly that, on the identity of `EMAIL_FROM`'s domain (so verify that domain,
+not a parent of it) and only with `EMAIL_FROM` as the sender. If you make a
+configuration set the identity's default (below), add its ARN to the resources.
+For another role or user, grant the same — nothing else (no `ses:*`, no identity
+management):
 
 ```json
 {
