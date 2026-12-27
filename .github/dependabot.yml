@@ -62,6 +62,18 @@ updates:
           - "version-update:semver-patch"
     # mobile:end
     groups:
+      # The organization's shared packages (lurking-walrus/packages and friends),
+      # pinned to exact versions, move in one pull request of their own. It is
+      # auto-merged like any other, so only after the required checks pass; the
+      # packages' ./testing checks are part of those. Before 1.0 a minor release
+      # may change an interface: then a check fails and the pull request waits.
+      # Must stay above all-dependencies.
+      kornorg:
+        patterns:
+          - "@kornorg/*"
+        update-types:
+          - "minor"
+          - "patch"
       # mobile:begin
       # Also used by the web app, but pinned to other versions by the Expo SDK.
       # Not ignored (web must keep getting updates); grouped on their own so a
