@@ -220,7 +220,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 				inviteCode={inviteCode}
 				onError={setError}
 			/>
-			<form onSubmit={onSubmit} className="flex flex-col gap-4">
+			<form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
 				{isSignUp && (
 					<div className="flex flex-col gap-1.5">
 						<Label htmlFor="name">Name</Label>
