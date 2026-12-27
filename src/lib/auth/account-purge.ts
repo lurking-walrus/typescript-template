@@ -35,6 +35,8 @@ export const NOT_USER_DATA: Record<string, string> = {
 	user: "The row itself; deleting it is the deletion.",
 	rate_limit:
 		"better-auth's rate-limit counters, keyed by client address and path; each window ends within minutes.",
+	stripe_event:
+		"Stripe events already handled: event id, type and timings, and in `context` the status and price id a subscription had before the event. No user or customer id.",
 };
 
 type AnyTable = PgTable;
