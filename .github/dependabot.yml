@@ -60,6 +60,12 @@ updates:
           - "version-update:semver-major"
           - "version-update:semver-minor"
           - "version-update:semver-patch"
+      # mobile/ follows the Expo SDK, which still recommends TypeScript 6. An
+      # ignore cannot name one workspace, so this also holds back a future major
+      # for the web app: take that one by hand.
+      - dependency-name: "typescript"
+        update-types:
+          - "version-update:semver-major"
     # mobile:end
     groups:
       # The organization's shared packages (lurking-walrus/packages and friends),
