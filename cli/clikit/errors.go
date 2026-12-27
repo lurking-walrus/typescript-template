@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"encoding/json"
@@ -10,13 +10,14 @@ import (
 
 // Exit codes. Documented in `<cli> help` and docs/setup/cli.md; agents rely on
 // them, so don't renumber.
+// Exit codes of the command-line tool.
 const (
-	exitOK         = 0 // success
-	exitError      = 1 // anything else (server error, network, I/O)
-	exitUsage      = 2 // bad command, flag or argument
-	exitAuth       = 3 // not signed in, sign-in expired or revoked, or not approved
-	exitNotFound   = 4 // the server answered 404
-	exitValidation = 5 // the server rejected the input (400, 422)
+	ExitOK         = 0 // success
+	ExitError      = 1 // anything else (server error, network, I/O)
+	ExitUsage      = 2 // bad command, flag or argument
+	ExitAuth       = 3 // not signed in, sign-in expired or revoked, or not approved
+	ExitNotFound   = 4 // the server answered 404
+	ExitValidation = 5 // the server rejected the input (400, 422)
 )
 
 // cliError is every error the CLI reports. In JSON mode it is printed to
@@ -31,23 +32,27 @@ type cliError struct {
 func (e *cliError) Error() string { return e.Message }
 
 func usageErr(format string, args ...any) *cliError {
-	return &cliError{Message: fmt.Sprintf(format, args...), code: exitUsage}
+	return &cliError{Message: fmt.Sprintf(format, args...), code: ExitUsage}
 }
 
-func notSignedIn() *cliError {
-	return &cliError{Message: "Not signed in. Run: " + cliName + " login", code: exitAuth}
+// UsageErrorf is an error for bad input, reported with ExitUsage. An
+// Operation's Call returns it to reject a value before sending it.
+func UsageErrorf(format string, args ...any) error { return usageErr(format, args...) }
+
+func (a *App) notSignedIn() *cliError {
+	return &cliError{Message: "Not signed in. Run: " + a.cfg.Name + " login", code: ExitAuth}
 }
 
 func exitCodeForStatus(status int) int {
 	switch status {
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return exitAuth
+		return ExitAuth
 	case http.StatusNotFound:
-		return exitNotFound
+		return ExitNotFound
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
-		return exitValidation
+		return ExitValidation
 	}
-	return exitError
+	return ExitError
 }
 
 func exitCode(err error) int {
@@ -60,14 +65,14 @@ func exitCode(err error) int {
 			return exitCodeForStatus(ce.Status)
 		}
 	}
-	return exitError
+	return ExitError
 }
 
 // toCLIError converts any error to a *cliError with every secret redacted.
 func toCLIError(err error, secrets []string) *cliError {
 	var ce *cliError
 	if !errors.As(err, &ce) {
-		ce = &cliError{Message: err.Error(), code: exitError}
+		ce = &cliError{Message: err.Error(), code: ExitError}
 	}
 	out := *ce
 	out.Message = redact(out.Message, secrets)
@@ -84,9 +89,9 @@ func redact(s string, secrets []string) string {
 }
 
 // apiErrorFrom builds a *cliError from a non-2xx /api/v1 response.
-func apiErrorFrom(status int, body []byte) *cliError {
+func (a *App) apiErrorFrom(status int, body []byte) *cliError {
 	if status == http.StatusUnauthorized {
-		return &cliError{Message: notSignedIn().Message, Status: status, code: exitAuth}
+		return &cliError{Message: a.notSignedIn().Message, Status: status, code: ExitAuth}
 	}
 	ce := &cliError{Status: status, code: exitCodeForStatus(status)}
 	var parsed struct {

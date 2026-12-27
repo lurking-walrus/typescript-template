@@ -11,7 +11,7 @@ describe("CLI identity", () => {
 	});
 
 	it("names the builds the way the Go updater and build script do", () => {
-		expect(readFileSync("cli/update.go", "utf8")).toContain('return name + ".bin"');
+		expect(readFileSync("cli/clikit/update.go", "utf8")).toContain('return name + ".bin"');
 		const build = readFileSync("scripts/build-cli.sh", "utf8");
 		for (const { os, arch } of CLI_TARGETS) expect(build).toContain(`${os}/${arch}`);
 		expect(cliBinaryName("windows", "arm64")).toBe(`${CLI_NAME}-windows-arm64.exe`);

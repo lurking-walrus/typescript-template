@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"bufio"
@@ -9,16 +9,18 @@ import (
 	"strings"
 )
 
-// `<cli> mcp`: the operations in operations.go as MCP tools, over
+// `<cli> mcp`: Config.Operations as MCP tools, over
 // newline-delimited JSON-RPC on stdio. Credentials come from `<cli> login`;
 // an agent never handles them.
 
 const mcpProtocolVersion = "2025-06-18"
 
-var mcpInstructions = "Tools for the signed-in user's " + appTitle + " account.\n" +
-	"- Ids are opaque strings: take them from tool results; never invent them.\n" +
-	"- On an error the result has isError and {error, status, issues}; fix the arguments named in issues and retry.\n" +
-	"- If a result says \"Not signed in\", ask the user to run `" + cliName + " login` in their own terminal (it signs in through the browser). Never ask for a password or token."
+func (a *App) mcpInstructions() string {
+	return "Tools for the signed-in user's " + a.cfg.Title + " account.\n" +
+		"- Ids are opaque strings: take them from tool results; never invent them.\n" +
+		"- On an error the result has isError and {error, status, issues}; fix the arguments named in issues and retry.\n" +
+		"- If a result says \"Not signed in\", ask the user to run `" + a.cfg.Name + " login` in their own terminal (it signs in through the browser). Never ask for a password or token."
+}
 
 type rpcRequest struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -40,13 +42,13 @@ type rpcResponse struct {
 }
 
 type mcpServer struct {
-	a   *app
+	a   *App
 	inv *invocation // global flags (--url, --verbose)
 }
 
-func runMCP(a *app, inv *invocation) error {
+func runMCP(a *App, inv *invocation) error {
 	s := &mcpServer{a: a, inv: inv}
-	r := bufio.NewReaderSize(a.stdin, 1<<20)
+	r := bufio.NewReaderSize(a.Stdin, 1<<20)
 	for {
 		line, err := r.ReadBytes('\n')
 		if len(bytes.TrimSpace(line)) > 0 {
@@ -56,7 +58,7 @@ func runMCP(a *app, inv *invocation) error {
 			return nil
 		}
 		if err != nil {
-			return &cliError{Message: "mcp: reading stdin: " + err.Error(), code: exitError}
+			return &cliError{Message: "mcp: reading stdin: " + err.Error(), code: ExitError}
 		}
 	}
 }
@@ -68,10 +70,10 @@ func (s *mcpServer) send(resp rpcResponse) {
 	}
 	b, err := json.Marshal(resp)
 	if err != nil {
-		fmt.Fprintf(s.a.stderr, "%s mcp: encoding a response: %v\n", cliName, err)
+		fmt.Fprintf(s.a.Stderr, "%s mcp: encoding a response: %v\n", s.a.cfg.Name, err)
 		return
 	}
-	s.a.stdout.Write(append(b, '\n'))
+	s.a.Stdout.Write(append(b, '\n'))
 }
 
 func (s *mcpServer) handle(line []byte) {
@@ -104,13 +106,13 @@ func (s *mcpServer) dispatch(req rpcRequest) (any, *rpcError) {
 		return map[string]any{
 			"protocolVersion": mcpProtocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
-			"serverInfo":      map[string]any{"name": cliName, "title": appTitle, "version": version},
-			"instructions":    mcpInstructions,
+			"serverInfo":      map[string]any{"name": s.a.cfg.Name, "title": s.a.cfg.Title, "version": s.a.cfg.Version},
+			"instructions":    s.a.mcpInstructions(),
 		}, nil
 	case "ping":
 		return map[string]any{}, nil
 	case "tools/list":
-		return map[string]any{"tools": mcpTools()}, nil
+		return map[string]any{"tools": mcpTools(s.a.cfg.Operations)}, nil
 	case "tools/call":
 		var p struct {
 			Name      string         `json:"name"`
@@ -119,7 +121,7 @@ func (s *mcpServer) dispatch(req rpcRequest) (any, *rpcError) {
 		if len(req.Params) == 0 || json.Unmarshal(req.Params, &p) != nil {
 			return nil, &rpcError{Code: -32602, Message: "invalid params"}
 		}
-		for _, op := range operations {
+		for _, op := range s.a.cfg.Operations {
 			if op.Tool == p.Name {
 				return s.call(op, p.Arguments), nil
 			}
@@ -140,7 +142,7 @@ func toolResult(text string, isErr bool) map[string]any {
 	return res
 }
 
-func (s *mcpServer) call(op operation, args map[string]any) map[string]any {
+func (s *mcpServer) call(op Operation, args map[string]any) map[string]any {
 	fail := func(err error) map[string]any {
 		b, _ := json.Marshal(toCLIError(err, s.a.secrets))
 		return toolResult(string(b), true)
@@ -184,7 +186,7 @@ func (s *mcpServer) call(op operation, args map[string]any) map[string]any {
 	return toolResult(text, false)
 }
 
-func mcpTools() []any {
+func mcpTools(operations []Operation) []any {
 	tools := []any{}
 	for _, op := range operations {
 		props := map[string]any{}
