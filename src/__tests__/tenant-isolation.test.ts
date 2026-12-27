@@ -122,7 +122,10 @@ vi.mock("@/lib/stripe/client", () => ({
 	}),
 }));
 
-vi.mock("@/lib/email", () => ({ sendEmail: async () => {} }));
+vi.mock("@/lib/email", () => ({
+	sendEmail: async () => {},
+	mailer: { sendEmail: async () => ({ status: "sent" }) },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {} }));
 vi.mock("next/headers", () => ({
 	headers: async () => new Headers({ host: "localhost:3000" }),

@@ -4,7 +4,7 @@ Turnstile is Cloudflare's free CAPTCHA alternative (invisible or one-click
 challenges, no image puzzles). The template uses it on the **public support
 form** (`/support`) as the third defense layer — the honeypot and DB-backed
 rate limiting are always on and need no setup (see
-`src/lib/support/anti-spam.ts` and `docs/security.md`).
+`src/lib/support/actions.ts` and `docs/security.md`).
 
 It is entirely optional and **inert until its env vars are set**, like every
 other integration in this template.
@@ -35,7 +35,7 @@ and `TURNSTILE_SECRET_KEY` as an `sst.Secret` in `sst.config.ts` — see
 
 Both keys are needed for the feature to do anything useful: the site key
 renders the widget (`src/components/turnstile-widget.tsx`), the secret key
-makes the server action verify tokens (`src/lib/support/anti-spam.ts`).
+makes the server action verify tokens (`src/lib/support/actions.ts`).
 Setting only the secret would reject every submission — don't.
 
 ## Testing keys

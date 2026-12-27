@@ -1,9 +1,13 @@
 # AWS SES — setup & hardening
 
-The template's pluggable email sender (`src/lib/email/index.ts`) sends via AWS
-SES whenever `AWS_REGION` is set (credentials come from the SDK's default
-provider chain — the Lambda execution role in deployed builds, `aws configure`
-profile locally).
+The app sends through [`@kornorg/email`](https://github.com/lurking-walrus/packages/tree/main/packages/email),
+configured in `src/lib/email/index.ts`. It uses AWS SES when `EMAIL_FROM` and `AWS_REGION` are
+both set (credentials come from the SDK's default provider chain — the Lambda execution role in
+deployed builds, `aws configure` profile locally). In development, with either unset, it prints
+the message to the console. A production server without both, or with a placeholder sender,
+refuses to start, and `sst deploy` stops without `EMAIL_FROM` (set it as a repository
+*variable* for the deploy workflow).
+
 This doc is the SES-side checklist: what to provision, and how to harden it so
 a public app can't damage your sending reputation or your bill. Written to be
 followed by an agent with the `aws` CLI, with console fallbacks where noted.
@@ -110,7 +114,7 @@ to the verified identity — nothing else (no `ses:*`, no identity management):
 This means a leaked app credential can only send mail *as your domain from
 your account* — bad, but contained: it can't verify new identities, raise
 quotas, read account state, or send as anyone else. The app-side rate limiting
-on the support form (`src/lib/support/anti-spam.ts`) bounds how fast the
+on the support form (`@kornorg/email`, `src/lib/support/actions.ts`) bounds how fast the
 public can make the app send.
 
 ## 5. Bounce & complaint handling (protects your reputation)
