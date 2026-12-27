@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
+import { isLambdaRuntime } from "@kornorg/app-tools";
 import {
 	APICallError,
 	generateObject,
@@ -9,7 +10,7 @@ import {
 	LoadAPIKeyError,
 } from "ai";
 import type { z } from "zod/v4";
-import { isLambdaRuntime } from "@/db/driver";
+
 import { env } from "@/env";
 import { assertAiDeploymentBoundary, assertSubscriptionModelAllowed } from "./deployment-boundary";
 import { modelName, modelTier } from "./model-id";

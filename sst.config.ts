@@ -19,7 +19,7 @@
  * 14-day CloudWatch log retention on every log group.
  *
  * ┌─ Things worth knowing before you run `sst deploy` ─────────────────────────┐
- * │ • DATABASE_URL must be a *.neon.tech host. src/db/driver.ts refuses a TCP  │
+ * │ • DATABASE_URL must be a *.neon.tech host. createDb() refuses a TCP     │
  * │   `pg` pool inside Lambda: a pool per concurrent invocation exhausts       │
  * │   Neon's connection limit long before real load.                          │
  * │ • CloudWatch log retention defaults to *never expire*. Log groups          │

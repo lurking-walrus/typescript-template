@@ -34,7 +34,7 @@ Deploy with **SST v4 + OpenNext** (`sst.aws.Nextjs`): Lambda behind CloudFront,
 static assets on S3, ISR cache in DynamoDB. Configuration lives in
 `sst.config.ts`.
 
-- **Neon HTTP driver only in Lambda.** `src/db/driver.ts` holds the rules as
+- **Neon HTTP driver only in Lambda.** `createDb()` (`@kornorg/app-tools`) holds the rules as
   pure, unit-tested functions, and `src/db/index.ts` throws at import time if a
   non-Neon `DATABASE_URL` is seen inside a Lambda (detected via
   `AWS_LAMBDA_FUNCTION_NAME`). Local development keeps the TCP driver, so

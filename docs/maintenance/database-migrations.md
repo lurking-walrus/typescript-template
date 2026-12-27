@@ -11,6 +11,12 @@ pipeline below exists, see
 `drizzle/`.** CI enforces this (`db-migration-check` in `ci.yml`) — a PR that
 edits the schema without a migration fails the build.
 
+The database client and the `db:*`, `bootstrap` and `preflight` commands come from
+[`@kornorg/app-tools`](https://github.com/lurking-walrus/packages/tree/main/packages/app-tools);
+`scripts/app.mjs` runs them and `app.config.json` holds this app's settings. `pnpm db:check` runs
+the sequence, missing-migration and destructive-SQL checks and applies every migration to a
+throwaway local database.
+
 ## Quick reference
 
 ```bash
@@ -36,12 +42,19 @@ git push
 
 ## How deploy-time automation works
 
-- `pnpm build` runs `pnpm db:deploy` (`scripts/db-deploy.sh`) before `next build`.
-- That script only actually runs `drizzle-kit migrate` when
-  `FORCE_DB_MIGRATIONS=1` is set. `.github/workflows/deploy.yml` sets it
-  explicitly as a step *before* `sst deploy`, where `DATABASE_URL` is a real,
-  reachable database. Plain local `pnpm build` and CI's build job (fake
-  placeholder `DATABASE_URL`) skip it by default.
+- `pnpm build` runs `pnpm db:deploy` (`app db deploy`) before `next build`.
+- That command only applies migrations when `FORCE_DB_MIGRATIONS=1` is set.
+  `.github/workflows/deploy.yml` sets it explicitly as a step *before*
+  `sst deploy`, where `DATABASE_URL` is a real, reachable database. Plain local
+  `pnpm build` and CI's build job (fake placeholder `DATABASE_URL`) skip it.
+- It refuses a destructive migration on a database that holds data unless the
+  pull request that added it has the `destructive-migration` label (read with
+  `GITHUB_TOKEN`, `pull-requests: read`). For a run by hand:
+  `ALLOW_DESTRUCTIVE_MIGRATIONS=<tag>`.
+- Two runs at once take turns on a lock, and a migration drizzle would silently
+  skip is refused.
+- The certificate of a remote database is always verified
+  (`DATABASE_SSL_NO_VERIFY=1` is the way out).
 - With `FORCE_DB_MIGRATIONS=1`, an empty `DATABASE_URL` is an error, not a
   skip, so a deploy can never ship code whose migrations silently did not run.
   The deploy workflow also checks every credential it needs as its first step.
@@ -138,7 +151,7 @@ holds no real data.
 migration. Run `pnpm db:generate --name <name>`, commit the result.
 
 **The deploy workflow fails on `db:deploy`.** The Action log shows the
-`drizzle-kit migrate` error directly — treat it like any other broken
+error (without the connection string or row values) — treat it like any other broken
 migration: fix forward with a new migration, don't hand-edit the failed one in
 place. `SKIP_DB_MIGRATIONS=1` unblocks a deploy in an emergency but leaves the
 database schema stale until you migrate it another way.

@@ -85,3 +85,10 @@ migration history at all.
   shape is committed to — this ADR doesn't remove it, only moves the default
   bootstrap/local path onto migrations so local dev matches the path
   production actually takes.
+
+## Update: the scripts are a package
+
+The copied scripts this ADR names (`db-deploy.sh`, `bootstrap.sh`, `db-local.sh`,
+`check-migration-added.sh`) are replaced by the `app` command of `@kornorg/app-tools`, which keeps
+the same script names and `FORCE_DB_MIGRATIONS` switch and adds a deploy-time gate for destructive
+migrations. See [database-migrations.md](../maintenance/database-migrations.md).

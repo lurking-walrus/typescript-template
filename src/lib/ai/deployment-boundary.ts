@@ -18,7 +18,7 @@ export type AiRuntime = {
 	vercelEnv: string | undefined;
 	/** The same signal for the AWS/SST target (env.DEPLOY_ENV). See ADR-0023. */
 	deployEnv?: string | undefined;
-	/** True inside a Lambda execution environment. See src/db/driver.ts. */
+	/** True inside a Lambda execution environment. See `isLambdaRuntime` in @kornorg/app-tools. */
 	isLambda?: boolean;
 };
 

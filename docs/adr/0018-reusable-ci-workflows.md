@@ -35,7 +35,7 @@ E2E stays a **standalone per-repo workflow** (`e2e.yml`) — it's app-specific
   private repo's reusable workflow.
 - Per-repo pieces that GitHub can't centralize on a personal account remain
   per-repo: `.github/dependabot.yml`, the `allow_auto_merge` setting, and the
-  branch ruleset. `scripts/check-lockfile.sh` is retained as a local dev tool;
+  branch ruleset. `node scripts/app.mjs lockfile check` is the local tool;
   CI now uses the reusable guard.
 - This template is no longer fully self-contained — its CI depends on
   `kornsour/gh-automation`. That coupling is intentional: it keeps the whole

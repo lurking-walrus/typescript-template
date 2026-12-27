@@ -1,0 +1,5 @@
+{
+	"tools": {
+		"optional": ["sst", "neonctl", "gcloud", "gh", "stripe", "cf"]
+	}
+}
