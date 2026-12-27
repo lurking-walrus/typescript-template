@@ -2,4 +2,6 @@ module appcli
 
 go 1.23
 
-require github.com/lurking-walrus/cli-kit v0.1.0
+toolchain go1.27.5
+
+require github.com/lurking-walrus/cli-kit v0.2.0

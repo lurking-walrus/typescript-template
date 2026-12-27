@@ -76,7 +76,7 @@ next. `<cli> help --json` lists the commands.
 | 0 | success |
 | 1 | other error (server error, network, file I/O) |
 | 2 | usage: unknown command, flag or argument |
-| 3 | not signed in, sign-in expired or revoked, or not approved: run `<cli> login` |
+| 3 | not signed in, sign-in expired or revoked, or not approved: run `<cli> login`; also two-factor still to set up |
 | 4 | not found |
 | 5 | the server rejected the input (`issues` says which field) |
 | 6 | signed in, but not allowed |
