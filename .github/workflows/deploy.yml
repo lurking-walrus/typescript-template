@@ -86,6 +86,10 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Sets GUARD_DEPLOY_LOG, which the deploy steps below run through.
+      - name: Set up the deploy log guard
+        uses: lurking-walrus/gh-automation/actions/guard-deploy-log@d4b285cac24e9566aaf9493a415f0eaf937a30a5 # gh-automation#56; re-pin to main after it merges
+
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
@@ -131,9 +135,9 @@ jobs:
           # With this set, scripts/db-deploy.sh fails on an empty DATABASE_URL
           # instead of skipping the migrations.
           FORCE_DB_MIGRATIONS: "1"
-        # Through the log guard (scripts/guard-deploy-log.sh): output that
+        # Through the log guard (actions/guard-deploy-log): output that
         # carries a secret is withheld and fails the step (lurking-walrus/infra#31).
-        run: ./scripts/guard-deploy-log.sh pnpm db:deploy
+        run: '"$GUARD_DEPLOY_LOG" pnpm db:deploy'
 
       - name: Deploy
         env:
@@ -145,14 +149,14 @@ jobs:
           CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
         # The output is kept in a file so the health check can read the url
         # even if .sst/outputs.json is missing. It runs through the log guard
-        # (scripts/guard-deploy-log.sh, which also folds stderr into stdout):
+        # (actions/guard-deploy-log, which also folds stderr into stdout):
         # a line that carries a Lambda environment, a secret value or a private
         # key is withheld from the log and the file, and fails the step
         # (lurking-walrus/infra#31). pipefail keeps the guard's failing status
         # through tee.
         run: |
           set -o pipefail
-          ./scripts/guard-deploy-log.sh pnpm sst deploy --stage production | tee "$RUNNER_TEMP/sst-deploy.txt"
+          "$GUARD_DEPLOY_LOG" pnpm sst deploy --stage production | tee "$RUNNER_TEMP/sst-deploy.txt"
 
       # The site as a visitor reaches it, at the url `sst deploy` reported:
       # / must answer 2xx (redirects followed), and so must the first

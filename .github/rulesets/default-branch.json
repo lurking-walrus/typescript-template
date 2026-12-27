@@ -36,7 +36,8 @@
 					{ "context": "Mobile (type check, tests)" },
 					{ "context": "CLI (go vet, go test)" },
 					{ "context": "lockfile / integrity" },
-					{ "context": "Gitleaks (full history)" },
+					{ "context": "secret-scan / Gitleaks (full history)" },
+					{ "context": "deploy-guards / Deploy logs print no secrets" },
 					{ "context": "Destructive migration check" }
 				]
 			}
