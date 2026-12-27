@@ -1,3 +1,4 @@
+import { billingTables } from "@kornorg/billing/schema";
 import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
@@ -128,40 +129,12 @@ export const signupInvite = pgTable("signup_invite", {
 });
 
 /* -------------------------------------------------------------------------- */
-/*  Stripe billing tables                                                       */
+/*  Stripe billing tables (@kornorg/billing)                                    */
 /*  Populated by the webhook at src/app/api/webhooks/stripe/route.ts.          */
 /*  Inert until STRIPE_SECRET_KEY is set. See docs/adr/0013-stripe-billing.md.  */
 /* -------------------------------------------------------------------------- */
 
-export const customer = pgTable("customer", {
-	userId: text("user_id")
-		.primaryKey()
-		.references(() => user.id, { onDelete: "cascade" }),
-	stripeCustomerId: text("stripe_customer_id").notNull().unique(),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
-
-export const subscription = pgTable("subscription", {
-	// Stripe subscription id (sub_…) is the natural primary key.
-	id: text("id").primaryKey(),
-	userId: text("user_id")
-		.notNull()
-		.references(() => user.id, { onDelete: "cascade" }),
-	stripeCustomerId: text("stripe_customer_id").notNull(),
-	// active | trialing | past_due | canceled | incomplete | … (Stripe status string)
-	status: text("status").notNull(),
-	priceId: text("price_id"),
-	currentPeriodEnd: timestamp("current_period_end"),
-	cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-	updatedAt: timestamp("updated_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
+export const { customer, subscription, stripeEvent } = billingTables({ owner: () => user.id });
 
 /* -------------------------------------------------------------------------- */
 /*  Support requests                                                            */

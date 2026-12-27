@@ -49,6 +49,7 @@
     "@app/shared": "workspace:*",
     "@aws-sdk/client-sesv2": "^3.1181.0",
     "@kornorg/app-tools": "0.1.0",
+    "@kornorg/billing": "0.1.0",
     "@kornorg/design-system": "^0.9.0",
     "@kornorg/email": "0.1.0",
     "@kornorg/operations": "0.1.0",
@@ -96,7 +97,8 @@
       "hono@>=4.0.0 <4.13.26": "^4.13.26"
     },
     "patchedDependencies": {
-      "@kornorg/email@0.1.0": "patches/@kornorg__email@0.1.0.patch"
+      "@kornorg/email@0.1.0": "patches/@kornorg__email@0.1.0.patch",
+      "@kornorg/billing@0.1.0": "patches/@kornorg__billing@0.1.0.patch"
     }
   }
 }

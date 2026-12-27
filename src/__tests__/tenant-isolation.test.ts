@@ -94,21 +94,25 @@ vi.mock("@/lib/auth/session", () => ({
 	},
 }));
 
-vi.mock("@/lib/stripe/client", () => ({
-	isBillingEnabled: true,
-	getStripe: () => ({
+// The real billing package over a Stripe that records which customer each call names.
+vi.mock("@/lib/billing", async (original) => {
+	const { makeBilling } = await original<typeof import("@/lib/billing")>();
+	const stripe = {
 		customers: {
 			create: async () => {
 				state.stripeCalls.push({ method: "customers.create" });
 				return { id: `cus_new_${crypto.randomUUID()}` };
 			},
+			retrieve: async (id: string) => ({ id }),
 		},
+		subscriptions: { list: async () => ({ data: [] }) },
 		checkout: {
 			sessions: {
 				create: async ({ customer }: { customer: string }) => {
 					state.stripeCalls.push({ method: "checkout.sessions.create", customer });
-					return { url: "https://checkout.stripe.test/session" };
+					return { id: "cs_test", created: 1, url: "https://checkout.stripe.test/session" };
 				},
+				list: async () => ({ data: [] }),
 			},
 		},
 		billingPortal: {
@@ -119,8 +123,18 @@ vi.mock("@/lib/stripe/client", () => ({
 				},
 			},
 		},
-	}),
-}));
+	} as unknown as import("stripe").default;
+	// Made on first use: each test has its own database.
+	let made: { db: unknown; billing: ReturnType<typeof makeBilling> } | undefined;
+	return {
+		makeBilling,
+		get billing() {
+			const db = state.db as unknown as NonNullable<Parameters<typeof makeBilling>[0]>["db"];
+			if (!made || made.db !== db) made = { db, billing: makeBilling({ db, stripe }) };
+			return made.billing;
+		},
+	};
+});
 
 vi.mock("@/lib/email", () => ({
 	sendEmail: async () => {},
