@@ -212,6 +212,7 @@ for (const p of [".env", ".env.example"]) {
 }
 console.log(`✓ Renamed to "${name}" (title "${title}", db "${dbName}")`);
 console.log(`  billing: app "${name}". It names this app's Stripe customers: never change it.`);
+console.log("  legal: fill in src/content/legal/config.ts. pnpm test fails until you do.");
 if (fs.existsSync(appJson)) console.log(`  mobile: scheme "${scheme}", bundle id "${bundleId}"`);
 if (fs.existsSync("cli/identity.go")) console.log(`  cli: binary "${name}"`);
 NODE
