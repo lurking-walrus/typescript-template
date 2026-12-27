@@ -64,3 +64,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0030](./0030-two-factor-required-by-default.md) | Two-factor is required by default | Accepted |
 | [0031](./0031-authorization-and-account-deletion.md) | Ownership, roles and self-serve account deletion | Accepted |
 | [0032](./0032-cli-kit-package.md) | The CLI's shared plumbing is its own package | Proposed |
+| [0033](./0033-operation-registry.md) | Define every action once, in an operation registry | Accepted |

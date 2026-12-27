@@ -1,4 +1,3 @@
-import type { z } from "zod/v4";
 import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_ERROR } from "@/lib/auth/two-factor-policy";
 import { CLI_NAME } from "./identity";
 import { bearerAccessToken } from "./oauth";
@@ -6,8 +5,8 @@ import { authenticateAccessToken, type CliUser } from "./sessions";
 
 /**
  * Plumbing for `/api/v1` route handlers, the API the CLI (and its MCP tools)
- * call: bearer-token auth, JSON body parsing, validation errors as 422, and
- * uncacheable responses.
+ * call: bearer-token auth and uncacheable responses. A route that runs an operation
+ * uses `operationRoute()` (./operation-route.ts), which builds on this.
  *
  * Only `Authorization: Bearer …` access tokens from `<cli> login` are accepted,
  * never the session cookie, so another site can't drive a signed-in browser into
@@ -64,28 +63,4 @@ export function withCliBearer<P extends Record<string, string> = Record<string, 
 			return apiError(500, "Something went wrong.");
 		}
 	};
-}
-
-/** Parses and validates a JSON body. Returns the data, or a Response to send back. */
-export async function readBody<S extends z.ZodType>(
-	request: Request,
-	schema: S,
-): Promise<{ data: z.output<S> } | { response: Response }> {
-	let raw: unknown;
-	try {
-		raw = await request.json();
-	} catch {
-		return { response: apiError(400, "Body must be JSON.") };
-	}
-	const parsed = schema.safeParse(raw);
-	if (!parsed.success) {
-		return {
-			response: apiError(
-				422,
-				"Validation failed.",
-				parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
-			),
-		};
-	}
-	return { data: parsed.data };
 }

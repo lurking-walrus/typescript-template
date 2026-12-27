@@ -4,7 +4,8 @@ import { CliDevices } from "@/components/cli/cli-devices";
 import { env } from "@/env";
 import { requireUser } from "@/lib/auth/session";
 import { CLI_NAME, CLI_TARGETS, cliBinaryName } from "@/lib/cli/identity";
-import { listCliSessions } from "@/lib/cli/sessions";
+import { listDevices } from "@/lib/devices/operations";
+import { webContext } from "@/operations/web";
 
 export const metadata: Metadata = { title: "Command line" };
 
@@ -18,8 +19,8 @@ const Code = ({ children }: { children: string }) => (
 
 /** Settings → Command line: install steps and the devices signed in with `<cli> login`. */
 export default async function CliSettingsPage() {
-	const user = await requireUser({ next: "/settings/cli" });
-	const devices = await listCliSessions(user.id);
+	await requireUser({ next: "/settings/cli" });
+	const { items: devices } = await listDevices.run(await webContext(), {});
 	const base = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
 
 	return (
@@ -41,9 +42,9 @@ export default async function CliSettingsPage() {
 				<CliDevices
 					devices={devices.map((d) => ({
 						id: d.id,
-						deviceName: d.deviceName,
-						createdLabel: fmt.format(d.createdAt),
-						lastUsedLabel: d.lastUsedAt ? fmt.format(d.lastUsedAt) : "never",
+						deviceName: d.name,
+						createdLabel: fmt.format(new Date(d.createdAt)),
+						lastUsedLabel: d.lastUsedAt ? fmt.format(new Date(d.lastUsedAt)) : "never",
 					}))}
 				/>
 			</section>

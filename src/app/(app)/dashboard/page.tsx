@@ -30,7 +30,12 @@ export default async function DashboardPage() {
 			</div>
 
 			<Card className="p-6">
-				<p className="text-sm text-muted-foreground">Signed in as</p>
+				<div className="flex items-center justify-between">
+					<p className="text-sm text-muted-foreground">Signed in as</p>
+					<Link href="/settings/profile" className="text-sm font-medium hover:underline">
+						Edit →
+					</Link>
+				</div>
 				<p className="text-lg font-medium">{user.name}</p>
 				<p className="text-sm text-muted-foreground">{user.email}</p>
 				{!user.emailVerified && (

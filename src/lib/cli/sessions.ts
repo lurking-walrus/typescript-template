@@ -1,7 +1,6 @@
-import { and, desc, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { cliAuthCode, cliSession, user } from "@/db/schema";
-import { ownedBy } from "@/lib/auth/ownership";
 import { CLI_NAME } from "./identity";
 import {
 	ACCESS_TTL_S,
@@ -148,6 +147,7 @@ export type CliUser = {
 	id: string;
 	name: string;
 	email: string;
+	role: string;
 	sessionId: string;
 	twoFactorEnabled: boolean;
 };
@@ -161,6 +161,7 @@ export async function authenticateAccessToken(token: string): Promise<CliUser | 
 			id: user.id,
 			name: user.name,
 			email: user.email,
+			role: user.role,
 			twoFactorEnabled: user.twoFactorEnabled,
 		})
 		.from(cliSession)
@@ -184,38 +185,8 @@ export async function authenticateAccessToken(token: string): Promise<CliUser | 
 		id: row.id,
 		name: row.name,
 		email: row.email,
+		role: row.role,
 		sessionId: row.sessionId,
 		twoFactorEnabled: row.twoFactorEnabled === true,
 	};
-}
-
-/** The user's signed-in devices, most recently used first. */
-export async function listCliSessions(userId: string) {
-	return db
-		.select({
-			id: cliSession.id,
-			deviceName: cliSession.deviceName,
-			createdAt: cliSession.createdAt,
-			lastUsedAt: cliSession.lastUsedAt,
-		})
-		.from(cliSession)
-		.where(
-			ownedBy(
-				cliSession.userId,
-				userId,
-				isNull(cliSession.revokedAt),
-				gt(cliSession.refreshExpiresAt, new Date()),
-			),
-		)
-		.orderBy(desc(cliSession.lastUsedAt));
-}
-
-/** Signs one device out. Only the device's own user can; returns false otherwise. */
-export async function signOutCliSession(userId: string, id: string): Promise<boolean> {
-	const rows = await db
-		.update(cliSession)
-		.set({ revokedAt: new Date() })
-		.where(ownedBy(cliSession.userId, userId, eq(cliSession.id, id), isNull(cliSession.revokedAt)))
-		.returning({ id: cliSession.id });
-	return rows.length > 0;
 }
