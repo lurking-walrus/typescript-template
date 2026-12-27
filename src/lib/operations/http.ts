@@ -1,5 +1,5 @@
 import type { AnyOperation, OperationContext } from "./define";
-import { DRY_RUN_PARAM, type Endpoint, endpointOf, fromUrl } from "./endpoint";
+import { DRY_RUN_HEADER, type Endpoint, endpointOf, fromUrl } from "./endpoint";
 import { OperationError, type OperationIssue } from "./errors";
 import type { OperationRegistry } from "./registry";
 
@@ -71,8 +71,9 @@ export function createHttpHandler<Context extends OperationContext>(
 				throw new OperationError("unauthenticated", options.signInMessage ?? "Not signed in.");
 			}
 			const input = await readInput(request, url, endpoint, match.path);
-			const dryRun = readDryRun(url);
-			return respond(200, await operation.run(context, input, { dryRun }));
+			const dryRun = readDryRun(request);
+			const output = await operation.run(context, input, { dryRun });
+			return respond(200, output, dryRun ? { [DRY_RUN_HEADER]: "true" } : {});
 		} catch (error) {
 			if (error instanceof BadBody) {
 				return failure(400, { code: "bad_request", error: error.message });
@@ -188,13 +189,11 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
 }
 
 /** Strict, because reading a misspelled "yes" as "no" would do the thing for real. */
-function readDryRun(url: URL): boolean {
-	const values = url.searchParams.getAll(DRY_RUN_PARAM);
-	if (values.length === 0) return false;
-	if (values.length === 1 && (values[0] === "true" || values[0] === "false")) {
-		return values[0] === "true";
-	}
+function readDryRun(request: Request): boolean {
+	const value = request.headers.get(DRY_RUN_HEADER);
+	if (value === null || value === "false") return false;
+	if (value === "true") return true;
 	throw new OperationError("invalid", "Validation failed.", {
-		issues: [{ path: DRY_RUN_PARAM, message: 'Use "true" or "false".' }],
+		issues: [{ path: DRY_RUN_HEADER, message: 'Use "true" or "false".' }],
 	});
 }

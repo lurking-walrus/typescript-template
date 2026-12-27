@@ -21,8 +21,11 @@ export type Endpoint = {
 	required: string[];
 };
 
-/** Query parameter that asks for a dry run, so no input field may use the name. */
-export const DRY_RUN_PARAM = "dryRun";
+/**
+ * Request header that asks for a dry run. The response repeats it once honoured, so a client
+ * can tell when a server that doesn't know the header went ahead and made the change.
+ */
+export const DRY_RUN_HEADER = "Dry-Run";
 
 /** Works out an operation's endpoint. Throws when the input can't travel that way. */
 export function endpointOf<Context extends OperationContext>(
@@ -48,7 +51,6 @@ export function endpointOf<Context extends OperationContext>(
 	}
 	const rest = Object.keys(properties).filter((key) => !pathParams.includes(key));
 	const hasBody = http.method !== "GET" && http.method !== "DELETE";
-	if (DRY_RUN_PARAM in properties) throw new Error(`${name}: "${DRY_RUN_PARAM}" is reserved`);
 	for (const key of [...pathParams, ...(hasBody ? [] : rest)]) {
 		const types = typesOf(properties[key] ?? {});
 		const item = properties[key]?.items as JsonSchema | undefined;

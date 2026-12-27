@@ -8,7 +8,7 @@ import { webContext } from "@/operations/web";
 
 export const metadata: Metadata = { title: "Profile" };
 
-/** Settings → Profile: a page that reads through an operation, like the API does (ADR-0032). */
+/** Settings → Profile: a page that reads through an operation, like the API does (ADR-0033). */
 export default async function ProfileSettingsPage() {
 	await requireUser({ next: "/settings/profile" });
 	const { user } = await getMe.run(await webContext(), {});

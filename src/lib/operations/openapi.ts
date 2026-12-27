@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import type { OperationContext } from "./define";
-import { DRY_RUN_PARAM, endpointOf } from "./endpoint";
+import { DRY_RUN_HEADER, endpointOf } from "./endpoint";
 import { OPERATION_ERROR_STATUS } from "./errors";
 import type { OperationRegistry } from "./registry";
 
@@ -38,9 +38,10 @@ export function buildOpenApi<Context extends OperationContext>(
 			...(writes && operation.supportsDryRun
 				? [
 						{
-							name: DRY_RUN_PARAM,
-							in: "query",
-							description: "Check everything and answer what would happen, without doing it.",
+							name: DRY_RUN_HEADER,
+							in: "header",
+							description:
+								"Check everything and answer what would happen, without doing it. The response repeats the header.",
 							schema: { type: "boolean", default: false },
 						},
 					]

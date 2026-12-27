@@ -243,7 +243,7 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
 ## Operations
 
 - Every action a person can take is defined once as an **operation**
-  ([ADR-0032](./docs/adr/0032-operation-registry.md)): `defineOperation()` from
+  ([ADR-0033](./docs/adr/0033-operation-registry.md)): `defineOperation()` from
   `src/operations/scope.ts`, in `src/lib/<feature>/operations.ts`, listed in
   `src/operations/registry.ts`. Server actions (`operationAction()`,
   `src/operations/web.ts`), pages and API routes only call it. Don't put business logic

@@ -13,7 +13,7 @@ import { authenticateAccessToken } from "./sessions";
 
 /**
  * `/api/v1`, the API the CLI and its MCP tools call, built from the operation registry
- * (ADR-0032). An operation with an `http` address is served here; there is no route to write.
+ * (ADR-0033). An operation with an `http` address is served here; there is no route to write.
  *
  * Only `Authorization: Bearer …` access tokens from `<cli> login` are accepted, never the
  * session cookie, so another site can't drive a signed-in browser into calling it (no CSRF
@@ -57,5 +57,5 @@ export const openApiDocument = () =>
 		title: "App API",
 		version: "1",
 		basePath: BASE_PATH,
-		description: "Generated from the operation registry (ADR-0032). Do not edit.",
+		description: "Generated from the operation registry (ADR-0033). Do not edit.",
 	});

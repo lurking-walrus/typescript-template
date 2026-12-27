@@ -36,7 +36,7 @@ Quick pointers for any coding agent (Claude Code, Codex, Cursor, …):
   (`src/lib/cli/api.ts`), never cookies. Run `pnpm cli:test` after touching `cli/`;
   `pnpm cli:remove` deletes the CLI. **To add one end to end:** `defineOperation()`
   in `src/lib/<feature>/operations.ts`, listed in `src/operations/registry.ts`
-  ([ADR-0032](./docs/adr/0032-operation-registry.md)) → its `http` address, then `pnpm api:generate` → an
+  ([ADR-0033](./docs/adr/0033-operation-registry.md)) → its `http` address, then `pnpm api:generate` → an
   `operation` in `cli/operations.go` (that is both the CLI command and the MCP tool)
   → Vitest (route, `createTestDb()`) and Go tests. Copy the `me` example; details in
   `docs/setup/cli.md`.

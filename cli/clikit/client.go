@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"bytes"
@@ -11,8 +11,8 @@ import (
 	"time"
 )
 
-func userAgent() string {
-	return fmt.Sprintf("%s-cli/%s (%s/%s)", cliName, version, runtime.GOOS, runtime.GOARCH)
+func (a *App) userAgent() string {
+	return fmt.Sprintf("%s-cli/%s (%s/%s)", a.cfg.Name, a.cfg.Version, runtime.GOOS, runtime.GOARCH)
 }
 
 const maxResponse = 16 << 20
@@ -20,25 +20,25 @@ const maxResponse = 16 << 20
 // refreshSkew: refresh when the access token expires within this window.
 const refreshSkew = 60 * time.Second
 
-// apiClient talks to /api/v1 with the saved access token. It refreshes the
+// Client talks to /api/v1 with the saved access token. It refreshes the
 // token before it expires, and once on a 401, saving the rotated pair.
-type apiClient struct {
-	a       *app
+type Client struct {
+	a       *App
 	base    string      // server origin, no trailing slash
 	creds   *fileConfig // nil = not signed in
 	verbose io.Writer   // nil = quiet
 }
 
-func (c *apiClient) accessUsable(fc *fileConfig) bool {
+func (c *Client) accessUsable(fc *fileConfig) bool {
 	return fc != nil && fc.AccessToken != "" &&
-		(fc.AccessExpiresAt.IsZero() || fc.AccessExpiresAt.After(c.a.now().Add(refreshSkew)))
+		(fc.AccessExpiresAt.IsZero() || fc.AccessExpiresAt.After(c.a.Now().Add(refreshSkew)))
 }
 
-// do sends a request to /api/v1+path; body may be nil. It returns the response
+// Do sends a request to /api/v1+path; body may be nil. It returns the response
 // body on 2xx and a *cliError otherwise.
-func (c *apiClient) do(method, path string, body any) ([]byte, error) {
+func (c *Client) Do(method, path string, body any) ([]byte, error) {
 	if c.creds == nil || !c.creds.signedIn() {
-		return nil, notSignedIn()
+		return nil, c.a.notSignedIn()
 	}
 	var raw []byte
 	if body != nil {
@@ -67,12 +67,12 @@ func (c *apiClient) do(method, path string, body any) ([]byte, error) {
 		}
 	}
 	if status < 200 || status > 299 {
-		return nil, apiErrorFrom(status, data)
+		return nil, c.a.apiErrorFrom(status, data)
 	}
 	return data, nil
 }
 
-func (c *apiClient) send(method, path string, body []byte, access string) (int, []byte, error) {
+func (c *Client) send(method, path string, body []byte, access string) (int, []byte, error) {
 	full := c.base + "/api/v1" + path
 	var rd io.Reader
 	if body != nil {
@@ -80,25 +80,25 @@ func (c *apiClient) send(method, path string, body []byte, access string) (int, 
 	}
 	req, err := http.NewRequest(method, full, rd)
 	if err != nil {
-		return 0, nil, &cliError{Message: "building request: " + err.Error(), code: exitError}
+		return 0, nil, &cliError{Message: "building request: " + err.Error(), code: ExitError}
 	}
 	req.Header.Set("Authorization", "Bearer "+access)
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", userAgent())
+	req.Header.Set("User-Agent", c.a.userAgent())
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
 	if c.verbose != nil {
 		fmt.Fprintf(c.verbose, "-> %s %s\n", method, full)
 	}
-	resp, err := c.a.http.Do(req)
+	resp, err := c.a.HTTP.Do(req)
 	if err != nil {
-		return 0, nil, &cliError{Message: redact(fmt.Sprintf("can't reach %s: %v", c.base, err), c.a.secrets), code: exitError}
+		return 0, nil, &cliError{Message: redact(fmt.Sprintf("can't reach %s: %v", c.base, err), c.a.secrets), code: ExitError}
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse))
 	if err != nil {
-		return 0, nil, &cliError{Message: "reading the response: " + err.Error(), code: exitError}
+		return 0, nil, &cliError{Message: "reading the response: " + err.Error(), code: ExitError}
 	}
 	if c.verbose != nil {
 		fmt.Fprintf(c.verbose, "<- %d %s (%d bytes)\n", resp.StatusCode, http.StatusText(resp.StatusCode), len(data))
@@ -130,7 +130,7 @@ func (e *oauthError) Error() string {
 }
 
 // postOAuth POSTs JSON to /api/v1/oauth/<endpoint> (no bearer token).
-func (a *app) postOAuth(base, endpoint string, body map[string]string, verbose bool) (int, []byte, error) {
+func (a *App) postOAuth(base, endpoint string, body map[string]string, verbose bool) (int, []byte, error) {
 	b, _ := json.Marshal(body)
 	req, err := http.NewRequest("POST", base+"/api/v1/oauth/"+endpoint, bytes.NewReader(b))
 	if err != nil {
@@ -138,23 +138,23 @@ func (a *app) postOAuth(base, endpoint string, body map[string]string, verbose b
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	req.Header.Set("User-Agent", userAgent())
+	req.Header.Set("User-Agent", a.userAgent())
 	if verbose {
-		fmt.Fprintf(a.stderr, "-> POST %s\n", req.URL)
+		fmt.Fprintf(a.Stderr, "-> POST %s\n", req.URL)
 	}
-	resp, err := a.http.Do(req)
+	resp, err := a.HTTP.Do(req)
 	if err != nil {
-		return 0, nil, &cliError{Message: redact(fmt.Sprintf("can't reach %s: %v", base, err), a.secrets), code: exitError}
+		return 0, nil, &cliError{Message: redact(fmt.Sprintf("can't reach %s: %v", base, err), a.secrets), code: ExitError}
 	}
 	defer resp.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if verbose {
-		fmt.Fprintf(a.stderr, "<- %d %s\n", resp.StatusCode, http.StatusText(resp.StatusCode))
+		fmt.Fprintf(a.Stderr, "<- %d %s\n", resp.StatusCode, http.StatusText(resp.StatusCode))
 	}
 	return resp.StatusCode, data, err
 }
 
-func (a *app) tokenGrant(base string, body map[string]string, verbose bool) (*tokenResponse, error) {
+func (a *App) tokenGrant(base string, body map[string]string, verbose bool) (*tokenResponse, error) {
 	status, data, err := a.postOAuth(base, "token", body, verbose)
 	if err != nil {
 		return nil, err
@@ -167,18 +167,18 @@ func (a *app) tokenGrant(base string, body map[string]string, verbose bool) (*to
 		if json.Unmarshal(data, &oe) == nil && oe.Error != "" {
 			return nil, &oauthError{Code: oe.Error, Description: oe.Description, Status: status}
 		}
-		return nil, apiErrorFrom(status, data)
+		return nil, a.apiErrorFrom(status, data)
 	}
 	var tr tokenResponse
 	if err := json.Unmarshal(data, &tr); err != nil || tr.AccessToken == "" || tr.RefreshToken == "" {
-		return nil, &cliError{Message: "unexpected response from the token endpoint", code: exitError}
+		return nil, &cliError{Message: "unexpected response from the token endpoint", code: ExitError}
 	}
 	a.addSecret(tr.AccessToken, tr.RefreshToken)
 	return &tr, nil
 }
 
-func (a *app) applyTokens(fc *fileConfig, tr *tokenResponse) {
-	now := a.now()
+func (a *App) applyTokens(fc *fileConfig, tr *tokenResponse) {
+	now := a.Now()
 	fc.AccessToken, fc.RefreshToken = tr.AccessToken, tr.RefreshToken
 	fc.AccessExpiresAt, fc.RefreshExpiresAt = time.Time{}, time.Time{}
 	if tr.ExpiresIn > 0 {
@@ -193,13 +193,13 @@ func (a *app) applyTokens(fc *fileConfig, tr *tokenResponse) {
 // 401. Another process (a second terminal, an MCP server) may have refreshed
 // first and so rotated the refresh token: the config file is read again, and
 // if it holds newer credentials for this server those are used instead.
-func (c *apiClient) refresh(stale string) error {
+func (c *Client) refresh(stale string) error {
 	c.a.refreshMu.Lock()
 	defer c.a.refreshMu.Unlock()
 
 	adopt := func() bool {
 		file, err := c.a.loadFile()
-		if err != nil || normURL(file.URL) != c.base || file.RefreshToken == "" ||
+		if err != nil || c.a.normURL(file.URL) != c.base || file.RefreshToken == "" ||
 			file.RefreshToken == c.creds.RefreshToken {
 			return false
 		}
@@ -212,14 +212,14 @@ func (c *apiClient) refresh(stale string) error {
 		return nil
 	}
 	if c.creds.RefreshToken == "" ||
-		(!c.creds.RefreshExpiresAt.IsZero() && !c.creds.RefreshExpiresAt.After(c.a.now())) {
-		return &cliError{Message: "Sign-in expired. Run: " + cliName + " login", code: exitAuth}
+		(!c.creds.RefreshExpiresAt.IsZero() && !c.creds.RefreshExpiresAt.After(c.a.Now())) {
+		return &cliError{Message: "Sign-in expired. Run: " + c.a.cfg.Name + " login", code: ExitAuth}
 	}
 	if c.verbose != nil {
 		fmt.Fprintln(c.verbose, "refreshing the access token")
 	}
 	tr, err := c.a.tokenGrant(c.base, map[string]string{
-		"grant_type": "refresh_token", "client_id": oauthClientID, "refresh_token": c.creds.RefreshToken,
+		"grant_type": "refresh_token", "client_id": c.a.clientID(), "refresh_token": c.creds.RefreshToken,
 	}, c.verbose != nil)
 	if err != nil {
 		var oe *oauthError
@@ -227,7 +227,7 @@ func (c *apiClient) refresh(stale string) error {
 			if adopt() { // lost a race with another process that just rotated it
 				return nil
 			}
-			return &cliError{Message: "This device was signed out or its sign-in expired. Run: " + cliName + " login", code: exitAuth}
+			return &cliError{Message: "This device was signed out or its sign-in expired. Run: " + c.a.cfg.Name + " login", code: ExitAuth}
 		}
 		return err
 	}

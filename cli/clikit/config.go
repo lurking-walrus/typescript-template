@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"encoding/json"
@@ -39,19 +39,30 @@ type settings struct {
 	Creds     *fileConfig // the saved sign-in for URL, or nil
 }
 
+func (a *App) envName(suffix string) string { return EnvName(a.cfg.Name, suffix) }
+
+func (a *App) clientID() string { return a.cfg.Name + "-cli" }
+
+func (a *App) builtInURL() string {
+	if a.cfg.DefaultURL != "" {
+		return strings.TrimRight(a.cfg.DefaultURL, "/")
+	}
+	return a.cfg.LocalURL
+}
+
 // configPath is <user config dir>/<cli>/config.json, or <$<CLI>_CONFIG_DIR>/config.json.
-func (a *app) configPath() (string, error) {
-	if dir := a.getenv(envName("CONFIG_DIR")); dir != "" {
+func (a *App) configPath() (string, error) {
+	if dir := a.Getenv(a.envName("CONFIG_DIR")); dir != "" {
 		return filepath.Join(dir, "config.json"), nil
 	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
-		return "", fmt.Errorf("cannot find a config directory (set %s): %w", envName("CONFIG_DIR"), err)
+		return "", fmt.Errorf("cannot find a config directory (set %s): %w", a.envName("CONFIG_DIR"), err)
 	}
-	return filepath.Join(dir, cliName, "config.json"), nil
+	return filepath.Join(dir, a.cfg.Name, "config.json"), nil
 }
 
-func (a *app) loadFile() (fileConfig, error) {
+func (a *App) loadFile() (fileConfig, error) {
 	var c fileConfig
 	p, err := a.configPath()
 	if err != nil {
@@ -65,14 +76,14 @@ func (a *app) loadFile() (fileConfig, error) {
 		return c, fmt.Errorf("reading %s: %w", p, err)
 	}
 	if err := json.Unmarshal(b, &c); err != nil {
-		return c, fmt.Errorf("%s is not valid JSON (delete it and run `%s login`): %w", p, cliName, err)
+		return c, fmt.Errorf("%s is not valid JSON (delete it and run `%s login`): %w", p, a.cfg.Name, err)
 	}
 	return c, nil
 }
 
 // saveFile writes the config atomically with mode 0600, so another process
 // never reads a half-written file and other users can't read the tokens.
-func (a *app) saveFile(c fileConfig) error {
+func (a *App) saveFile(c fileConfig) error {
 	p, err := a.configPath()
 	if err != nil {
 		return err
@@ -108,7 +119,7 @@ func (a *app) saveFile(c fileConfig) error {
 	return nil
 }
 
-func (a *app) removeFile() error {
+func (a *App) removeFile() error {
 	p, err := a.configPath()
 	if err != nil {
 		return err
@@ -119,10 +130,10 @@ func (a *app) removeFile() error {
 	return nil
 }
 
-func normURL(u string) string {
+func (a *App) normURL(u string) string {
 	u = strings.TrimRight(strings.TrimSpace(u), "/")
 	if u == "" {
-		return builtInURL()
+		return a.builtInURL()
 	}
 	return u
 }
@@ -130,18 +141,18 @@ func normURL(u string) string {
 // resolveSettings applies --url > $<CLI>_URL > the saved URL > the built-in
 // production URL. Saved credentials are used only with the server that issued
 // them, so pointing --url elsewhere never sends them to another host.
-func resolveSettings(flagURL string, getenv func(string) string, file fileConfig) settings {
-	s := settings{URL: builtInURL(), URLSource: "default"}
+func (a *App) resolveSettings(flagURL string, file fileConfig) settings {
+	s := settings{URL: a.builtInURL(), URLSource: "default"}
 	switch {
 	case flagURL != "":
 		s.URL, s.URLSource = flagURL, "flag"
-	case getenv(envName("URL")) != "":
-		s.URL, s.URLSource = getenv(envName("URL")), "env"
+	case a.Getenv(a.envName("URL")) != "":
+		s.URL, s.URLSource = a.Getenv(a.envName("URL")), "env"
 	case file.URL != "":
 		s.URL, s.URLSource = file.URL, "file"
 	}
-	s.URL = normURL(s.URL)
-	if file.signedIn() && normURL(file.URL) == s.URL {
+	s.URL = a.normURL(s.URL)
+	if file.signedIn() && a.normURL(file.URL) == s.URL {
 		c := file
 		s.Creds = &c
 	}

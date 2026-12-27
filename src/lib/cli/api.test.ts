@@ -14,12 +14,18 @@ let userId: string;
 const ids: string[] = [];
 const TOKEN = `clia_${"t".repeat(40)}`;
 
-async function call(method: string, path: string, body?: string, token = TOKEN) {
+async function call(
+	method: string,
+	path: string,
+	body?: string,
+	token = TOKEN,
+	headers: Record<string, string> = {},
+) {
 	const response = await handleApiRequest(
 		new Request(`http://localhost:3000/api/v1${path}`, {
 			method,
 			body,
-			headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...headers },
 		}),
 	);
 	return { status: response.status, headers: response.headers, body: await response.json() };
@@ -96,12 +102,24 @@ describe("/api/v1", () => {
 		}
 	});
 
-	it("signs a device out, once, and only for real without dryRun", async () => {
+	it("signs a device out, once, and only for real without Dry-Run", async () => {
 		const path = `/devices/${ids[3]}`;
-		expect((await call("DELETE", `${path}?dryRun=true`)).body.device.name).toBe("Device 3");
-		expect((await call("DELETE", `${path}?dryRun=yes`)).status).toBe(422);
+		const dry = (method: string, to: string, value: string, body?: string) =>
+			call(method, to, body, TOKEN, { "Dry-Run": value });
+		const tried = await dry("DELETE", path, "true");
+		expect(tried.body.device.name).toBe("Device 3");
+		// The CLI treats an answer without this header as a change that was made.
+		expect(tried.headers.get("dry-run")).toBe("true");
+		expect((await dry("DELETE", path, "yes")).status).toBe(422);
+		expect((await dry("PATCH", "/me", "true", '{"name":"Nope"}')).body.user.name).toBe("Nope");
+		expect((await call("GET", "/me")).body.user.name).not.toBe("Nope");
 		expect((await call("GET", "/devices")).body.items).toHaveLength(4);
-		expect((await call("DELETE", path)).status).toBe(200);
+		// Refused, not done: a checkout has no dry run.
+		const refused = await dry("POST", "/billing/checkout", "true", '{"priceId":"price_x"}');
+		expect(refused).toMatchObject({ status: 422, body: { code: "invalid" } });
+		const done = await call("DELETE", path);
+		expect(done.status).toBe(200);
+		expect(done.headers.has("dry-run")).toBe(false);
 		expect(await call("DELETE", path)).toMatchObject({ status: 404, body: { code: "not_found" } });
 		expect((await call("GET", "/devices")).body.items).toHaveLength(3);
 	});

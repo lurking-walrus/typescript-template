@@ -3,7 +3,7 @@
   "info": {
     "title": "App API",
     "version": "1",
-    "description": "Generated from the operation registry (ADR-0032). Do not edit."
+    "description": "Generated from the operation registry (ADR-0033). Do not edit."
   },
   "servers": [
     {
@@ -218,9 +218,9 @@
             }
           },
           {
-            "name": "dryRun",
-            "in": "query",
-            "description": "Check everything and answer what would happen, without doing it.",
+            "name": "Dry-Run",
+            "in": "header",
+            "description": "Check everything and answer what would happen, without doing it. The response repeats the header.",
             "schema": {
               "type": "boolean",
               "default": false
@@ -348,9 +348,9 @@
         "x-dry-run": true,
         "parameters": [
           {
-            "name": "dryRun",
-            "in": "query",
-            "description": "Check everything and answer what would happen, without doing it.",
+            "name": "Dry-Run",
+            "in": "header",
+            "description": "Check everything and answer what would happen, without doing it. The response repeats the header.",
             "schema": {
               "type": "boolean",
               "default": false

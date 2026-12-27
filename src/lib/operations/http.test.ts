@@ -180,14 +180,12 @@ describe("what can be published", () => {
 			createRegistry<OperationContext>([
 				echo("bad.param", { method: "GET", path: "/x/{id}" }, z.object({})),
 				echo("bad.nested", { method: "GET", path: "/y" }, nested),
-				echo("bad.reserved", { method: "POST", path: "/z" }, z.object({ dryRun: z.boolean() })),
 				unpaged,
 			]),
 		);
 		expect(problems).toEqual([
 			"bad.param: {id} is not in the input",
 			'bad.nested: "filter" can\'t be sent in a URL; use a method with a body',
-			'bad.reserved: "dryRun" is reserved',
 			"tasks.list: a list needs pageInput and page()",
 		]);
 	});

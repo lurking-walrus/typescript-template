@@ -8,7 +8,7 @@ import { defineOperation } from "@/operations/scope";
 
 /**
  * The devices signed in with `<cli> login`: the example of a list, an id from the caller and
- * a destructive action (ADR-0032). Issuing and checking the tokens is src/lib/cli/sessions.ts.
+ * a destructive action (ADR-0033). Issuing and checking the tokens is src/lib/cli/sessions.ts.
  */
 
 const device = z.object({

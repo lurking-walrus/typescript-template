@@ -1,6 +1,6 @@
 import { z } from "zod/v4";
 import type { AnyOperation, OperationContext } from "./define";
-import { endpointOf } from "./endpoint";
+import { DRY_RUN_HEADER, endpointOf } from "./endpoint";
 import type { OperationRegistry } from "./registry";
 
 /**
@@ -57,7 +57,6 @@ export function requestFor<Context extends OperationContext>(
 		return encodeURIComponent(String(input[value]));
 	});
 	const url = new URL(`${options.baseUrl}/${path.join("/")}`);
-	if (options.dryRun) url.searchParams.set("dryRun", "true");
 	if (!endpoint.hasBody) {
 		for (const [key, value] of Object.entries(rest)) {
 			for (const one of [value].flat()) url.searchParams.append(key, String(one));
@@ -65,7 +64,11 @@ export function requestFor<Context extends OperationContext>(
 	}
 	return new Request(url, {
 		method: endpoint.method,
-		headers: { "content-type": "application/json", ...options.headers },
+		headers: {
+			"content-type": "application/json",
+			...(options.dryRun ? { [DRY_RUN_HEADER]: "true" } : {}),
+			...options.headers,
+		},
 		body: endpoint.hasBody ? JSON.stringify(rest) : undefined,
 	});
 }

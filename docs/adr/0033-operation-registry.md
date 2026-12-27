@@ -1,4 +1,4 @@
-# 0032. Define every action once, in an operation registry
+# 0033. Define every action once, in an operation registry
 
 - Status: Accepted
 - Date: 2026-12-26
@@ -97,8 +97,9 @@ by each interface, so a change made through the API also clears the web app's ca
 - **Lists are `{ items, nextCursor }`** with `limit` and `cursor`, from `pageInput` and
   `page()`. `registryProblems()` fails a list without them. Cursors hold a position, not an
   offset, so rows added meanwhile don't shift the pages.
-- **`?dryRun=true`** asks for a dry run. Any value other than true or false is refused, since
-  reading a typo as "no" would do the thing for real.
+- **The header `Dry-Run: true`** asks for a dry run, and the answer repeats it. A client that
+  doesn't get it back knows the server ignored it and made the change. Any value other than
+  true or false is refused, since reading a typo as "no" would do the thing for real.
 - **`openapi.json` is committed and is what the app serves** at `/api/v1/openapi.json`, without
   sign-in. A test fails when it is out of date; `pnpm api:generate` rewrites it. It lists every
   operation with an address, admin ones too, so don't put anything secret in a description.
