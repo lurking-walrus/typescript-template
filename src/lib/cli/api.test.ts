@@ -115,7 +115,7 @@ describe("/api/v1", () => {
 		expect((await call("GET", "/me")).body.user.name).not.toBe("Nope");
 		expect((await call("GET", "/devices")).body.items).toHaveLength(4);
 		// Refused, not done: a checkout has no dry run.
-		const refused = await dry("POST", "/billing/checkout", "true", '{"priceId":"price_x"}');
+		const refused = await dry("POST", "/billing/checkout", "true", '{"plan":"pro"}');
 		expect(refused).toMatchObject({ status: 422, body: { code: "invalid" } });
 		const done = await call("DELETE", path);
 		expect(done.status).toBe(200);

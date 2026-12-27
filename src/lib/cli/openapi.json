@@ -31,8 +31,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "priceId": {
-                    "type": "string"
+                  "plan": {
+                    "default": "pro",
+                    "description": "Which plan to subscribe to.",
+                    "type": "string",
+                    "enum": [
+                      "pro"
+                    ]
                   }
                 }
               }

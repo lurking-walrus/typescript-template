@@ -49,6 +49,8 @@ values as plain `environment` entries — see [deployment.md](./deployment.md).
 
 ## How it fits together
 
+- `src/lib/stripe/plans.ts` — the plans you sell, each with its configured price.
+  Checkout takes a plan name. To add one, add its name and price variable here.
 - `src/lib/stripe/actions.ts` — `createCheckoutSession` / `createBillingPortalSession`
   (auth-required server actions) create-or-reuse the Stripe customer and redirect.
 - `src/app/api/webhooks/stripe/route.ts` — verifies the signature and upserts

@@ -106,7 +106,7 @@ by each interface, so a change made through the API also clears the web app's ca
 - Recursive schemas can't be published. Return a tree as a flat list with parent ids.
 
 Still to come in slice 2: rate limits, idempotency keys, `409` for a stale update, and a minimum
-client version. They belong inside the handler and need nothing from existing operations.
+client version. Their design is in a comment on #171.
 
 ### What may be exempt
 

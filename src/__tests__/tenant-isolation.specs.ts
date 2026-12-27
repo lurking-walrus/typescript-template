@@ -142,7 +142,7 @@ export const ACTION_SPECS: Record<string, Spec> = {
 	"src/lib/stripe/actions.ts#createCheckoutSession": {
 		check: async (h) => {
 			const result = await h.action("src/lib/stripe/actions.ts#createCheckoutSession", {
-				priceId: "price_test",
+				plan: "pro",
 			});
 			expect(result.data).toBeTruthy();
 			expect(h.stripeCalls.at(-1)).toEqual({
@@ -222,7 +222,7 @@ export const OPERATION_SPECS: Record<string, Spec> = {
 	"billing.startCheckout": {
 		check: async (h) => {
 			const output = await h.operation("billing.startCheckout", {
-				priceId: "price_test",
+				plan: "pro",
 				customer: h.victim.stripeCustomerId,
 			});
 			expect(h.stripeCalls.at(-1)?.customer).toBe(h.attacker.stripeCustomerId);
