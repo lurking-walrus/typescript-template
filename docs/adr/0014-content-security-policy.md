@@ -42,3 +42,20 @@ untouched.
 - Each app should tighten the policy to its real origins (e.g. add analytics,
   drop Stripe if unused) and consider removing `style-src 'unsafe-inline'`.
 - Middleware now runs on all page routes; keep it lean.
+
+## Amendment (2026-12-26): pages render per request
+
+A nonce works only on a page rendered for the request that carries it. The root
+layout had stayed static, so prerendered pages were served from cache with no
+nonce, or an old one, and `'strict-dynamic'` blocked every script on them.
+
+- The root layout calls `await connection()`, which makes every page dynamic,
+  the not-found page included. The policy is unchanged.
+- Cost: each page view renders on the server and is sent `private, no-store`, so
+  the CDN no longer serves page HTML from cache. Static assets are still cached.
+- `pnpm smoke` requests each public page twice and requires every script to carry
+  that response's nonce or an allowed hash.
+- Rejected: `'unsafe-inline'` or dropping the nonce (weakens the policy), and
+  hashes for everything (Next's inline data scripts differ per page and build,
+  and its hash support is experimental).
+
