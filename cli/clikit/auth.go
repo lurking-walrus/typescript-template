@@ -1,4 +1,4 @@
-package main
+package clikit
 
 import (
 	"bufio"
@@ -47,10 +47,10 @@ func pkceChallenge(verifier string) string {
 	return base64.RawURLEncoding.EncodeToString(sum[:])
 }
 
-func authorizeURL(base, redirect, challenge, state, device string) string {
+func (a *App) authorizeURL(base, redirect, challenge, state, device string) string {
 	q := url.Values{
 		"response_type":         {"code"},
-		"client_id":             {oauthClientID},
+		"client_id":             {a.clientID()},
 		"redirect_uri":          {redirect},
 		"code_challenge":        {challenge},
 		"code_challenge_method": {"S256"},
@@ -61,7 +61,7 @@ func authorizeURL(base, redirect, challenge, state, device string) string {
 }
 
 // defaultDevice is "<first name>'s <hostname>", e.g. "Ada's MacBook-Pro".
-func defaultDevice() string {
+func (a *App) defaultDevice() string {
 	name := ""
 	if u, err := user.Current(); err == nil {
 		if f := strings.Fields(u.Name); len(f) > 0 {
@@ -74,7 +74,7 @@ func defaultDevice() string {
 		}
 	}
 	if name == "" {
-		name = firstNonEmpty(os.Getenv("USER"), os.Getenv("USERNAME"), cliName)
+		name = firstNonEmpty(os.Getenv("USER"), os.Getenv("USERNAME"), a.cfg.Name)
 	}
 	host, _ := os.Hostname()
 	host = strings.TrimSuffix(strings.TrimSuffix(host, ".local"), ".lan")
@@ -116,7 +116,7 @@ var errUseCode = errors.New("use a typed code")
 
 // loopbackFlow listens on 127.0.0.1, opens the browser and waits for the
 // approval page to redirect back with a code.
-func (a *app) loopbackFlow(base, challenge, state, device string) (code, redirect string, err error) {
+func (a *App) loopbackFlow(base, challenge, state, device string) (code, redirect string, err error) {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", "", errUseCode
@@ -129,7 +129,7 @@ func (a *app) loopbackFlow(base, challenge, state, device string) (code, redirec
 		q := r.URL.Query()
 		if subtle.ConstantTimeCompare([]byte(q.Get("state")), []byte(state)) != 1 {
 			writePage(w, http.StatusBadRequest, "Sign-in failed",
-				"This sign-in doesn't match the one your terminal started. Run "+cliName+" login again.")
+				"This sign-in doesn't match the one your terminal started. Run "+a.cfg.Name+" login again.")
 			return
 		}
 		handled := false
@@ -137,13 +137,13 @@ func (a *app) loopbackFlow(base, challenge, state, device string) (code, redirec
 			handled = true
 			if e := q.Get("error"); e != "" {
 				writePage(w, http.StatusOK, "Not signed in", "Sign-in was cancelled. You can close this tab.")
-				results <- callbackResult{err: &cliError{Message: "sign-in was not approved in the browser", code: exitAuth}}
+				results <- callbackResult{err: &cliError{Message: "sign-in was not approved in the browser", code: ExitAuth}}
 				return
 			}
 			c := q.Get("code")
 			if c == "" {
-				writePage(w, http.StatusBadRequest, "Sign-in failed", "No code came back. Run "+cliName+" login again.")
-				results <- callbackResult{err: &cliError{Message: "the browser returned no code", code: exitAuth}}
+				writePage(w, http.StatusBadRequest, "Sign-in failed", "No code came back. Run "+a.cfg.Name+" login again.")
+				results <- callbackResult{err: &cliError{Message: "the browser returned no code", code: ExitAuth}}
 				return
 			}
 			writePage(w, http.StatusOK, "Signed in", "You can close this tab and return to your terminal.")
@@ -161,67 +161,67 @@ func (a *app) loopbackFlow(base, challenge, state, device string) (code, redirec
 		_ = srv.Shutdown(ctx)
 	}()
 
-	u := authorizeURL(base, redirect, challenge, state, device)
-	if a.onAuthorizeURL != nil {
-		a.onAuthorizeURL(u)
+	u := a.authorizeURL(base, redirect, challenge, state, device)
+	if a.OnAuthorizeURL != nil {
+		a.OnAuthorizeURL(u)
 	}
-	if err := a.openBrowser(u); err != nil {
-		if a.stdinTTY {
-			fmt.Fprintln(a.stderr, "Couldn't open a browser; signing in with a code instead.")
+	if err := a.OpenBrowser(u); err != nil {
+		if a.StdinTTY {
+			fmt.Fprintln(a.Stderr, "Couldn't open a browser; signing in with a code instead.")
 			return "", "", errUseCode
 		}
 		// Nobody can type a code either (an agent ran this): keep waiting, in
 		// case a person opens the link.
 	} else {
-		fmt.Fprintf(a.stderr, "Opening your browser to sign in to %s...\n", appTitle)
+		fmt.Fprintf(a.Stderr, "Opening your browser to sign in to %s...\n", a.cfg.Title)
 	}
-	fmt.Fprintf(a.stderr, "If it didn't open, visit:\n\n  %s\n\nWaiting for you to approve (Ctrl-C to cancel)...\n", u)
+	fmt.Fprintf(a.Stderr, "If it didn't open, visit:\n\n  %s\n\nWaiting for you to approve (Ctrl-C to cancel)...\n", u)
 	select {
 	case r := <-results:
 		return r.code, redirect, r.err
-	case <-time.After(a.loginTimeout):
-		return "", "", &cliError{Message: "timed out waiting for the browser; run " + cliName + " login again", code: exitAuth}
+	case <-time.After(a.LoginTimeout):
+		return "", "", &cliError{Message: "timed out waiting for the browser; run " + a.cfg.Name + " login again", code: ExitAuth}
 	}
 }
 
 // codeFlow shows a link to open on any device and reads the short code the
 // approval page shows.
-func (a *app) codeFlow(base, challenge, state, device string) (string, error) {
-	u := authorizeURL(base, oobRedirect, challenge, state, device)
-	if a.onAuthorizeURL != nil {
-		a.onAuthorizeURL(u)
+func (a *App) codeFlow(base, challenge, state, device string) (string, error) {
+	u := a.authorizeURL(base, oobRedirect, challenge, state, device)
+	if a.OnAuthorizeURL != nil {
+		a.OnAuthorizeURL(u)
 	}
-	fmt.Fprintf(a.stderr, "Open this link in a browser on any device, sign in and approve:\n\n  %s\n\nThen type the code it shows: ", u)
-	line, err := bufio.NewReader(io.LimitReader(a.stdin, 4<<10)).ReadString('\n')
-	if !a.stdinTTY {
-		fmt.Fprintln(a.stderr)
+	fmt.Fprintf(a.Stderr, "Open this link in a browser on any device, sign in and approve:\n\n  %s\n\nThen type the code it shows: ", u)
+	line, err := bufio.NewReader(io.LimitReader(a.Stdin, 4<<10)).ReadString('\n')
+	if !a.StdinTTY {
+		fmt.Fprintln(a.Stderr)
 	}
 	if err != nil && err != io.EOF {
-		return "", &cliError{Message: "reading the code: " + err.Error(), code: exitError}
+		return "", &cliError{Message: "reading the code: " + err.Error(), code: ExitError}
 	}
 	code := strings.TrimSpace(line)
 	if code == "" {
-		return "", &cliError{Message: "no code entered; run " + cliName + " login again", code: exitAuth}
+		return "", &cliError{Message: "no code entered; run " + a.cfg.Name + " login again", code: ExitAuth}
 	}
 	return code, nil
 }
 
-func runLogin(a *app, inv *invocation) error {
+func runLogin(a *App, inv *invocation) error {
 	s, err := a.settings(inv)
 	if err != nil {
 		return err
 	}
 	device := strings.TrimSpace(inv.flags["device"])
 	if device == "" {
-		device = defaultDevice()
+		device = a.defaultDevice()
 	}
 	verifier, state := newVerifier(), randomURLString(24)
 	a.addSecret(verifier)
 	challenge := pkceChallenge(verifier)
 
 	useCode := inv.flags["no-browser"] == "true"
-	if !useCode && !a.canOpen() {
-		fmt.Fprintln(a.stderr, "No browser on this machine; signing in with a code instead.")
+	if !useCode && !a.CanOpen() {
+		fmt.Fprintln(a.Stderr, "No browser on this machine; signing in with a code instead.")
 		useCode = true
 	}
 	var code, redirect string
@@ -242,13 +242,13 @@ func runLogin(a *app, inv *invocation) error {
 	a.addSecret(code)
 
 	tr, err := a.tokenGrant(s.URL, map[string]string{
-		"grant_type": "authorization_code", "client_id": oauthClientID,
+		"grant_type": "authorization_code", "client_id": a.clientID(),
 		"code": code, "code_verifier": verifier, "redirect_uri": redirect,
 	}, inv.verbose)
 	if err != nil {
 		var oe *oauthError
 		if errors.As(err, &oe) {
-			return &cliError{Message: "sign-in failed: " + oe.Description + " Run " + cliName + " login again.", Status: oe.Status, code: exitAuth}
+			return &cliError{Message: "sign-in failed: " + oe.Description + " Run " + a.cfg.Name + " login again.", Status: oe.Status, code: ExitAuth}
 		}
 		return err
 	}
@@ -258,7 +258,7 @@ func runLogin(a *app, inv *invocation) error {
 	}
 	file.clearCredentials()
 	file.URL, file.Device = s.URL, device
-	if s.URL == builtInURL() {
+	if s.URL == a.builtInURL() {
 		file.URL = "" // follow the built-in URL if a later build changes it
 	}
 	a.applyTokens(&file, tr)
@@ -266,11 +266,11 @@ func runLogin(a *app, inv *invocation) error {
 		return toCLIError(err, a.secrets)
 	}
 
-	c := &apiClient{a: a, base: s.URL, creds: &file}
+	c := &Client{a: a, base: s.URL, creds: &file}
 	if inv.verbose {
-		c.verbose = a.stderr
+		c.verbose = a.Stderr
 	}
-	out, err := c.do("GET", "/me", nil)
+	out, err := c.Do("GET", "/me", nil)
 	if err != nil {
 		return err
 	}
@@ -279,14 +279,14 @@ func runLogin(a *app, inv *invocation) error {
 	}
 	_ = json.Unmarshal(out, &me)
 	if a.text(inv) {
-		fmt.Fprintf(a.stdout, "Signed in to %s as %v <%v> on %s.\n", s.URL, me.User["name"], me.User["email"], device)
+		fmt.Fprintf(a.Stdout, "Signed in to %s as %v <%v> on %s.\n", s.URL, me.User["name"], me.User["email"], device)
 		return nil
 	}
-	writeJSON(a.stdout, map[string]any{"signedIn": true, "url": s.URL, "user": me.User, "device": device})
+	writeJSON(a.Stdout, map[string]any{"signedIn": true, "url": s.URL, "user": me.User, "device": device})
 	return nil
 }
 
-func runLogout(a *app, inv *invocation) error {
+func runLogout(a *App, inv *invocation) error {
 	s, err := a.settings(inv)
 	if err != nil {
 		return err
@@ -298,10 +298,10 @@ func runLogout(a *app, inv *invocation) error {
 		a.addSecret(file.AccessToken, file.RefreshToken)
 		if file.RefreshToken != "" {
 			status, _, err := a.postOAuth(s.URL, "revoke",
-				map[string]string{"client_id": oauthClientID, "token": file.RefreshToken}, inv.verbose)
+				map[string]string{"client_id": a.clientID(), "token": file.RefreshToken}, inv.verbose)
 			revoked = err == nil && status == http.StatusOK
 			if !revoked {
-				fmt.Fprintln(a.stderr, "Couldn't reach the server to sign this device out there; removed it here. Sign it out in Settings → Command line.")
+				fmt.Fprintln(a.Stderr, "Couldn't reach the server to sign this device out there; removed it here. Sign it out in Settings → Command line.")
 			}
 		}
 		file.clearCredentials()
@@ -316,26 +316,26 @@ func runLogout(a *app, inv *invocation) error {
 	}
 	if a.text(inv) {
 		if had {
-			fmt.Fprintln(a.stdout, "Signed out.")
+			fmt.Fprintln(a.Stdout, "Signed out.")
 		} else {
-			fmt.Fprintln(a.stdout, "Not signed in.")
+			fmt.Fprintln(a.Stdout, "Not signed in.")
 		}
 		return nil
 	}
-	writeJSON(a.stdout, map[string]any{"signedOut": true, "wasSignedIn": had, "revoked": revoked})
+	writeJSON(a.Stdout, map[string]any{"signedOut": true, "wasSignedIn": had, "revoked": revoked})
 	return nil
 }
 
 // whoami checks the saved sign-in against the server.
-func runWhoami(a *app, inv *invocation) error {
+func runWhoami(a *App, inv *invocation) error {
 	c, s, err := a.client(inv)
 	if err != nil {
 		return err
 	}
 	if s.Creds == nil {
-		return notSignedIn()
+		return a.notSignedIn()
 	}
-	out, err := c.do("GET", "/me", nil)
+	out, err := c.Do("GET", "/me", nil)
 	if err != nil {
 		return err
 	}
@@ -344,10 +344,10 @@ func runWhoami(a *app, inv *invocation) error {
 	}
 	_ = json.Unmarshal(out, &me)
 	if a.text(inv) {
-		fmt.Fprintf(a.stdout, "Signed in to %s as %v <%v> on %s.\n", s.URL, me.User["name"], me.User["email"], c.creds.Device)
+		fmt.Fprintf(a.Stdout, "Signed in to %s as %v <%v> on %s.\n", s.URL, me.User["name"], me.User["email"], c.creds.Device)
 		return nil
 	}
-	writeJSON(a.stdout, map[string]any{"url": s.URL, "urlSource": s.URLSource, "device": c.creds.Device, "user": me.User})
+	writeJSON(a.Stdout, map[string]any{"url": s.URL, "urlSource": s.URLSource, "device": c.creds.Device, "user": me.User})
 	return nil
 }
 
@@ -355,24 +355,24 @@ func runWhoami(a *app, inv *invocation) error {
 
 // canOpenBrowser: not over SSH (the browser would open on the remote
 // machine's screen, or nowhere), and on Linux only with a display.
-func (a *app) canOpenBrowser() bool {
-	if a.getenv("BROWSER") != "" {
+func (a *App) canOpenBrowser() bool {
+	if a.Getenv("BROWSER") != "" {
 		return true
 	}
-	if a.getenv("SSH_CONNECTION") != "" || a.getenv("SSH_TTY") != "" {
+	if a.Getenv("SSH_CONNECTION") != "" || a.Getenv("SSH_TTY") != "" {
 		return false
 	}
 	switch runtime.GOOS {
 	case "darwin", "windows":
 		return true
 	}
-	return a.getenv("DISPLAY") != "" || a.getenv("WAYLAND_DISPLAY") != ""
+	return a.Getenv("DISPLAY") != "" || a.Getenv("WAYLAND_DISPLAY") != ""
 }
 
 // openBrowserDefault honours $BROWSER (as git, gh and Python do), then the OS opener.
-func (a *app) openBrowserDefault(u string) error {
+func (a *App) openBrowserDefault(u string) error {
 	var cmd *exec.Cmd
-	if b := a.getenv("BROWSER"); b != "" {
+	if b := a.Getenv("BROWSER"); b != "" {
 		cmd = exec.Command(b, u)
 	} else {
 		switch runtime.GOOS {

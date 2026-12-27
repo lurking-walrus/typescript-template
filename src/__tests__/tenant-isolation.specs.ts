@@ -14,7 +14,7 @@ import type { TestDb } from "@/db/test-db";
  *    row names the victim, and that the answer contains none of the victim's ids or email.
  *    The check adds whatever else that entry point should promise.
  *
- * Operations (ADR-0032) are found through the registry and called directly, so one is covered
+ * Operations (ADR-0033) are found through the registry and called directly, so one is covered
  * whether or not a route or an action uses it yet.
  *
  * Adding a route, an action or an operation means adding it here.

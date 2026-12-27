@@ -7,7 +7,7 @@ vi.mock("@/db", () => ({ db: {} }));
 vi.mock("@/env", () => ({ env: {} }));
 
 /**
- * What keeps operations callable from anywhere (ADR-0032): the generic folder stays generic, so
+ * What keeps operations callable from anywhere (ADR-0033): the generic folder stays generic, so
  * it can become a package, and nothing an operation imports needs Next.js or the CLI.
  */
 

@@ -1,4 +1,4 @@
-# 0032. Define every action once, in an operation registry
+# 0033. Define every action once, in an operation registry
 
 - Status: Accepted
 - Date: 2026-12-26

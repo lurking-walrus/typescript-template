@@ -10,7 +10,7 @@ import { listDevices, signOutDevice } from "@/lib/devices/operations";
 // cli:end
 
 /**
- * Every operation in the app (ADR-0032). Add yours here: `tenant-isolation.test.ts` then fails
+ * Every operation in the app (ADR-0033). Add yours here: `tenant-isolation.test.ts` then fails
  * until `tenant-isolation.specs.ts` says how to call it as another account.
  */
 export const registry = createRegistry<AppContext>([

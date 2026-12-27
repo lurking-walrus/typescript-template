@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-11-30
+- Amended by: [ADR-0032](./0032-cli-kit-package.md) (where the shared code lives)
 
 ## Context
 

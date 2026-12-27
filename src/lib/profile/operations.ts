@@ -5,7 +5,7 @@ import { user } from "@/db/schema";
 import { OperationError } from "@/lib/operations";
 import { defineOperation } from "@/operations/scope";
 
-/** The signed-in person's profile: the smallest example of a read and a write (ADR-0032). */
+/** The signed-in person's profile: the smallest example of a read and a write (ADR-0033). */
 
 const profileOutput = z.object({
 	user: z.object({
