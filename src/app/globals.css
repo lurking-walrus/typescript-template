@@ -53,28 +53,3 @@ body {
 	color: var(--foreground);
 	font-family: var(--font-sans), system-ui, sans-serif;
 }
-
-/* Hand-rolled prose styling for the legal pages (src/app/(legal)/) — avoids
-   pulling in @tailwindcss/typography for five static pages. On semantic tokens
-   so it tracks the active feel. */
-.legal-prose h1 {
-	@apply text-3xl font-semibold tracking-tight;
-}
-.legal-prose h2 {
-	@apply mt-8 text-xl font-semibold tracking-tight;
-}
-.legal-prose h3 {
-	@apply mt-6 text-base font-semibold;
-}
-.legal-prose p {
-	@apply mt-3 text-sm leading-relaxed text-muted-foreground;
-}
-.legal-prose ul {
-	@apply mt-3 list-disc space-y-1 pl-5 text-sm leading-relaxed text-muted-foreground;
-}
-.legal-prose a {
-	@apply underline underline-offset-2 hover:text-foreground;
-}
-.legal-prose strong {
-	@apply font-semibold text-foreground;
-}
