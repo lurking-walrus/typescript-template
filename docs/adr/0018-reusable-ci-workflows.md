@@ -20,7 +20,10 @@ every consuming repo — including this template — call them via thin callers:
 - `ci.yml` — Biome, type-check, Vitest, build, and (input-gated) a
   schema/migration check.
 - `lockfile-guard.yml` — duplicate-key `pnpm-lock.yaml` guard.
-- `dependabot-auto-merge.yml` — patch/minor auto-merge; majors manual.
+- `dependabot-auto-merge.yml` — patch/minor auto-merge; majors manual. (The
+  shared workflow has since come to merge majors too, unless the caller passes
+  `merge-majors: false`: see
+  [dependabot.md](../maintenance/dependabot.md).)
 
 E2E stays a **standalone per-repo workflow** (`e2e.yml`) — it's app-specific
 (DB, specs) and Dependabot-gated (see [ADR-0017](./0017-e2e-in-ci-for-dependabot.md)).

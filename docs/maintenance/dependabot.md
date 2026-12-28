@@ -10,19 +10,22 @@ lives in `.github/dependabot.yml`; the automation in
 |-------------|-----------|
 | **patch** (`x.y.Z`) | Auto-merges once all required checks pass |
 | **minor** (`x.Y.z`) | Auto-merges once all required checks pass |
-| **major** (`X.y.z`) | **Left for manual review** — E2E isn't exhaustive, so a breaking major could pass build + unit tests and still break auth/billing at runtime |
+| **major** (`X.y.z`) | Auto-merges once all required checks pass |
 
-Applies to both ecosystems Dependabot watches (npm + GitHub Actions).
+Applies to both ecosystems Dependabot watches (npm + GitHub Actions). Passing
+checks are the whole gate, `@kornorg/*` packages included. CI does not run E2E,
+so a breaking major can pass the build and unit tests and still break auth or
+billing at runtime.
 
 ## How it works
 
 1. Dependabot opens a PR (grouped per `.github/dependabot.yml`, except `@kornorg/*`:
    see [shared-packages.md](./shared-packages.md)).
 2. `dependabot-auto-merge.yml` reads the semver bump via
-   `dependabot/fetch-metadata`. For patch/minor it calls
-   `gh pr merge --auto --squash`.
-3. GitHub's **native auto-merge** holds the PR until every **required status
-   check** passes, then squash-merges. Nothing merges on red.
+   `dependabot/fetch-metadata`. A PR with no patch, minor or major type is left
+   for you.
+3. Once every **required status check** has passed, it re-checks the lockfile
+   against the current `main` and squash-merges. Nothing merges on red.
 
 ### What gates a merge
 
@@ -80,10 +83,11 @@ want a hard security gate.
 
 ## Overriding
 
-- **Block an auto-merge you don't want**: review the PR before checks finish and
-  `gh pr merge --disable-auto <url>`, or convert it to a draft.
-- **Force a major through** (after reviewing): approve and
-  `gh pr merge --squash <url>` manually.
+- **Block an auto-merge you don't want**: convert the PR to a draft, or close
+  it, before its checks finish.
+- **Hold every major for review**: add `merge-majors: false` under `with:` in
+  `.github/workflows/dependabot-auto-merge.yml`, then merge each one by hand
+  with `gh pr merge --squash <url>`.
 - **Run E2E locally before merging a covered change**: `pnpm e2e`.
 
 ## When the lockfile breaks despite the guard
