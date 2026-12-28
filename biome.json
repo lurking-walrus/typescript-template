@@ -17,7 +17,15 @@
 				"useExhaustiveDependencies": "warn"
 			},
 			"style": {
-				"noNonNullAssertion": "off"
+				"noNonNullAssertion": "off",
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"next/font/google": "It downloads fonts during the build. Use next/font/local with files in src/fonts."
+						}
+					}
+				}
 			},
 			"suspicious": {
 				"noExplicitAny": "warn"

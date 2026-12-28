@@ -1,6 +1,6 @@
 import { ConsentBanner, ConsentProvider } from "@kornorg/legal/client";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { connection } from "next/server";
 import { SiteFooter } from "@/components/site-footer";
 import { bannerText, consentConfig } from "@/content/legal/consent";
@@ -11,14 +11,19 @@ import "@kornorg/design-system/themes/modern-neutral.css";
 import "@kornorg/legal/styles.css";
 import "./globals.css";
 
-const geistSans = Geist({
+// The files are in the repository (src/fonts/README.md), so a build needs no font service.
+// next/font takes the CSS family name from the constant: `Geist` is also the name the
+// design-system theme uses, so keep it.
+const Geist = localFont({
+	src: "../fonts/Geist-Variable.woff2",
 	variable: "--font-geist-sans",
-	subsets: ["latin"],
+	weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+	src: "../fonts/GeistMono-Variable.woff2",
 	variable: "--font-geist-mono",
-	subsets: ["latin"],
+	weight: "100 900",
 });
 
 export const metadata: Metadata = {
@@ -43,7 +48,7 @@ export default async function RootLayout({
 	return (
 		<html
 			lang="en"
-			className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+			className={`${Geist.variable} ${geistMono.variable} h-full antialiased`}
 			suppressHydrationWarning
 		>
 			<head>
