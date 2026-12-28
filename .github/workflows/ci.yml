@@ -17,7 +17,7 @@ jobs:
   ci:
     # Centralized, standardized CI shared across the template-derived repos.
     # See github.com/lurking-walrus/gh-automation.
-    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main 2026-12-06 (fail-safe routing)
+    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@1aded4dae6b9e0bd611245b57cc04482741b8211 # main 2026-12-06 (fail-safe routing)
     with:
       migration-check: true
 
