@@ -383,7 +383,7 @@ line that must stay can end in `# deploy-log-ok: <reason>`.
   check, and a **lockfile-integrity guard**. These come from reusable workflows
   in `kornsour/gh-automation` ([ADR-0018](./docs/adr/0018-reusable-ci-workflows.md)),
   called from `.github/workflows/{ci,lockfile,dependabot-auto-merge}.yml`.
-  Dependabot patch/minor PRs auto-merge once these pass —
+  Dependabot PRs, majors included, auto-merge once these pass;
   see [docs/maintenance/dependabot.md](./docs/maintenance/dependabot.md).
 - A local job in `ci.yml`, **`CLI (go vet, go test)`**, is required too
   (gofmt, vet, `go test -race`, cross-compile); `pnpm cli:remove` deletes it.
