@@ -2,7 +2,9 @@
 
 The code an app shouldn't keep its own copy of comes from
 [`lurking-walrus/packages`](https://github.com/lurking-walrus/packages), pinned to exact
-versions. Dependabot opens one pull request for `@kornorg/*`; merge it when the tests pass.
+versions. Dependabot checks daily (weekdays) and, without its usual 3-day wait, opens a pull
+request for each `@kornorg/*` release. It cannot merge until the required checks pass, including
+the unit tests that run the packages' `./testing` kits.
 
 | Package | This app's side of it |
 | --- | --- |

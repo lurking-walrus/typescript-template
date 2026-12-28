@@ -50,7 +50,7 @@
     "@aws-sdk/client-sesv2": "^3.1181.0",
     "@kornorg/app-tools": "0.1.1",
     "@kornorg/billing": "0.1.1",
-    "@kornorg/design-system": "^0.9.0",
+    "@kornorg/design-system": "0.9.0",
     "@kornorg/email": "0.1.1",
     "@kornorg/legal": "0.2.0",
     "@kornorg/operations": "0.1.1",
