@@ -17,7 +17,15 @@
 				"useExhaustiveDependencies": "warn"
 			},
 			"style": {
-				"noNonNullAssertion": "off"
+				"noNonNullAssertion": "off",
+				"noRestrictedImports": {
+					"level": "error",
+					"options": {
+						"paths": {
+							"next/font/google": "The design system supplies the fonts (the theme imported in src/app/layout.tsx). next/font/google also downloads them during the build."
+						}
+					}
+				}
 			},
 			"suspicious": {
 				"noExplicitAny": "warn"
