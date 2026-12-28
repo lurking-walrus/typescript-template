@@ -33,7 +33,7 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](./0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
-| [0002](./0002-package-manager-pnpm-pinned.md) | Pin the package manager (pnpm 10.x via `packageManager`) | Accepted |
+| [0002](./0002-package-manager-pnpm-pinned.md) | Pin the package manager (pnpm 10.x via `packageManager`) | Superseded by ADR-0034 |
 | [0003](./0003-node-version-pinning.md) | Pin Node.js 24 LTS via `.nvmrc` and `engines` | Accepted |
 | [0004](./0004-biome-for-lint-and-format.md) | Use Biome for linting and formatting | Accepted |
 | [0005](./0005-data-layer-drizzle-neon.md) | Use Drizzle ORM with Neon serverless Postgres | Accepted |
@@ -65,3 +65,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0031](./0031-authorization-and-account-deletion.md) | Ownership, roles and self-serve account deletion | Accepted |
 | [0032](./0032-cli-kit-package.md) | The CLI's shared plumbing is its own package | Proposed |
 | [0033](./0033-operation-registry.md) | Define every action once, in an operation registry | Accepted |
+| [0034](./0034-pnpm-12.md) | Pin pnpm 12 via `packageManager` | Accepted |
