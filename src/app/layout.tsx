@@ -1,30 +1,16 @@
 import { ConsentBanner, ConsentProvider } from "@kornorg/legal/client";
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import { connection } from "next/server";
 import { SiteFooter } from "@/components/site-footer";
 import { bannerText, consentConfig } from "@/content/legal/consent";
 import { THEME_INIT } from "@/lib/theme-init";
 // Design-system feel: tokens + compiled component styles + Geist faces. Swap
 // this one import to restyle the whole app (e.g. `.../themes/cobalt.css`).
+// The theme also supplies the fonts (`--font-geist-sans`, `--font-geist-mono`
+// and their files), so there is no next/font here and a build downloads none.
 import "@kornorg/design-system/themes/modern-neutral.css";
 import "@kornorg/legal/styles.css";
 import "./globals.css";
-
-// The files are in the repository (src/fonts/README.md), so a build needs no font service.
-// next/font takes the CSS family name from the constant: `Geist` is also the name the
-// design-system theme uses, so keep it.
-const Geist = localFont({
-	src: "../fonts/Geist-Variable.woff2",
-	variable: "--font-geist-sans",
-	weight: "100 900",
-});
-
-const geistMono = localFont({
-	src: "../fonts/GeistMono-Variable.woff2",
-	variable: "--font-geist-mono",
-	weight: "100 900",
-});
 
 export const metadata: Metadata = {
 	title: {
@@ -46,11 +32,7 @@ export default async function RootLayout({
 	await connection();
 
 	return (
-		<html
-			lang="en"
-			className={`${Geist.variable} ${geistMono.variable} h-full antialiased`}
-			suppressHydrationWarning
-		>
+		<html lang="en" className="h-full antialiased" suppressHydrationWarning>
 			<head>
 				{/* Sets the `.dark` class before paint so the design system's class-based
 				    dark tokens follow the OS preference with no flash. Static literal,
