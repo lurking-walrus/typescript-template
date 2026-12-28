@@ -150,6 +150,8 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   `DATABASE_URL` (Neon HTTP for `*.neon.tech`, else `pg`). Same code, both envs.
 - `db:push` for prototyping; `db:generate` + `db:migrate` for production. Never
   edit `drizzle/` migrations by hand.
+- Raw `sql` never holds an `OR` outside brackets (`and()` adds none, so the OR
+  escapes the owner filter): use `or(…)`, or bracket it. A unit test enforces it.
 - **Migrations are automated end to end** (see [ADR-0016](./docs/adr/0016-database-migration-automation.md)
   and `docs/maintenance/database-migrations.md`): `.github/workflows/deploy.yml`
   applies pending migrations before `sst deploy` on every push to `main`; CI

@@ -70,7 +70,10 @@ describe("remove-cli.sh", () => {
 		const pkg = JSON.parse(read("package.json"));
 		expect(Object.keys(pkg.scripts).filter((s) => s.startsWith("cli:"))).toEqual([]);
 		expect(read(".github/workflows/ci.yml")).not.toMatch(/cli:|go test/);
-		expect(read(".github/workflows/ci.yml")).toContain("Mobile (type check, tests)");
+		// The mobile job and its check stay, unless `pnpm mobile:remove` already took them.
+		const mobile = "Mobile (type check, tests)";
+		const hasMobile = readFileSync(".github/workflows/ci.yml", "utf8").includes(mobile);
+		expect(read(".github/workflows/ci.yml").includes(mobile)).toBe(hasMobile);
 		expect(read(".github/workflows/deploy.yml")).not.toMatch(/build-cli|install-go/);
 		const ruleset = JSON.parse(read(".github/rulesets/default-branch.json"));
 		const checks = ruleset.rules
@@ -80,7 +83,7 @@ describe("remove-cli.sh", () => {
 			)
 			.map((c: { context: string }) => c.context);
 		expect(checks).not.toContain("CLI (go vet, go test)");
-		expect(checks).toContain("Mobile (type check, tests)");
+		expect(checks.includes(mobile)).toBe(hasMobile);
 	});
 
 	it("drops the tables with a new migration", () => {
