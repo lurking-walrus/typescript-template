@@ -48,11 +48,12 @@ jobs:
     # runners. GitHub-hosted minutes are billing-blocked for private
     # repositories in this org, so a bare `ubuntu-latest` never starts there;
     # in this public template the expression resolves to ubuntu-latest. The
-    # fleet target is the ephemeral WSL slots, not the Mac `container` pool:
+    # fleet target is the `raw-tcp` slots, not the Mac `container` pool:
     # those containers reach the internet only through an HTTP proxy, and the
     # migration step below opens a raw Postgres connection
     # (`app db deploy`, `pg`) that cannot leave them.
-    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","wsl"]' || '["ubuntu-latest"]') }}
+    # `raw-tcp`: runners whose jobs may open direct database connections.
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","raw-tcp"]' || '["ubuntu-latest"]') }}
     environment: production
     permissions:
       contents: read
