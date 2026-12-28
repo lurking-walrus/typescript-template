@@ -63,6 +63,10 @@ want a hard security gate.
   `@react-native-*`. Upgrade them together with `expo install --fix`
   ([mobile.md](../setup/mobile.md#upgrading-the-expo-sdk)). The rules list
   `update-types`, which leaves security updates able to open a PR.
+- **`react` and `react-dom` 19.3.1 are skipped**: Expo SDK 58 takes 19.3.0
+  only. This rule names an exact version, so it applies to security updates too,
+  which can still go to any other version; later releases are still offered.
+  Remove it once `mobile/` is on an SDK that takes 19.3.1 or later.
 - **`typescript` majors are ignored too**: `mobile/` stays on the version the
   Expo SDK recommends. Dependabot cannot ignore a package for one workspace only,
   so upgrade the web app to a new TypeScript major by hand.

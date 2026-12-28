@@ -73,6 +73,15 @@ updates:
       - dependency-name: "typescript"
         update-types:
           - "version-update:semver-major"
+      # Expo SDK 58 takes react and react-dom 19.3.0 only, so `expo install
+      # --check` fails on 19.3.1. An exact version skips that release alone:
+      # later ones are still offered. It applies to security updates too, which
+      # can still go to any other version. Remove both entries once mobile/ is
+      # on an SDK that takes 19.3.1 or later.
+      - dependency-name: "react"
+        versions: ["19.3.1"]
+      - dependency-name: "react-dom"
+        versions: ["19.3.1"]
     # mobile:end
     groups:
       # mobile:begin
