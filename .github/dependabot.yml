@@ -9,8 +9,10 @@ updates:
       day: "monday"
     # Room for one pull request per @kornorg package beside the groups.
     open-pull-requests-limit: 10
-    # Dependabot waits 3 days after a release by default: not for our own.
+    # Wait 3 days after a release (said explicitly: listing an exception alone
+    # makes the wait zero). Not for our own packages.
     cooldown:
+      default-days: 3
       exclude:
         - "@kornorg/*"
     reviewers:
