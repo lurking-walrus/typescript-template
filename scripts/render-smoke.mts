@@ -245,7 +245,9 @@ async function main(): Promise<void> {
 	}
 
 	// Otherwise boot the production server ourselves.
-	const server = spawn("pnpm", ["exec", "next", "start", "-p", PORT], {
+	// Run Next directly: pnpm 12 does not pass SIGTERM on to a `pnpm exec` child,
+	// which would leave the server listening after the run.
+	const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], {
 		stdio: ["ignore", "inherit", "inherit"],
 		// A production server won't start without a sender. Nothing here sends mail.
 		env: { EMAIL_FROM: "noreply@render-smoke.app", AWS_REGION: "us-east-1", ...process.env },

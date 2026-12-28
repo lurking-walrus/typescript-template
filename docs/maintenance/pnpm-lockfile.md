@@ -1,14 +1,14 @@
 # Maintaining the pnpm lockfile
 
 Operational runbook for `pnpm-lock.yaml` health. For the _why_ behind the pinned
-pnpm version, see [ADR-0002](../adr/0002-package-manager-pnpm-pinned.md).
+pnpm version, see [ADR-0034](../adr/0034-pnpm-12.md).
 
 ## Ground rules
 
 - The package manager is pinned in `package.json` `packageManager`. Run
   `corepack enable` once so your local pnpm matches it. Version drift between
   local and CI is what caused the incident below.
-- `lockfileVersion` is `9.0` (compatible with pnpm 9/10/11). Do not downgrade it.
+- `lockfileVersion` is `9.0`. Do not downgrade it.
 - Always commit `package.json` and `pnpm-lock.yaml` together.
 
 ## Incident: corrupted lockfile from a Dependabot merge (2026-06-19)
@@ -52,9 +52,15 @@ If `main`'s lockfile is broken, Dependabot cannot parse it and will not update
 any PR. Fix `main` first (above), then comment `@dependabot recreate` on each
 stuck PR so it regenerates against the healthy base.
 
-## Note on pnpm 11's release-age cooldown
+## The release-age check (pnpm 11+)
 
-pnpm 11 enforces a built-in `minimumReleaseAge` cooldown that withholds
-just-published versions and can reject otherwise-valid lockfiles. This is a
-reason the template stays on pnpm 10.x — see ADR-0002 before considering an
-upgrade.
+pnpm rejects a lockfile entry published less than 24 hours ago
+(`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`), on frozen installs too. Wait until
+the release is a day old and re-run; do not add an exclusion.
+
+## Two YAML documents
+
+The lockfile starts with a document that records pnpm itself, then the project's
+own. Both repeat some package keys across documents, so look for duplicates
+within one document only. The `grep` recipe above counts across the whole file:
+check which document a match is in.

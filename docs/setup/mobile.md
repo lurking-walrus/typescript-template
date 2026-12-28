@@ -153,7 +153,7 @@ releases as well as new SDKs. Run it with network access (no `EXPO_OFFLINE`).
 6. Commit `mobile/package.json` and `pnpm-lock.yaml` together. If you made local
    native builds, delete `mobile/ios` / `mobile/android` so they regenerate.
 
-Root `pnpm.overrides` in `package.json` also apply to the mobile dependency tree;
+Root `overrides` in `pnpm-workspace.yaml` also apply to the mobile dependency tree;
 check them if an upgrade fails to bundle.
 
 ## Removing the mobile app

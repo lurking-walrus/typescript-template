@@ -4,6 +4,20 @@ packages:
   - "mobile"
   - "shared"
 
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+# Which dependencies may run install/build scripts. None may: under pnpm 10 none
+# did either. A dependency with a build script that is not listed here fails the
+# install, so add new ones as `false` unless the script is really needed.
+allowBuilds:
+  esbuild: false
+  sharp: false
+  unrs-resolver: false
+
+# pnpm 11+ reads overrides only from this file, no longer from package.json.
+overrides:
+  "@hono/node-server": 2.1.11
+  esbuild: 0.28.1
+  "minimatch@>=7.0.0 <11.0.10": 11.0.10
+  postcss: 8.5.26
+  vite: 8.1.7
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
+  "hono@>=4.0.0 <4.13.26": ^4.13.26
