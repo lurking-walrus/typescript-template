@@ -3,9 +3,16 @@ updates:
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
-      interval: "monthly"
+      # Weekly, so that a shared-package release arrives within a week. The
+      # interval covers every npm package: daily would mean daily deploys.
+      interval: "weekly"
       day: "monday"
-    open-pull-requests-limit: 3
+    # Room for one pull request per @kornorg package beside the groups.
+    open-pull-requests-limit: 10
+    # Dependabot waits 3 days after a release by default: not for our own.
+    cooldown:
+      exclude:
+        - "@kornorg/*"
     reviewers:
       - "kornsour"
     labels:
@@ -68,18 +75,6 @@ updates:
           - "version-update:semver-major"
     # mobile:end
     groups:
-      # The organization's shared packages (lurking-walrus/packages and friends),
-      # pinned to exact versions, move in one pull request of their own. It is
-      # auto-merged like any other, so only after the required checks pass; the
-      # packages' ./testing checks are part of those. Before 1.0 a minor release
-      # may change an interface: then a check fails and the pull request waits.
-      # Must stay above all-dependencies.
-      kornorg:
-        patterns:
-          - "@kornorg/*"
-        update-types:
-          - "minor"
-          - "patch"
       # mobile:begin
       # Also used by the web app, but pinned to other versions by the Expo SDK.
       # Not ignored (web must keep getting updates); grouped on their own so a
@@ -96,9 +91,14 @@ updates:
           - "minor"
           - "patch"
       # mobile:end
+      # The organization's shared packages (@kornorg/*) are in no group, so each
+      # release gets its own pull request. It merges only once the required
+      # checks pass, the packages' ./testing checks among them.
       all-dependencies:
         patterns:
           - "*"
+        exclude-patterns:
+          - "@kornorg/*"
         update-types:
           - "minor"
           - "patch"

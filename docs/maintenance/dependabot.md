@@ -16,7 +16,8 @@ Applies to both ecosystems Dependabot watches (npm + GitHub Actions).
 
 ## How it works
 
-1. Dependabot opens a PR (grouped per `.github/dependabot.yml`).
+1. Dependabot opens a PR (grouped per `.github/dependabot.yml`, except `@kornorg/*`:
+   see [shared-packages.md](./shared-packages.md)).
 2. `dependabot-auto-merge.yml` reads the semver bump via
    `dependabot/fetch-metadata`. For patch/minor it calls
    `gh pr merge --auto --squash`.
