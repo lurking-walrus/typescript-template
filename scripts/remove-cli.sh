@@ -37,6 +37,8 @@ const deletes = [
 	"src/app/install.sh",
 	"src/app/install.ps1",
 	"src/app/(app)/settings/cli",
+	// Tests this script on a project that still has a CLI.
+	"src/__tests__/remove-cli.test.ts",
 ];
 const fail = (message) => {
 	console.error(`✗ ${message}\n  Nothing was changed.`);
@@ -74,6 +76,7 @@ for (const file of [
 	"src/app/(app)/dashboard/page.tsx",
 	"src/operations/registry.ts",
 	"src/__tests__/tenant-isolation.specs.ts",
+	"src/__tests__/rename-app.test.ts",
 	"src/lib/auth/account-deletion.test.ts",
 ]) {
 	edit(file, (text) => {
