@@ -32,7 +32,7 @@ jobs:
       # name, so the required check does too. The pattern is this repository's
       # own list of deploy commands, added to the shared one: a new deploy
       # command (a script, `tofu apply`) goes here.
-      - uses: lurking-walrus/gh-automation/actions/deploy-guards@f276d33a348271d7bbf0b006ec5abdbaabb6f3d1
+      - uses: lurking-walrus/gh-automation/actions/deploy-guards@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
         with:
           extra-deploy-pattern: '(pnpm|npx|bunx)[[:space:]]+(exec[[:space:]]+)?sst[[:space:]]+(deploy|remove|secret)|pnpm[[:space:]]+(run[[:space:]]+)?db:deploy'
 
@@ -47,6 +47,6 @@ jobs:
     steps:
       # The check lives in gh-automation (scripts/deploy-guards/), so one tested
       # version reaches every app. It checks the repository out itself.
-      - uses: lurking-walrus/gh-automation/actions/check-migrations@f276d33a348271d7bbf0b006ec5abdbaabb6f3d1
+      - uses: lurking-walrus/gh-automation/actions/check-migrations@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
         with:
           migrations-path: "drizzle/*.sql"
