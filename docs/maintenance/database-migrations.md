@@ -117,7 +117,7 @@ Never use `db:push` against a preview or production database.
 ### Dropping or retyping data (needs a label)
 
 A merge to main deploys on its own, and a rollback restores code, never data.
-So the `Destructive migration check` job (`.github/workflows/migration-safety.yml`)
+So the `Destructive migration check` job (`.github/workflows/deploy-guards.yml`)
 fails any pull request that adds a `drizzle/*.sql` file containing `DROP TABLE`,
 `DROP COLUMN`, `DROP SCHEMA`, `TRUNCATE`, `DELETE FROM`, or a column type change
 (`ALTER COLUMN ... TYPE` / `SET DATA TYPE`), or a file it cannot read as SQL.
