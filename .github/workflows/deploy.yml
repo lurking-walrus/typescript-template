@@ -128,7 +128,7 @@ jobs:
           # which is why every sst.config.ts in this fleet pins that region.
           aws-region: us-east-1
 
-      - uses: lurking-walrus/gh-automation/actions/guard-deploy-log@63ccffeae2b455699314c253ecf2993edd047b87
+      - uses: lurking-walrus/gh-automation/actions/guard-deploy-log@4012ccb4ae73fb3dbf38604f51f75c11f2938048
 
       - name: Apply database migrations
         env:

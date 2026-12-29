@@ -28,6 +28,6 @@ jobs:
       # name, so the required check does too. The pattern is this repository's
       # own list of deploy commands, added to the shared one: a new deploy
       # command (a script, `tofu apply`) goes here.
-      - uses: lurking-walrus/gh-automation/actions/deploy-guards@63ccffeae2b455699314c253ecf2993edd047b87
+      - uses: lurking-walrus/gh-automation/actions/deploy-guards@4012ccb4ae73fb3dbf38604f51f75c11f2938048
         with:
           extra-deploy-pattern: '(pnpm|npx|bunx)[[:space:]]+(exec[[:space:]]+)?sst[[:space:]]+(deploy|remove|secret)|pnpm[[:space:]]+(run[[:space:]]+)?db:deploy'
