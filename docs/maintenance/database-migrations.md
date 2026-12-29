@@ -120,7 +120,8 @@ A merge to main deploys on its own, and a rollback restores code, never data.
 So the `Destructive migration check` job (`.github/workflows/migration-safety.yml`)
 fails any pull request that adds a `drizzle/*.sql` file containing `DROP TABLE`,
 `DROP COLUMN`, `DROP SCHEMA`, `TRUNCATE`, `DELETE FROM`, or a column type change
-(`ALTER COLUMN ... TYPE` / `SET DATA TYPE`). Prefer an additive change (add the
+(`ALTER COLUMN ... TYPE` / `SET DATA TYPE`), or a file it cannot read as SQL.
+Words in comments do not count. Prefer an additive change (add the
 new column, backfill, switch the code, drop the old one in a later release). When
 the loss is intended, add the `destructive-migration` label to the pull request;
 the check re-runs and passes with warnings.
