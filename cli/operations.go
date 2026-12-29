@@ -10,9 +10,10 @@ import (
 // Each operation is one call to the app's /api/v1, and becomes both a CLI
 // command and an MCP tool.
 //
-// To add one (docs/setup/cli.md, "Add a command end to end"): write the
-// command function and the /api/v1 route on the server, then append an
-// operation here and a test in operations_test.go.
+// To add one (docs/setup/cli.md, "Add an operation end to end"): define it in
+// the server's operation registry with an `http` address, which serves it
+// under /api/v1 with no route to write, then append an operation here and a
+// test in operations_test.go.
 var operations = []clikit.Operation{
 	{
 		Command:     "me",
