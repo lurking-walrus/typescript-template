@@ -55,8 +55,10 @@ stuck PR so it regenerates against the healthy base.
 ## The release-age check (pnpm 11+)
 
 pnpm rejects a lockfile entry published less than 24 hours ago
-(`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`), on frozen installs too. Wait until
-the release is a day old and re-run; do not add an exclusion.
+(`ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION`), on frozen installs too. Our own
+`@kornorg/*` packages are exempt (`minimumReleaseAgeExclude` in
+`pnpm-workspace.yaml`). For anything else, wait until the release is a day old
+and re-run; do not add an exclusion.
 
 ## Two YAML documents
 
