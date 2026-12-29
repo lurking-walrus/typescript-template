@@ -44,7 +44,7 @@ Each is inert until configured; add keys to `.env`:
 
 - **Google / Apple login** → [auth-setup.md](./auth-setup.md)
 - **Stripe billing** → [stripe.md](./stripe.md)
-- **Real email** → set `AWS_REGION` + `EMAIL_FROM` (verified SES identity)
+- **Real email** → set `EMAIL_FROM` (verified SES identity), and `AWS_REGION` outside Lambda
 - **Neon (deployed DB)** → [database.md](./database.md)
 - **Deploy** → [deployment.md](./deployment.md)
 - **Mobile app** (run it, or remove it) → [mobile.md](./mobile.md)

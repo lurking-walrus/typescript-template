@@ -33,7 +33,8 @@ run before shipping. Read alongside the ADRs it links.
 3. OAuth redirect URIs registered with Google/Apple match `<APP_URL>/api/auth/callback/<provider>`.
 4. Stripe webhook endpoint added in the Stripe dashboard with a **production**
    signing secret (test-mode `whsec_` won't verify live events).
-5. Email verification is required in production — confirm `AWS_REGION` is set and
+5. Email verification is required in production — confirm that `AWS_REGION` is
+   available (Lambda sets it; set it yourself only on another host) and that
    `EMAIL_FROM` is a verified SES identity so users can actually verify. Walk
    the SES hardening checklist in `docs/setup/aws-ses.md` (DKIM/SPF/DMARC,
    least-privilege IAM, bounce/complaint handling).
