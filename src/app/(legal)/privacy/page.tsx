@@ -81,10 +81,12 @@ export default function PrivacyPage() {
 					Service providers who process data on our behalf (e.g. hosting/infrastructure, Stripe for
 					billing, our email provider for transactional email).
 				</li>
-				<li>
-					AI providers, when you use an AI feature — currently: {c.aiSubprocessors.join(", ")} (see{" "}
-					<Link href="/ai-disclosure">AI Disclosure</Link> for what's sent and why).
-				</li>
+				{c.aiSubprocessors.length > 0 && (
+					<li>
+						AI providers, when you use an AI feature — currently: {c.aiSubprocessors.join(", ")}{" "}
+						(see <Link href="/ai-disclosure">AI Disclosure</Link> for what's sent and why).
+					</li>
+				)}
 				<li>
 					Law enforcement or other parties when required by law, or to protect the rights, safety,
 					or property of us or others.
