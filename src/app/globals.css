@@ -53,3 +53,21 @@ body {
 	color: var(--foreground);
 	font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/* On top of @kornorg/legal's styles for the legal pages. */
+@layer components {
+	.legal-prose ul > li + li {
+		margin-top: 0.25rem;
+	}
+	.legal-prose a:hover {
+		color: var(--foreground);
+	}
+	/* The whole line is the link, not only its words. */
+	.legal-back {
+		display: block;
+	}
+	.legal-back:hover {
+		color: var(--foreground);
+		text-decoration: underline;
+	}
+}
