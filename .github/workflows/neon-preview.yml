@@ -1,81 +1,17 @@
 name: Neon preview branch
 
-# Gives every PR its own Neon database branch — an instant copy of prod — and
-# runs this app's Drizzle migrations against it, so a broken migration shows
-# up on the PR instead of in production.
-#
-# No-ops entirely until Neon is provisioned: set the `NEON_PROJECT_ID` repo
-# variable (Settings → Secrets and variables → Actions → Variables) and the
-# `NEON_API_KEY` repo secret. See the provision-app skill / docs/setup/database.md.
-
+# Set the NEON_PROJECT_ID variable and NEON_API_KEY secret to turn this on; see
+# docs/setup/database.md.
 on:
   pull_request:
-    types:
-      - opened
-      - reopened
-      - synchronize
-      - closed
+    types: [opened, reopened, synchronize, closed]
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-
-permissions:
-  contents: read
+# No workflow-level concurrency: the shared jobs take turns per pull request.
 jobs:
-  branch:
-    name: Create branch + migrate
-    if: vars.NEON_PROJECT_ID != '' && github.event.action != 'closed' && github.actor != 'dependabot[bot]'
-    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+  neon-preview:
     permissions:
       contents: read
       pull-requests: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version-file: .nvmrc
-          cache: ${{ (vars.USE_SELF_HOSTED_RUNNER == 'false' || !github.event.repository.private) && 'pnpm' || '' }}
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Get expiration date (14 days from now)
-        run: echo "EXPIRES_AT=$(date -u --date '+14 days' +'%Y-%m-%dT%H:%M:%SZ')" >> "$GITHUB_ENV"
-
-      - name: Create Neon branch
-        id: neon
-        uses: neondatabase/create-branch-action@72ed4f69a12b6be9c16aebfad893f6a21e9aba8b # v6.4.0
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch_name: preview/pr-${{ github.event.number }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-          expires_at: ${{ env.EXPIRES_AT }}
-
-      - name: Apply migrations to preview branch
-        run: pnpm exec drizzle-kit migrate
-        env:
-          DATABASE_URL: ${{ steps.neon.outputs.db_url_with_pooler }}
-
-      - name: Comment schema diff on PR
-        uses: neondatabase/schema-diff-action@80cfa8521628e890015b60f5291a7738926617dc # v1
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          compare_branch: preview/pr-${{ github.event.number }}
-          api_key: ${{ secrets.NEON_API_KEY }}
-
-  cleanup:
-    name: Delete preview branch
-    if: vars.NEON_PROJECT_ID != '' && github.event.action == 'closed'
-    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
-    steps:
-      - name: Delete Neon branch
-        uses: neondatabase/delete-branch-action@4468d825d5a88ef4012f1705a82f02ec3072f776 # v3
-        with:
-          project_id: ${{ vars.NEON_PROJECT_ID }}
-          branch: preview/pr-${{ github.event.number }}
-          api_key: ${{ secrets.NEON_API_KEY }}
+    uses: lurking-walrus/gh-automation/.github/workflows/neon-preview.yml@e216b3816169ccf95a6ad89718cd4bd9215af5b4 # gh-automation#61 branch
+    secrets:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
