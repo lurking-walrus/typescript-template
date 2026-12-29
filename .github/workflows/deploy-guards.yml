@@ -1,10 +1,14 @@
 name: Deploy guards
 
 # Every merge into main deploys to production with nobody watching
-# (lurking-walrus/infra#31). This check stops a pull request that would let an
-# unattended deploy print a secret into the Actions log. It is cheap, runs on
-# every pull request with no path filter, and reruns when a label is added or
-# removed, like the Destructive migration check in migration-safety.yml.
+# (lurking-walrus/infra#31), so nothing a person would have caught at deploy
+# time can be left to a person. These checks stop a pull request that would let
+# an unattended deploy print a secret into the Actions log, or destroy data.
+#
+# Both jobs run on every pull request with no path filter, and again when a
+# label is added or removed. Both are required status checks, so their names
+# must not change without the branch rules, and neither may be given an `if:`:
+# GitHub counts a skipped job as passed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -31,3 +35,46 @@ jobs:
       - uses: lurking-walrus/gh-automation/actions/deploy-guards@4012ccb4ae73fb3dbf38604f51f75c11f2938048
         with:
           extra-deploy-pattern: '(pnpm|npx|bunx)[[:space:]]+(exec[[:space:]]+)?sst[[:space:]]+(deploy|remove|secret)|pnpm[[:space:]]+(run[[:space:]]+)?db:deploy'
+
+  # A new migration that drops, truncates, deletes or retypes data, or cannot be
+  # read as SQL, passes only when the pull request carries the
+  # `destructive-migration` label: the explicit "yes, I mean it" for a change
+  # that a rollback cannot undo.
+  destructive-migration:
+    name: Destructive migration check
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      # The check lives in gh-automation (scripts/deploy-guards/), so one tested
+      # version reaches every app. It checks the repository out itself.
+      - uses: lurking-walrus/gh-automation/actions/check-migrations@4012ccb4ae73fb3dbf38604f51f75c11f2938048
+        with:
+          migrations-path: "drizzle/*.sql"
+
+      # Kept beside the shared log check above, which lets some Lambda calls
+      # through that this one stops: a `# deploy-log-ok:` line, a call inside or
+      # after some multi-line array literals, and one after a `/* */` comment.
+      - name: No AWS Lambda create or update call that prints its response
+        run: |
+          set -euo pipefail
+          # Matches `aws lambda ...` and wrappers such as `"${AWS[@]}" lambda ...`.
+          call='lambda[[:space:]]+(create-function|update-function-code|update-function-configuration)'
+          bad=0
+          while IFS= read -r file; do
+            # Join backslash-continued lines, so a --query on a later line
+            # counts, and skip comment lines.
+            hits="$(awk -v call="$call" '
+              { if (sub(/\\$/, "")) { buf = buf $0 " "; next }
+                line = buf $0; buf = ""
+                if (line ~ /^[[:space:]]*(#|\/\/|\*)/) next
+                if (line ~ call && line !~ /--query/ && line !~ /(&>|>&|1?>)[[:space:]]*\/dev\/null/) print FNR }
+            ' "$file")"
+            for n in $hits; do
+              echo "::error file=${file},line=${n}::This AWS Lambda create or update call prints its full response, which includes the function's environment variables. Add --query FunctionArn --output text, or send the output to /dev/null."
+              bad=1
+            done
+          done < <(git grep -lE "$call" -- .github scripts '*.sh' '*.bash' Makefile || true)
+          if [ "$bad" = 1 ]; then
+            exit 1
+          fi
+          echo "No AWS Lambda create or update call in a script or workflow prints its response."
