@@ -34,7 +34,7 @@ Plus:
 
 ## For apps copied from this template
 
-1. Replace `src/content/legal/config.ts` with your own entity name, address/contact channel, governing-law venue, dates, and AI provider list. `pnpm test` fails while a placeholder is left (`src/__tests__/legal.test.ts`); only the template itself, by its package name, is let through.
+1. Replace `src/content/legal/config.ts` with your own entity name, address/contact channel, governing-law venue, dates, and AI provider list. `pnpm test` fails while a placeholder is left (`src/__tests__/legal.test.ts`); only the template itself, by its package name, is let through. Name every provider the app really sends data to, not only the AI ones: the template can use Stripe, AWS (hosting and SES), Neon, Anthropic, OpenAI, Cloudflare Turnstile and Google or Apple sign-in. `aiSubprocessors` fills in the AI names (while it is empty, the Privacy Policy leaves AI providers out of its sharing list, so fill it in before turning on an AI feature); the rest is page text, which the owner approves, with a `LEGAL_VERSION` bump.
 2. Run the launch checklist in [`docs/legal/product-terms.md`](./legal/product-terms.md#launch-checklist), and have all five pages reviewed by counsel for your own entity and jurisdictional footprint as soon as you can, before launch for anything that handles health data, serves children, or gives financial guidance.
 3. Decide whether you need a **GDPR/UK GDPR Article 27 representative** — relevant if you have a meaningful EU/UK user base, since a public deployment doesn't geofence itself.
 4. Decide whether you want a mandatory-arbitration / class-action-waiver clause in the ToS. Deliberately left out as a business decision, not a default.
