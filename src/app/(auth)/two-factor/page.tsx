@@ -1,8 +1,8 @@
+import { safeNextPath } from "@kornorg/auth/client";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TwoFactorChallenge } from "@/components/two-factor/two-factor-challenge";
 import { getSession } from "@/lib/auth/session";
-import { safeNextPath } from "@/lib/auth/two-factor-page";
 
 export const metadata: Metadata = { title: "Two-factor sign-in" };
 

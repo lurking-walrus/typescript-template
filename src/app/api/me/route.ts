@@ -1,5 +1,5 @@
 import { meResponseSchema } from "@app/shared/api";
-import { withApiSession } from "@/lib/auth/api-session";
+import { withApiSession } from "@/lib/auth/session";
 
 /** The signed-in user. Contract: `ME_PATH` / `meResponseSchema` in @app/shared/api. */
 export const GET = withApiSession((_request, { user }) =>

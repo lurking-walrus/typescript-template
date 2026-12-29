@@ -27,7 +27,7 @@ list known gaps in these pages.
 Plus:
 
 - `src/content/legal/config.ts` — company info and governing law in one place. `LEGAL_VERSION` is defined in `shared/src/legal.ts` (re-exported by `config.ts`).
-- Sign-up requires an explicit ToS/Privacy checkbox, enforced server-side in `src/lib/auth.ts` (not just client-side), and the accepted version + timestamp is stored on the `user` row.
+- Sign-up requires an explicit ToS/Privacy checkbox, enforced server-side by `@kornorg/auth` (not just client-side), and the accepted version + timestamp is stored on the `user` row.
 - `<AiDisclosureNotice>` (`src/components/ai-disclosure-notice.tsx`) — drop into any AI-facing feature's UI so the disclosure is at the point of use.
 - `NEXT_PUBLIC_AI_FEATURES_ENABLED` — gates the AI Disclosure footer link; flip on once you ship an AI feature.
 - The cookie notice is `@kornorg/legal`'s banner, configured in `src/content/legal/consent.tsx` with no categories: a notice, not a consent choice. The footer links, the page frame and the disclosure notice come from the same package.

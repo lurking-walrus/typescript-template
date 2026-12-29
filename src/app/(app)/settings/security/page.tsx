@@ -1,20 +1,20 @@
+import { hasPasswordLogin } from "@kornorg/auth";
+import { sessionIsFresh, twoFactorIsOn } from "@kornorg/auth/client";
 import { Card } from "@kornorg/design-system";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteAccount } from "@/components/account/delete-account";
 import { TwoFactorManager } from "@/components/two-factor/two-factor-manager";
+import { db } from "@/db";
 import { env } from "@/env";
-import { sessionIsFresh } from "@/lib/auth/account-deletion-rules";
 import { getSession, requireUser } from "@/lib/auth/session";
-import { hasPasswordLogin } from "@/lib/auth/two-factor-account";
-import { twoFactorIsOn } from "@/lib/auth/two-factor-policy";
 
 export const metadata: Metadata = { title: "Security" };
 
 /** Settings → Security: two-factor sign-in (ADR-0030) and account deletion (ADR-0031). */
 export default async function SecuritySettingsPage() {
 	const user = await requireUser({ next: "/settings/security" });
-	const hasPassword = await hasPasswordLogin(user.id);
+	const hasPassword = await hasPasswordLogin(db, user.id);
 	const session = await getSession();
 	const sessionCreatedAt = session ? new Date(session.session.createdAt).getTime() : 0;
 

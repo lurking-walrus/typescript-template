@@ -5,8 +5,14 @@ The template ships the role list and permission map (`src/lib/auth/permissions.t
 person, and `can()` lets a signed-in user do everything to their own. Turn them on only when an
 app needs several people to share data.
 
-The code below was run against the template when this guide was written. It is not compiled by
-CI, so read the type errors and failing tests after you paste it.
+> **Blocked on a package release.** `createAuth()` in `@kornorg/auth` 0.2.0 can't host
+> better-auth's organization plugin: its database adapter knows only its own tables
+> ([lurking-walrus/auth#17](https://github.com/lurking-walrus/auth/issues/17)). Take a
+> release that fixes it first.
+
+The code for steps 3 to 6 was type-checked and tested against the template when this guide was
+written; the plugin itself (step 2) has not run against `createAuth()`. None of it is compiled
+by CI.
 
 ## 1. The flag
 
@@ -15,13 +21,17 @@ your app, and update the "is off in the template" test beside it.
 
 ## 2. better-auth's plugin
 
-`src/lib/auth/organizations.ts`:
+Create `src/lib/auth/organizations.ts`:
 
 ```ts
+import { AccountDeletionBlockedError } from "@kornorg/auth";
+import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@kornorg/auth/client";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { organization } from "better-auth/plugins/organization";
-import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "./two-factor-policy";
+import { eq, inArray } from "drizzle-orm";
+import type { db as appDb } from "@/db";
+import * as schema from "@/db/schema";
 
 export function organizationPlugins(options: { requireTwoFactor: boolean }) {
 	const twoFactorGate = {
@@ -42,22 +52,81 @@ export function organizationPlugins(options: { requireTwoFactor: boolean }) {
 	} satisfies BetterAuthPlugin;
 	return [twoFactorGate, organization({ requireEmailVerificationOnInvitation: true })];
 }
+
+type Database = Pick<typeof appDb, "select">;
+
+/**
+ * The organizations only this account belongs to. Refuses while the account is the only owner
+ * of one that others belong to: deleting it would leave them without an owner. Call it before
+ * anything is deleted, billing included.
+ */
+export async function soloOrganizations(database: Database, userId: string): Promise<string[]> {
+	const rows = await database
+		.select({
+			organizationId: schema.member.organizationId,
+			userId: schema.member.userId,
+			role: schema.member.role,
+		})
+		.from(schema.member)
+		.where(
+			inArray(
+				schema.member.organizationId,
+				database
+					.select({ id: schema.member.organizationId })
+					.from(schema.member)
+					.where(eq(schema.member.userId, userId)),
+			),
+		);
+	const isOwner = (role: string) => role.split(",").includes("owner");
+	const solo: string[] = [];
+	for (const id of new Set(rows.map((row) => row.organizationId))) {
+		const members = rows.filter((row) => row.organizationId === id);
+		const others = members.filter((row) => row.userId !== userId);
+		if (others.length === 0) solo.push(id);
+		else if (
+			!others.some((row) => isOwner(row.role)) &&
+			members.some((row) => row.userId === userId && isOwner(row.role))
+		) {
+			throw new AccountDeletionBlockedError(
+				"You're the only owner of an organization that has other members. Make one of them an owner first.",
+			);
+		}
+	}
+	return solo;
+}
 ```
 
-The gate matters: the plugin knows nothing about two-factor, so without it an account that
-still has to add an authenticator could manage an organization.
+The two-factor gate matters: the plugin knows nothing about two-factor, so without it an
+account that still has to add an authenticator could manage an organization.
 
-In `src/lib/auth.ts`, add `...organizationPlugins({ requireTwoFactor: env.REQUIRE_TWO_FACTOR })`
-to `plugins` (before `nextCookies()`), and `organization`, `member` and `invitation` from
-`schema` to the `drizzleAdapter` schema. Give `organization()` a `sendInvitationEmail` that
-calls `sendEmail()`. An organization invitation doesn't create an account: while sign-up is
-closed, a new person also needs a sign-up invitation (`pnpm invite:create`).
+In `authOptions()` (`src/lib/auth-options.ts`), add
+`plugins: organizationPlugins({ requireTwoFactor: env.REQUIRE_TWO_FACTOR })` and
+`schema: { session, organization, member, invitation }`. Give `organization()` a
+`sendInvitationEmail` that calls `sendEmail()`. An organization invitation doesn't create an
+account: while sign-up is closed, a new person also needs a sign-up invitation
+(`pnpm invite:create`).
 
 ## 3. Tables
 
-Add to `src/db/schema.ts`, and add
-`activeOrganizationId: text("active_organization_id")` to the `session` table (the plugin
-requires the column):
+Add to `src/db/schema.ts` (import what the builders need):
+
+```ts
+// The package's table plus the column better-auth's organization plugin needs. A local export
+// takes the name over from the line above.
+export const session = pgTable("session", {
+	id: text("id").primaryKey(),
+	expiresAt: timestamp("expires_at").notNull(),
+	token: text("token").notNull().unique(),
+	createdAt: timestamp("created_at").notNull(),
+	updatedAt: timestamp("updated_at").notNull(),
+	ipAddress: text("ip_address"),
+	userAgent: text("user_agent"),
+	userId: text("user_id")
+		.notNull()
+		.references(() => user.id, { onDelete: "cascade" }),
+	activeOrganizationId: text("active_organization_id"),
+});
+```
 
 ```ts
 export const organization = pgTable("organization", {
@@ -116,85 +185,49 @@ Then `pnpm db:generate --name organizations` and commit the migration.
 ## 4. Account deletion
 
 An organization has no user key, so deleting an account would leave it behind, or leave a
-shared one with no owner. In `src/lib/auth/account-purge.ts`, widen `Database` to
-`Pick<typeof appDb, "delete" | "select">`, import `inArray` and `AccountDeletionBlockedError`
-(from `./account-deletion`), and add:
+shared one with no owner. `soloOrganizations()` (step 2) refuses the second case. Call it
+before billing is cancelled, in `src/lib/auth-options.ts`:
 
 ```ts
-/**
- * The organizations only this account belongs to. Refuses while the account is the only owner
- * of one that others belong to: deleting it would leave them without an owner. Call it before
- * anything is deleted, billing included.
- */
-export async function soloOrganizations(database: Database, userId: string): Promise<string[]> {
-	const rows = await database
-		.select({
-			organizationId: schema.member.organizationId,
-			userId: schema.member.userId,
-			role: schema.member.role,
-		})
-		.from(schema.member)
-		.where(
-			inArray(
-				schema.member.organizationId,
-				database
-					.select({ id: schema.member.organizationId })
-					.from(schema.member)
-					.where(eq(schema.member.userId, userId)),
-			),
-		);
-	const isOwner = (role: string) => role.split(",").includes("owner");
-	const solo: string[] = [];
-	for (const id of new Set(rows.map((row) => row.organizationId))) {
-		const members = rows.filter((row) => row.organizationId === id);
-		const others = members.filter((row) => row.userId !== userId);
-		if (others.length === 0) solo.push(id);
-		else if (
-			!others.some((row) => isOwner(row.role)) &&
-			members.some((row) => row.userId === userId && isOwner(row.role))
-		) {
+export async function deleteAccountData(account: { id: string; email: string }): Promise<void> {
+	// Refuses before billing or any row is touched.
+	const solo = await soloOrganizations(db, account.id);
+	if (isBillingEnabled) {
+		try {
+			await deleteStripeCustomerFor(account.id);
+		} catch {
 			throw new AccountDeletionBlockedError(
-				"You're the only owner of an organization that has other members. Make one of them an owner first.",
+				"Your subscription couldn't be cancelled, so the account wasn't deleted. Try again in a minute, or contact support.",
 			);
 		}
 	}
-	return solo;
+	// Support messages may come from signed-out visitors, so they carry an email, not a user id.
+	if (solo.length > 0) await db.delete(organization).where(inArray(organization.id, solo));
+	await db.delete(invitation).where(eq(invitation.email, account.email.toLowerCase()));
+	await db.delete(supportRequest).where(eq(supportRequest.email, account.email.toLowerCase()));
 }
 ```
 
-Add to `EXPLICITLY_PURGED`:
-
-```ts
-	organization:
-		"Shared by its members, so no user key. One whose only member is the account goes; a sole owner of a shared one must hand it over first.",
-```
-
-In `purgeAccountRows`, before the user row goes:
-
-```ts
-	const solo = await soloOrganizations(database, account.id);
-	if (solo.length > 0) {
-		await database.delete(schema.organization).where(inArray(schema.organization.id, solo));
-	}
-	await database.delete(schema.invitation).where(eq(schema.invitation.email, email));
-```
-
-In `src/lib/auth.ts`, make `await soloOrganizations(db, account.id);` the **first** line of
-`deleteAccountData`, so a refusal comes before billing is cancelled.
+In `src/__tests__/account-purge.test.ts`, add `organization` to `explicitlyPurged` with why,
+seed an organization and a membership for the deleted account, and give the billing test a
+database.
 
 ## 5. A scope for organization operations
 
 `src/operations/organization-scope.ts`:
 
 ```ts
+import {
+	needsTwoFactorSetup,
+	ROLE_REQUIRED_MESSAGE,
+	TWO_FACTOR_REQUIRED_MESSAGE,
+} from "@kornorg/auth/client";
 import { type AuthorizeRequest, defineScope, OperationError } from "@kornorg/operations";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { member } from "@/db/schema";
 import { env } from "@/env";
 import { can, type Permission } from "@/lib/auth/permissions";
-import { ROLE_REQUIRED_MESSAGE } from "@/lib/auth/roles";
-import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/two-factor-policy";
 import type { AppContext } from "./scope";
 
 export type OrganizationContext = AppContext & { organizationId: string };

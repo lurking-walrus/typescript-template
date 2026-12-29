@@ -77,7 +77,6 @@ for (const file of [
 	"src/operations/registry.ts",
 	"src/__tests__/tenant-isolation.specs.ts",
 	"src/__tests__/rename-app.test.ts",
-	"src/lib/auth/account-deletion.test.ts",
 ]) {
 	edit(file, (text) => {
 		const kept = [];
@@ -99,6 +98,11 @@ for (const file of [
 		// Drop the Link import if nothing else on the dashboard links anywhere.
 		if (/^import Link from "next\/link";$/m.test(out) && !/<Link\b/.test(out)) {
 			out = out.replace(/^import Link from "next\/link";\n/m, "");
+		}
+		// And the schema's column builders: with the auth and billing tables coming from
+		// packages, only the CLI tables are defined here.
+		if (file === "src/db/schema.ts" && !/\bpgTable\(/.test(out)) {
+			out = out.replace(/^import \{[^}]*\} from "drizzle-orm\/pg-core";\n/m, "");
 		}
 		return out;
 	});

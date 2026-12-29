@@ -32,5 +32,7 @@ of it stands.
 
 - An app without organizations changes nothing: no migration, no new endpoint.
 - The guide's code isn't compiled by CI, so it can drift from better-auth.
+- Since [ADR-0036](./0036-auth-package.md), the plugin needs a release of `@kornorg/auth`
+  that accepts its tables ([auth#17](https://github.com/lurking-walrus/auth/issues/17)).
 - If several apps turn organizations on, move the plugin and tables into `@kornorg/auth`
   ([#167](https://github.com/lurking-walrus/typescript-template/issues/167)).
