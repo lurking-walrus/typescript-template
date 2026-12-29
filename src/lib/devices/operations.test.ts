@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cliSession } from "@/db/schema";
-import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { insertUser, setupTestDb, type TestDb } from "@/db/test-db";
 import { sha256Hex } from "@/lib/cli/oauth";
 import { authenticateAccessToken } from "@/lib/cli/sessions";
 import type { AppContext } from "@/operations/scope";
@@ -38,8 +38,8 @@ async function device(userId: string, name: string) {
 
 const isSignedIn = async (token: string) => (await authenticateAccessToken(token)) !== null;
 
-beforeAll(async () => {
-	testDb.db = await createTestDb();
+setupTestDb(async (created) => {
+	testDb.db = created;
 	ada = await insertUser(testDb.db, "ada@example.com");
 	bob = await insertUser(testDb.db, "bob@example.com");
 });

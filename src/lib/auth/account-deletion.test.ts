@@ -3,10 +3,10 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 import { getTableConfig } from "drizzle-orm/pg-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/test-db";
+import { setupTestDb, type TestDb } from "@/db/test-db";
 import {
 	type AccountDeletionOptions,
 	accountDeletion,
@@ -324,9 +324,12 @@ describe("the rules", () => {
 
 describe("deleting an account (ADR-0031)", () => {
 	let db: TestDb;
-	beforeEach(async () => {
-		db = await createTestDb();
-	});
+	setupTestDb(
+		(created) => {
+			db = created;
+		},
+		{ each: true },
+	);
 
 	it("removes every row naming the account and nothing of anyone else's", async () => {
 		const auth = build(db);

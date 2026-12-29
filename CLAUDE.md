@@ -323,7 +323,7 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
    `pageInput` and `page()`.
 3. **CLI command**: append an `operation` to `cli/operations.go`.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
-5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `createTestDb()`
+5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `setupTestDb()`
    (PGlite), a Go test in `cli/operations_test.go` with the fake server; extend
    `e2e/cli.spec.ts` for flows that matter end to end.
 

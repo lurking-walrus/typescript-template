@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
-import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { insertUser, setupTestDb, type TestDb } from "@/db/test-db";
 import { assertOwnedRefs, NotOwnedError, type OwnedTable, ownedBy } from "./ownership";
 
 /** Ownership helpers against real Postgres (PGlite), using the subscription table as the example. */
@@ -10,8 +10,8 @@ describe("ownership (ADR-0031)", () => {
 	let db: TestDb;
 	let alice: string;
 	let bob: string;
-	beforeAll(async () => {
-		db = await createTestDb();
+	setupTestDb(async (created) => {
+		db = created;
 		alice = await insertUser(db, "alice@example.com");
 		bob = await insertUser(db, "bob@example.com");
 		for (const [id, userId] of [
