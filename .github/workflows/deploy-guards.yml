@@ -32,7 +32,7 @@ jobs:
       # name, so the required check does too. The pattern is this repository's
       # own list of deploy commands, added to the shared one: a new deploy
       # command (a script, `tofu apply`) goes here.
-      - uses: lurking-walrus/gh-automation/actions/deploy-guards@4012ccb4ae73fb3dbf38604f51f75c11f2938048
+      - uses: lurking-walrus/gh-automation/actions/deploy-guards@f276d33a348271d7bbf0b006ec5abdbaabb6f3d1
         with:
           extra-deploy-pattern: '(pnpm|npx|bunx)[[:space:]]+(exec[[:space:]]+)?sst[[:space:]]+(deploy|remove|secret)|pnpm[[:space:]]+(run[[:space:]]+)?db:deploy'
 
@@ -47,34 +47,6 @@ jobs:
     steps:
       # The check lives in gh-automation (scripts/deploy-guards/), so one tested
       # version reaches every app. It checks the repository out itself.
-      - uses: lurking-walrus/gh-automation/actions/check-migrations@4012ccb4ae73fb3dbf38604f51f75c11f2938048
+      - uses: lurking-walrus/gh-automation/actions/check-migrations@f276d33a348271d7bbf0b006ec5abdbaabb6f3d1
         with:
           migrations-path: "drizzle/*.sql"
-
-      # Kept beside the shared log check above, which lets some Lambda calls
-      # through that this one stops: a `# deploy-log-ok:` line, a call inside or
-      # after some multi-line array literals, and one after a `/* */` comment.
-      - name: No AWS Lambda create or update call that prints its response
-        run: |
-          set -euo pipefail
-          # Matches `aws lambda ...` and wrappers such as `"${AWS[@]}" lambda ...`.
-          call='lambda[[:space:]]+(create-function|update-function-code|update-function-configuration)'
-          bad=0
-          while IFS= read -r file; do
-            # Join backslash-continued lines, so a --query on a later line
-            # counts, and skip comment lines.
-            hits="$(awk -v call="$call" '
-              { if (sub(/\\$/, "")) { buf = buf $0 " "; next }
-                line = buf $0; buf = ""
-                if (line ~ /^[[:space:]]*(#|\/\/|\*)/) next
-                if (line ~ call && line !~ /--query/ && line !~ /(&>|>&|1?>)[[:space:]]*\/dev\/null/) print FNR }
-            ' "$file")"
-            for n in $hits; do
-              echo "::error file=${file},line=${n}::This AWS Lambda create or update call prints its full response, which includes the function's environment variables. Add --query FunctionArn --output text, or send the output to /dev/null."
-              bad=1
-            done
-          done < <(git grep -lE "$call" -- .github scripts '*.sh' '*.bash' Makefile || true)
-          if [ "$bad" = 1 ]; then
-            exit 1
-          fi
-          echo "No AWS Lambda create or update call in a script or workflow prints its response."
