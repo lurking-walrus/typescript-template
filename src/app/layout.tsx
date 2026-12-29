@@ -1,6 +1,7 @@
 import { ConsentBanner, ConsentProvider } from "@kornorg/legal/client";
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { FontPreload } from "@/components/font-preload";
 import { SiteFooter } from "@/components/site-footer";
 import { bannerText, consentConfig } from "@/content/legal/consent";
 import { THEME_INIT } from "@/lib/theme-init";
@@ -41,6 +42,7 @@ export default async function RootLayout({
 				<script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
 			</head>
 			<body className="min-h-full flex flex-col">
+				<FontPreload />
 				<ConsentProvider config={consentConfig}>
 					{children}
 					<SiteFooter />
