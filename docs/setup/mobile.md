@@ -90,7 +90,7 @@ The order keeps both clients on one contract. `/api/me` is the worked example.
    );
    ```
 
-   `withApiSession()` (`src/lib/auth/api-session.ts`) answers 401 without a
+   `withApiSession()` (`src/lib/auth/session.ts`) answers 401 without a
    session and marks responses `private, no-store`. Parsing with the response
    schema strips fields the contract doesn't name. Authorize access to the
    specific records too, not only the session. `src/proxy.ts` does not run on

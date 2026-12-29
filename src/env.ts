@@ -56,7 +56,7 @@ export const env = createEnv({
 		NEXT_PUBLIC_APPLE_ENABLED: z.stringbool().default(false),
 		// Anyone may create an account. Off by default: then sign-up needs an invitation
 		// (`pnpm invite:create`), except for a new install's first account
-		// (src/lib/auth/hardening.ts).
+		// (`@kornorg/auth`).
 		NEXT_PUBLIC_SIGNUP_ENABLED: z.stringbool().default(false),
 		// Surface the AI Disclosure footer link + <AiDisclosureNotice> once this
 		// app actually has an AI-facing feature. See src/app/(legal)/ai-disclosure.

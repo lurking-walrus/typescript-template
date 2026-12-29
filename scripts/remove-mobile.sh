@@ -53,17 +53,16 @@ edit("pnpm-workspace.yaml", (text) =>
 	text.replace(/^[ \t]*-[ \t]*(["']?)mobile\1[ \t]*(#.*)?\r?\n/m, ""),
 );
 
-// Same export names as the real module, so src/lib/auth.ts needs no change.
+// Same export name as the real module, so src/lib/auth-options.ts needs no change.
 const authModule = "src/lib/auth/mobile.ts";
 edit(
 	authModule,
-	() => `/**
- * Web-only project: the mobile app was removed (scripts/remove-mobile.sh). These
- * empty lists keep src/lib/auth.ts unchanged.
- */
-export const mobilePlugins = [] as const;
+	() => `import type { MobileOptions } from "@kornorg/auth";
 
-export const mobileTrustedOrigins: string[] = [];
+/** Web-only project: the mobile app was removed (scripts/remove-mobile.sh). */
+export function mobileFor(_nodeEnv: string): MobileOptions | undefined {
+	return undefined;
+}
 `,
 );
 

@@ -1,9 +1,8 @@
+import { roleOf, twoFactorIsOn } from "@kornorg/auth/client";
 import type { Operation } from "@kornorg/operations";
 import { revalidatePath } from "next/cache";
 import type { z } from "zod/v4";
-import { roleOf } from "@/lib/auth/roles";
 import { getSession } from "@/lib/auth/session";
-import { twoFactorIsOn } from "@/lib/auth/two-factor-policy";
 import { actionClient } from "@/lib/safe-action";
 import type { AppContext } from "./scope";
 

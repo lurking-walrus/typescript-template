@@ -1,12 +1,12 @@
 "use client";
 
-import { Button, Input, Label } from "@kornorg/design-system";
-import { useState } from "react";
 import {
 	ACCOUNT_DELETION_PATH,
 	DELETE_CONFIRMATION_WORD,
 	deletionRequestRefusal,
-} from "@/lib/auth/account-deletion-rules";
+} from "@kornorg/auth/client";
+import { Button, Input, Label } from "@kornorg/design-system";
+import { useState } from "react";
 import { authClient, signOut } from "@/lib/auth-client";
 
 /**

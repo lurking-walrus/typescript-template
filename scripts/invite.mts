@@ -4,21 +4,13 @@
  *   pnpm invite:create [email] [--days N] [--note "..."]
  *
  * Prints the code and a sign-up link once; only its SHA-256 is stored. With an email, only
- * that address can use it. Plain Node (no path aliases), so it repeats the few lines of
- * src/lib/auth/signup-invite.ts it needs; src/lib/auth/invite-script.test.ts keeps them equal.
+ * that address can use it. The code and its hash come from `@kornorg/auth`, as the server's do.
  */
-import { createHash, randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
+import { newInvite } from "@kornorg/auth";
 import { Pool } from "pg";
 
-const ALPHABET = "ABCDEFGHJKMNPQRSTVWXYZ23456789";
 const MAX_DAYS = 30;
-
-export function newInvite(): { code: string; codeHash: string } {
-	let raw = "";
-	for (let i = 0; i < 20; i++) raw += ALPHABET[randomInt(ALPHABET.length)];
-	const code = (raw.match(/.{5}/g) ?? [raw]).join("-");
-	return { code, codeHash: createHash("sha256").update(`signup-invite:${raw}`).digest("hex") };
-}
 
 async function main() {
 	const args = process.argv.slice(2);

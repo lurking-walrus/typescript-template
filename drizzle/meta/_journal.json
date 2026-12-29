@@ -43,6 +43,13 @@
       "when": 1798343558989,
       "tag": "0005_billing-package",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798534635127,
+      "tag": "0006_auth-tables-from-package",
+      "breakpoints": true
     }
   ]
 }

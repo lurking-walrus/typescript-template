@@ -8,12 +8,12 @@ run before shipping. Read alongside the ADRs it links.
 | Area | Control | Where |
 |------|---------|-------|
 | SQL injection | Drizzle parameterizes every query. **Never** build SQL by string concatenation; if you must use `sql`, use its tagged-template placeholders, never interpolate user input. | `src/db/` |
-| AuthN | better-auth: hashed passwords (scrypt), secure/httpOnly/sameSite session cookies, CSRF protection on auth routes. | `src/lib/auth.ts`, [ADR-0012](./adr/0012-auth-better-auth.md) |
-| Password quality | Length ≥ 12 + common-password blocklist (NIST 800-63B), enforced on the form **and** server-side (`before` hook) — client checks can be bypassed. | `shared/src/password.ts`, `shared/src/auth.ts` |
+| AuthN | better-auth: hashed passwords (scrypt), secure/httpOnly/sameSite session cookies, CSRF protection on auth routes. | `@kornorg/auth`, `src/lib/auth-options.ts`, [ADR-0012](./adr/0012-auth-better-auth.md), [ADR-0036](./adr/0036-auth-package.md) |
+| Password quality | Length ≥ 12 + common-password blocklist (NIST 800-63B), enforced on the form **and** server-side (`before` hook) — client checks can be bypassed. | `@kornorg/auth`, re-exported in `shared/src/` |
 | AuthZ | `requireUser()` in every protected page/action; the proxy cookie check is only an optimistic redirect, never the sole gate. | `src/lib/auth/session.ts`, `src/proxy.ts` |
-| API routes | App JSON routes check the session themselves (`withApiSession()`, `private, no-store`). better-auth's CSRF protection covers only `/api/auth/*`, so a state-changing app route must verify the request origin itself. | `src/lib/auth/api-session.ts` |
+| API routes | App JSON routes check the session themselves (`withApiSession()`, `private, no-store`). better-auth's CSRF protection covers only `/api/auth/*`, so a state-changing app route must verify the request origin itself. | `src/lib/auth/session.ts` |
 | Mobile deep links | The auth server trusts the app's URL scheme as an origin; `exp://` (Expo Go, matches any Expo project) is trusted in development only. | `src/lib/auth/mobile.ts`, [setup](./setup/mobile.md) |
-| Brute force | better-auth rate limiter enabled (stricter on auth paths). | `src/lib/auth.ts` |
+| Brute force | better-auth rate limiter enabled (stricter on auth paths). | `@kornorg/auth` |
 | Transport / headers | HSTS, `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`. | `next.config.ts`, [ADR-0009](./adr/0009-security-headers.md) |
 | XSS | Nonce-based CSP (strict in prod). | `src/proxy.ts`, [ADR-0014](./adr/0014-content-security-policy.md) |
 | Webhooks | Stripe signature verified against the raw body before any DB write. | `src/app/api/webhooks/stripe/route.ts` |

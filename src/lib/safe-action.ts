@@ -1,9 +1,13 @@
+import {
+	hasRole,
+	needsTwoFactorSetup,
+	ROLE_REQUIRED_MESSAGE,
+	TWO_FACTOR_REQUIRED_MESSAGE,
+} from "@kornorg/auth/client";
 import { OperationError } from "@kornorg/operations";
 import { createSafeActionClient, DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { env } from "@/env";
-import { hasRole, ROLE_REQUIRED_MESSAGE } from "@/lib/auth/roles";
 import { getSession } from "@/lib/auth/session";
-import { needsTwoFactorSetup, TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/two-factor-policy";
 
 /**
  * An OperationError is written for the person, so its message reaches the form. Any other

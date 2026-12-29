@@ -1,16 +1,14 @@
 /**
  * Give an account a role, or take it back (ADR-0031). Roles change only here: the app never
- * lets anyone set their own (`input: false` in src/lib/auth/user-fields.ts).
+ * lets anyone set their own (`@kornorg/auth`).
  *
  *   pnpm user:role <email> admin
  *   pnpm user:role <email> user
  *
- * The change applies on the account's next request. Plain Node (no path aliases), so it
- * repeats ROLES from src/lib/auth/roles.ts; src/lib/auth/roles.test.ts keeps them equal.
+ * The change applies on the account's next request.
  */
+import { ROLES } from "@kornorg/auth/client";
 import { Pool } from "pg";
-
-export const ROLES = ["user", "admin"] as const;
 
 async function main() {
 	const [emailArg, role] = process.argv.slice(2);

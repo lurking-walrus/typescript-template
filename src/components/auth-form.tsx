@@ -6,13 +6,13 @@ import {
 	passwordScore,
 	STRENGTH_LABELS,
 } from "@app/shared/password";
+import { TWO_FACTOR_PAGE } from "@kornorg/auth/client";
 import { Button, Checkbox, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
-import { TWO_FACTOR_PAGE } from "@/lib/auth/two-factor-page";
 import { signIn, signUp } from "@/lib/auth-client";
 
 const AFTER_AUTH = "/dashboard";

@@ -1,3 +1,4 @@
+import { ownedBy } from "@kornorg/auth";
 import {
 	decodeCursor,
 	OperationError,
@@ -10,7 +11,6 @@ import { and, desc, eq, gt, isNull, lt, or, type SQL } from "drizzle-orm";
 import { z } from "zod/v4";
 import { db } from "@/db";
 import { cliSession } from "@/db/schema";
-import { ownedBy } from "@/lib/auth/ownership";
 import { defineOperation } from "@/operations/scope";
 
 /**

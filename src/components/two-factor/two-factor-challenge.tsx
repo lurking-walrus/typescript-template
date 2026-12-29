@@ -1,9 +1,9 @@
 "use client";
 
+import { challengeIsOver, twoFactorErrorMessage } from "@kornorg/auth/client";
 import { Button, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useState } from "react";
-import { challengeIsOver, twoFactorErrorMessage } from "@/lib/auth/two-factor-page";
 import { authClient } from "@/lib/auth-client";
 
 /**
