@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cliSession } from "@/db/schema";
-import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { insertUser, setupTestDb, type TestDb } from "@/db/test-db";
 import { OOB_REDIRECT_URI, pkceChallenge } from "./oauth";
 import {
 	authenticateAccessToken,
@@ -32,8 +32,8 @@ async function signIn(userId: string, device = "Laptop"): Promise<TokenPair> {
 let ada: string;
 let bob: string;
 
-beforeAll(async () => {
-	testDb.db = await createTestDb();
+setupTestDb(async (created) => {
+	testDb.db = created;
 	ada = await insertUser(testDb.db, "ada@example.com");
 	bob = await insertUser(testDb.db, "bob@example.com");
 });

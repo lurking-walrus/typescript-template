@@ -2,10 +2,10 @@ import { createHmac } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/test-db";
+import { setupTestDb, type TestDb } from "@/db/test-db";
 import { hardenedAuthOptions } from "./hardening";
 import {
 	authenticatorLabel,
@@ -145,9 +145,12 @@ async function signUpAndEnrol(auth: Auth, db: TestDb, email: string) {
 
 describe("two-factor sign-in (typescript-template#161, ADR-0030)", () => {
 	let db: TestDb;
-	beforeEach(async () => {
-		db = await createTestDb();
-	});
+	setupTestDb(
+		(created) => {
+			db = created;
+		},
+		{ each: true },
+	);
 
 	it("turns on only after a code from the app is accepted, and stores secrets encrypted", async () => {
 		const auth = build(db);

@@ -1,10 +1,10 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
-import { createTestDb, type TestDb } from "@/db/test-db";
+import { setupTestDb, type TestDb } from "@/db/test-db";
 import { hardenedAuthOptions, PASSWORD_RESET_POLICY } from "./hardening";
 import { hashInviteCode, normalizeInviteCode } from "./signup-invite";
 import { createInvite } from "./signup-invite-store";
@@ -83,9 +83,12 @@ const users = async (db: TestDb) => (await db.select().from(schema.user)).map((u
 
 describe("sign-in hardening (typescript-template#161)", () => {
 	let db: TestDb;
-	beforeEach(async () => {
-		db = await createTestDb();
-	});
+	setupTestDb(
+		(created) => {
+			db = created;
+		},
+		{ each: true },
+	);
 
 	it("lets a new install's first account sign up, then needs an invitation", async () => {
 		const auth = build(db);

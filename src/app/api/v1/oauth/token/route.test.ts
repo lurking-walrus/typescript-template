@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { describe, expect, it, vi } from "vitest";
+import { insertUser, setupTestDb, type TestDb } from "@/db/test-db";
 import { handleApiRequest } from "@/lib/cli/api";
 import { CLI_CLIENT_ID } from "@/lib/cli/identity";
 import { pkceChallenge } from "@/lib/cli/oauth";
@@ -41,8 +41,8 @@ const me = (headers: Record<string, string>, init: RequestInit = {}) =>
 
 let userId: string;
 
-beforeAll(async () => {
-	testDb.db = await createTestDb();
+setupTestDb(async (created) => {
+	testDb.db = created;
 	userId = await insertUser(testDb.db, "ada@example.com");
 });
 

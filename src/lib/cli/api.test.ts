@@ -1,6 +1,6 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { cliSession } from "@/db/schema";
-import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
+import { insertUser, setupTestDb, type TestDb } from "@/db/test-db";
 import { handleApiRequest, openApiDocument } from "./api";
 import { sha256Hex } from "./oauth";
 
@@ -31,8 +31,8 @@ async function call(
 	return { status: response.status, headers: response.headers, body: await response.json() };
 }
 
-beforeAll(async () => {
-	testDb.db = await createTestDb();
+setupTestDb(async (created) => {
+	testDb.db = created;
 	userId = await insertUser(testDb.db, "ada@example.com");
 	const later = new Date(Date.now() + 3_600_000);
 	// The first two in the same millisecond, so paging depends on the id as well.
