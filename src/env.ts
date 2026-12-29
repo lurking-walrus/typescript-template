@@ -1,13 +1,19 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod/v4";
 
+const AUTH_SECRET_HELP =
+	"Needs at least 32 characters. Make one with `openssl rand -base64 32`. " +
+	"To replace one already in use, see docs/maintenance/shared-packages.md first.";
+
 export const env = createEnv({
 	server: {
 		// ---- Required ----
 		DATABASE_URL: z.url(),
 		NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-		// better-auth signing secret. Generate with: openssl rand -base64 32
-		BETTER_AUTH_SECRET: z.string().min(1),
+		// better-auth signing secret, at least 32 characters (createAuth() refuses less).
+		// `pnpm bootstrap` writes one; or: openssl rand -base64 32. Don't replace a short one
+		// that is in use: docs/maintenance/shared-packages.md.
+		BETTER_AUTH_SECRET: z.string({ error: AUTH_SECRET_HELP }).min(32, AUTH_SECRET_HELP),
 
 		// Everyone must add an authenticator app before using the app (ADR-0030). On by
 		// default; "0" makes two-factor optional (each user can still turn it on).
