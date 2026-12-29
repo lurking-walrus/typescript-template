@@ -21,3 +21,8 @@ overrides:
   vite: 8.1.7
   "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
   "hono@>=4.0.0 <4.13.26": ^4.13.26
+
+# pnpm refuses a release younger than a day. Not for our own packages: they are published
+# from our own repositories, and this app's checks still decide whether an update merges.
+minimumReleaseAgeExclude:
+  - "@kornorg/*"
