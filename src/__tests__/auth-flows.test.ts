@@ -26,6 +26,9 @@ vi.mock("@/db", () => ({
 }));
 vi.mock("@/lib/email", () => ({ sendEmail: async () => {} }));
 
+// The flows hash passwords many times over, which passes 5 seconds on a CI runner.
+vi.setConfig({ testTimeout: 30_000 });
+
 defineAuthFlowSuite({
 	createDb: async () => {
 		const db = await createTestDb({ schema, migrationsFolder: "drizzle" });
