@@ -66,3 +66,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0032](./0032-cli-kit-package.md) | The CLI's shared plumbing is its own package | Proposed |
 | [0033](./0033-operation-registry.md) | Define every action once, in an operation registry | Accepted |
 | [0034](./0034-pnpm-12.md) | Pin pnpm 12 via `packageManager` | Accepted |
+| [0035](./0035-organization-roles.md) | Organization roles and a permission map, off by default | Accepted |

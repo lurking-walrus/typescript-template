@@ -176,12 +176,16 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   sends an account without it to `/two-factor/setup`; JSON routes, actions and the CLI refuse
   it. Pass a page's own path as `next`.
 - **Authorization** ([ADR-0031](./docs/adr/0031-authorization-and-account-deletion.md)):
-  scope every query with `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
+  every protected read and write goes through `src/lib/auth/`: scope each query with
+  `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
   (`src/lib/auth/ownership.ts`). A new route, server action or operation fails
   `src/__tests__/tenant-isolation.test.ts` until it has an entry in
   `tenant-isolation.specs.ts`. Roles are `user`/`admin` (`src/lib/auth/roles.ts`), set only
   with `pnpm user:role` (`input: false`, so never by the user); gate with `requireRole()`,
   `adminActionClient` or `hasRole()`.
+- **Organizations** are off ([ADR-0035](./docs/adr/0035-organization-roles.md)): when an app
+  needs more than one person per account, follow `docs/setup/organizations.md` and gate with
+  `can()` (`src/lib/auth/permissions.ts`), never a role name compared by hand.
 - **Account deletion** (ADR-0031, Settings → Security): `POST /api/auth/account/delete`, session
   only, typed DELETE + password (or a sign-in from the last 5 minutes) + the second factor;
   better-auth's `/delete-user` stays off. A new table holding user data needs
