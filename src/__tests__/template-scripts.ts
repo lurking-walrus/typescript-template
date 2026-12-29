@@ -29,5 +29,9 @@ export function copyOfTemplate(prefix: string): string {
 		},
 	});
 	symlinkSync(join(root, "node_modules"), join(dir, "node_modules"));
+	// `pnpm exec` in the copy would first check its dependencies and install through
+	// that link, rewriting this checkout's node_modules. `pnpm test` turns the check
+	// off for its children; this does the same for a direct Vitest run.
+	process.env.pnpm_config_verify_deps_before_run = "false";
 	return dir;
 }
