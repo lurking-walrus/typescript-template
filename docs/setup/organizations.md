@@ -5,14 +5,13 @@ The template ships the role list and permission map (`src/lib/auth/permissions.t
 person, and `can()` lets a signed-in user do everything to their own. Turn them on only when an
 app needs several people to share data.
 
-> **Blocked on a package release.** `createAuth()` in `@kornorg/auth` 0.2.0 can't host
-> better-auth's organization plugin: its database adapter knows only its own tables
-> ([lurking-walrus/auth#17](https://github.com/lurking-walrus/auth/issues/17)). Take a
-> release that fixes it first.
+This needs `@kornorg/auth` 0.3.0 or later, the first release whose `createAuth()` can host
+better-auth's organization plugin. If the app pins an older one, raise it in `package.json` and
+`shared/package.json` first, and read its changelog for what to do before upgrading.
 
-The code for steps 3 to 6 was type-checked and tested against the template when this guide was
-written; the plugin itself (step 2) has not run against `createAuth()`. None of it is compiled
-by CI.
+The code in this guide was type-checked and tested in a copy of the template on 0.3.0. CI
+doesn't compile it, so a later release of the template or a package can move under it.
+After pasting it in, run `pnpm check:fix` to sort the new imports.
 
 ## 1. The flag
 
@@ -32,8 +31,9 @@ import { organization } from "better-auth/plugins/organization";
 import { eq, inArray } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import * as schema from "@/db/schema";
+import { sendEmail } from "@/lib/email";
 
-export function organizationPlugins(options: { requireTwoFactor: boolean }) {
+export function organizationPlugins(options: { requireTwoFactor: boolean; appUrl: string }) {
 	const twoFactorGate = {
 		id: "organization-two-factor",
 		hooks: {
@@ -50,7 +50,18 @@ export function organizationPlugins(options: { requireTwoFactor: boolean }) {
 			],
 		},
 	} satisfies BetterAuthPlugin;
-	return [twoFactorGate, organization({ requireEmailVerificationOnInvitation: true })];
+	const organizations = organization({
+		requireEmailVerificationOnInvitation: true,
+		sendInvitationEmail: async ({ id, email, organization: invitedTo, inviter }) => {
+			const link = new URL(`/accept-invitation/${id}`, options.appUrl);
+			await sendEmail({
+				to: email,
+				subject: `Join ${invitedTo.name}`,
+				text: `${inviter.user.name} invited you to ${invitedTo.name}. Accept here:\n\n${link}`,
+			});
+		},
+	});
+	return [twoFactorGate, organizations];
 }
 
 type Database = Pick<typeof appDb, "select">;
@@ -99,16 +110,114 @@ export async function soloOrganizations(database: Database, userId: string): Pro
 The two-factor gate matters: the plugin knows nothing about two-factor, so without it an
 account that still has to add an authenticator could manage an organization.
 
-In `authOptions()` (`src/lib/auth-options.ts`), add
-`plugins: organizationPlugins({ requireTwoFactor: env.REQUIRE_TWO_FACTOR })` and
-`schema: { session, organization, member, invitation }`. Give `organization()` a
-`sendInvitationEmail` that calls `sendEmail()`. An organization invitation doesn't create an
-account: while sign-up is closed, a new person also needs a sign-up invitation
-(`pnpm invite:create`).
+In `src/lib/auth-options.ts`, import what `authOptions()` now needs:
+
+```ts
+import { invitation, member, organization, session, supportRequest } from "@/db/schema";
+import { organizationPlugins } from "@/lib/auth/organizations";
+```
+
+Add these two to the object `authOptions()` returns:
+
+```ts
+		plugins: organizationPlugins({
+			requireTwoFactor: env.REQUIRE_TWO_FACTOR,
+			appUrl: env.NEXT_PUBLIC_APP_URL,
+		}),
+		schema: { session, organization, member, invitation },
+```
+
+and change the object's `satisfies CreateAuthOptions;` to name the plugins, or their types don't
+fit:
+
+```ts
+	} satisfies CreateAuthOptions<ReturnType<typeof organizationPlugins>>;
+```
+
+In `src/lib/auth-client.ts`, add the plugin's client half. Import `organizationClient` beside the
+other client plugins and add it to the list:
+
+```ts
+import {
+	inferAdditionalFields,
+	organizationClient,
+	twoFactorClient,
+} from "better-auth/client/plugins";
+```
+
+```ts
+		twoFactorClient(),
+		organizationClient(),
+```
+
+The invitation email links to a page the app has to have. Create
+`src/app/(app)/accept-invitation/[id]/page.tsx`:
+
+```tsx
+import type { Metadata } from "next";
+import { requireUser } from "@/lib/auth/session";
+import { AcceptInvitation } from "./accept-invitation";
+
+export const metadata: Metadata = { title: "Accept invitation" };
+
+export default async function AcceptInvitationPage({
+	params,
+}: {
+	params: Promise<{ id: string }>;
+}) {
+	const { id } = await params;
+	// Sends a signed-out visitor to sign in (or sign up) and back here.
+	await requireUser({ next: `/accept-invitation/${encodeURIComponent(id)}` });
+	return <AcceptInvitation invitationId={id} />;
+}
+```
+
+and `accept-invitation.tsx` beside it:
+
+```tsx
+"use client";
+
+import { Button } from "@kornorg/design-system";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
+
+export function AcceptInvitation({ invitationId }: { invitationId: string }) {
+	const router = useRouter();
+	const [error, setError] = useState<string>();
+	const [pending, setPending] = useState(false);
+
+	async function accept() {
+		setPending(true);
+		const result = await authClient.organization.acceptInvitation({ invitationId });
+		if (result.error) {
+			setError(result.error.message ?? "That invitation couldn't be accepted.");
+			setPending(false);
+			return;
+		}
+		router.push("/dashboard");
+	}
+
+	return (
+		<div className="mx-auto flex w-full max-w-sm flex-col gap-4 px-6 py-16">
+			<h1 className="text-xl font-semibold tracking-tight">You've been invited</h1>
+			{error ? <p role="alert">{error}</p> : null}
+			<Button onClick={accept} disabled={pending}>
+				{pending ? "Joining…" : "Accept invitation"}
+			</Button>
+		</div>
+	);
+}
+```
+
+An organization invitation doesn't create an account. While sign-up is closed, a new person also
+needs a sign-up invitation (`pnpm invite:create`). Only the invited, verified email can accept:
+in local development, open the verification link printed to the server console first.
 
 ## 3. Tables
 
-Add to `src/db/schema.ts` (import what the builders need):
+Add to `src/db/schema.ts`. `user`, `index`, `pgTable`, `text` and `timestamp` are already
+imported there:
 
 ```ts
 // The package's table plus the column better-auth's organization plugin needs. A local export
@@ -186,7 +295,14 @@ Then `pnpm db:generate --name organizations` and commit the migration.
 
 An organization has no user key, so deleting an account would leave it behind, or leave a
 shared one with no owner. `soloOrganizations()` (step 2) refuses the second case. Call it
-before billing is cancelled, in `src/lib/auth-options.ts`:
+before billing is cancelled, in `src/lib/auth-options.ts`. Add the imports:
+
+```ts
+import { eq, inArray } from "drizzle-orm";
+import { organizationPlugins, soloOrganizations } from "@/lib/auth/organizations";
+```
+
+(these replace the `eq` and `organizationPlugins` import lines), then:
 
 ```ts
 export async function deleteAccountData(account: { id: string; email: string }): Promise<void> {
@@ -208,9 +324,99 @@ export async function deleteAccountData(account: { id: string; email: string }):
 }
 ```
 
-In `src/__tests__/account-purge.test.ts`, add `organization` to `explicitlyPurged` with why,
-seed an organization and a membership for the deleted account, and give the billing test a
-database.
+In `src/__tests__/account-purge.test.ts`, name `organization` in `notUserData`. It holds no
+user id or email, so it is not a row the deletion check could find:
+
+```ts
+		organization:
+			"A name and a slug, shared by its members. deleteAccountData() removes the ones only the deleted account belonged to.",
+```
+
+`member` and `invitation.inviterId` cascade from `user`. So that the suite sees rows in them,
+add to the start of `seed`:
+
+```ts
+			await db.insert(schema.organization).values({
+				id: "org-solo",
+				name: "Solo",
+				slug: "solo",
+				createdAt: new Date(),
+			});
+			await db.insert(schema.member).values({
+				id: "member-solo",
+				organizationId: "org-solo",
+				userId: account.id,
+				role: "owner",
+				createdAt: new Date(),
+			});
+			await db.insert(schema.invitation).values({
+				id: "invitation-sent",
+				organizationId: "org-solo",
+				email: "guest@example.com",
+				role: "member",
+				status: "pending",
+				expiresAt: new Date(Date.now() + 3_600_000),
+				createdAt: new Date(),
+				inviterId: account.id,
+			});
+```
+
+`deleteAccountData()` now reads the database before it reaches billing, so the billing test
+needs one. Replace its `describe` block, which also covers the two organization rules:
+
+```ts
+async function freshDb() {
+	const db = await createTestDb({ schema, migrationsFolder: "drizzle" });
+	state.db = db;
+	return db;
+}
+
+async function seedMembers(db: Awaited<ReturnType<typeof freshDb>>, roles: string[]) {
+	const createdAt = new Date();
+	await db
+		.insert(schema.organization)
+		.values({ id: "org", name: "Acme", slug: "acme", createdAt });
+	for (const [i, role] of roles.entries()) {
+		const id = `u${i + 1}`;
+		const email = `${id}@example.com`;
+		await db
+			.insert(schema.user)
+			.values({ id, name: id, email, createdAt, updatedAt: createdAt });
+		await db
+			.insert(schema.member)
+			.values({ id: `m${i + 1}`, organizationId: "org", userId: id, role, createdAt });
+	}
+}
+
+describe("deleting an account with billing on", () => {
+	it("stops before anything is deleted when the subscription can't be cancelled", async () => {
+		await freshDb();
+		state.stripeDown = true;
+		await expect(deleteAccountData({ id: "u1", email: "a@example.com" })).rejects.toThrow(
+			AccountDeletionBlockedError,
+		);
+		state.stripeDown = false;
+	});
+});
+
+describe("deleting an account that belongs to an organization", () => {
+	it("is refused for the only owner of one that others belong to", async () => {
+		const db = await freshDb();
+		await seedMembers(db, ["owner", "member"]);
+		await expect(deleteAccountData({ id: "u1", email: "u1@example.com" })).rejects.toThrow(
+			/only owner/,
+		);
+		expect(await db.select().from(schema.organization)).toHaveLength(1);
+	});
+
+	it("removes an organization nobody else belongs to", async () => {
+		const db = await freshDb();
+		await seedMembers(db, ["owner"]);
+		await deleteAccountData({ id: "u1", email: "u1@example.com" });
+		expect(await db.select().from(schema.organization)).toEqual([]);
+	});
+});
+```
 
 ## 5. A scope for organization operations
 
@@ -276,4 +482,4 @@ The membership is read from the database on every call; never trust the client's
 - In `tenant-isolation.specs.ts`, seed an organization for each account (`SEEDERS`) and give
   each new operation a check that calls it with the victim's `organizationId`.
 - Test each operation as an owner, an admin, a member and an outsider.
-- Test that deleting a sole owner of a shared organization is refused.
+- Deleting the only owner of a shared organization is refused: the test in step 4.
