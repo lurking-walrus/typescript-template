@@ -71,3 +71,33 @@ body {
 		text-decoration: underline;
 	}
 }
+
+/* The legal pages keep the font they first drew with (#248): a late Geist rewraps a
+   paragraph of /terms and moves everything under it. Same files as the theme's
+   @font-face rules, under another name so the rest of the app keeps `swap`. A slow
+   first visit reads these pages in the system font. */
+@font-face {
+	font-family: "Geist legal";
+	font-weight: 400;
+	font-display: optional;
+	src: url("../../node_modules/@kornorg/design-system/dist/themes/fonts/Geist-Regular.woff2")
+		format("woff2");
+}
+@font-face {
+	font-family: "Geist legal";
+	font-weight: 500;
+	font-display: optional;
+	src: url("../../node_modules/@kornorg/design-system/dist/themes/fonts/Geist-Medium.woff2")
+		format("woff2");
+}
+@font-face {
+	font-family: "Geist legal";
+	font-weight: 600;
+	font-display: optional;
+	src: url("../../node_modules/@kornorg/design-system/dist/themes/fonts/Geist-SemiBold.woff2")
+		format("woff2");
+}
+.legal-type {
+	font-family:
+		"Geist legal", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
