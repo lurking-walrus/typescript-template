@@ -51,7 +51,7 @@
     "@kornorg/app-tools": "0.1.1",
     "@kornorg/billing": "0.1.1",
     "@kornorg/design-system": "0.9.0",
-    "@kornorg/email": "0.1.1",
+    "@kornorg/email": "0.2.0",
     "@kornorg/legal": "0.2.0",
     "@kornorg/operations": "0.2.0",
     "@neondatabase/serverless": "^1.2.2",
