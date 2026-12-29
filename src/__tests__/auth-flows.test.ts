@@ -1,6 +1,6 @@
 import { createAuth } from "@kornorg/auth";
 import { createTestDb, defineAuthFlowSuite } from "@kornorg/auth/testing";
-import { vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import * as schema from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -39,4 +39,47 @@ defineAuthFlowSuite({
 	app: { auth, policy: { signupEnabled: false, requireTwoFactor: true } },
 	legalVersion: LEGAL_VERSION,
 	baseURL: "http://localhost:3000",
+});
+
+describe("password policy", () => {
+	it("refuses a common password on reset and on change", async () => {
+		state.db = await createTestDb({ schema, migrationsFolder: "drizzle" });
+		let resetUrl = "";
+		const app = createAuth({
+			...authOptions(),
+			nextCookies: false,
+			signupEnabled: true,
+			requireTwoFactor: false,
+			requireEmailVerification: false,
+			sendEmail: async (email) => {
+				if (email.kind === "reset-password") resetUrl = email.url;
+			},
+		});
+		const email = "policy@example.com";
+		const password = "a long enough passphrase 1";
+		const signedUp = await app.api.signUpEmail({
+			body: { email, password, name: "Policy", legalAcceptedVersion: LEGAL_VERSION } as never,
+			asResponse: true,
+		});
+		const headers = new Headers({
+			cookie: signedUp.headers
+				.getSetCookie()
+				.map((cookie) => cookie.split(";")[0])
+				.join("; "),
+		});
+		const common = "iloveyou1234";
+
+		await expect(
+			app.api.changePassword({
+				body: { currentPassword: password, newPassword: common },
+				headers,
+			}),
+		).rejects.toThrow(/too common/);
+
+		await app.api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+		const token = new URL(resetUrl).pathname.split("/").pop() ?? "";
+		await expect(app.api.resetPassword({ body: { token, newPassword: common } })).rejects.toThrow(
+			/too common/,
+		);
+	}, 30_000);
 });
