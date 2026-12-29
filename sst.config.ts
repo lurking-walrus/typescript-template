@@ -114,7 +114,6 @@ export default $config({
 				// reads it to keep subscription-CLI models out of deployed builds
 				// (ADR-0022) — without it, moving off Vercel would disarm that guard.
 				DEPLOY_ENV: isProduction ? "production" : "preview",
-				AWS_REGION: "us-east-1",
 				EMAIL_FROM: emailFrom ?? "",
 
 				DATABASE_URL: databaseUrl.value,

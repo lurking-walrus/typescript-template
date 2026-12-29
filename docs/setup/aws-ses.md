@@ -39,7 +39,7 @@ a public app can't damage your sending reputation or your bill. Written to be
 followed by an agent with the `aws` CLI, with console fallbacks where noted.
 
 Throughout, `$DOMAIN` is the app's sending domain (e.g. `myapp.com`), `$APP` is the
-app's name and `$AWS_REGION` matches the env var. SES is regional — verify identities
+app's name and `$AWS_REGION` is the region the app sends from. SES is regional — verify identities
 in the region the app sends from, which is `us-east-1` as `sst.config.ts` ships.
 
 ## 1. Verify the sending domain (not just an address)
@@ -194,9 +194,11 @@ aws sesv2 send-email \
 ```
 
 Then check the received mail shows **DKIM: PASS, SPF: PASS, DMARC: PASS**
-(Gmail: "Show original"). Finally set the app's env: `AWS_REGION` and
-`EMAIL_FROM=noreply@$DOMAIN` (see `.env.example`), and confirm the deployed
-runtime has credentials for the IAM principal from step 4.
+(Gmail: "Show original"). Finally set `EMAIL_FROM=noreply@$DOMAIN` (the repository variable the
+deploy reads) and confirm the deployed runtime has credentials for the IAM principal from step 4.
+Don't add `AWS_REGION` to `sst.config.ts`: Lambda reserves the name and sets it to the function's
+own region. Set it yourself only where the app runs outside Lambda, such as in `.env.local`
+(see `.env.example`).
 
 ## 7. Optional: bounce and complaint route
 
