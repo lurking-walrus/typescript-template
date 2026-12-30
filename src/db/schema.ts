@@ -1,132 +1,14 @@
+import { user } from "@kornorg/auth/schema";
 import { billingTables } from "@kornorg/billing/schema";
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { index, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 /* -------------------------------------------------------------------------- */
-/*  better-auth core tables                                                    */
-/*  Field shapes must match what better-auth's Drizzle adapter expects.        */
-/*  The `account` table already carries OAuth token columns + `providerId`,    */
-/*  so Google / Apple / any social provider needs no schema change.            */
-/*  See docs/adr/0012-auth-better-auth.md.                                      */
+/*  Sign-in tables: better-auth's, two-factor, rate limits and invitations.    */
+/*  They come from @kornorg/auth (ADR-0036); a version that changes one needs  */
+/*  `pnpm db:generate` in the same pull request (schema-drift.test.ts fails).  */
 /* -------------------------------------------------------------------------- */
 
-export const user = pgTable("user", {
-	id: text("id").primaryKey(),
-	name: text("name").notNull(),
-	email: text("email").notNull().unique(),
-	emailVerified: boolean("email_verified")
-		.$defaultFn(() => false)
-		.notNull(),
-	image: text("image"),
-	// Coarse app-level role for gating. Multi-tenant org/RBAC is intentionally
-	// left to each app (see the plan's "out of scope").
-	role: text("role").default("user").notNull(),
-	// Which LEGAL_VERSION (src/content/legal/config.ts) this user accepted at
-	// sign-up, and when. Enforced server-side in src/lib/auth.ts.
-	legalAcceptedVersion: text("legal_accepted_version"),
-	legalAcceptedAt: timestamp("legal_accepted_at"),
-	// better-auth's twoFactor plugin (ADR-0030): true once an authenticator is verified.
-	twoFactorEnabled: boolean("two_factor_enabled").default(false),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-	updatedAt: timestamp("updated_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
-
-export const session = pgTable("session", {
-	id: text("id").primaryKey(),
-	expiresAt: timestamp("expires_at").notNull(),
-	token: text("token").notNull().unique(),
-	createdAt: timestamp("created_at").notNull(),
-	updatedAt: timestamp("updated_at").notNull(),
-	ipAddress: text("ip_address"),
-	userAgent: text("user_agent"),
-	userId: text("user_id")
-		.notNull()
-		.references(() => user.id, { onDelete: "cascade" }),
-});
-
-export const account = pgTable("account", {
-	id: text("id").primaryKey(),
-	accountId: text("account_id").notNull(),
-	providerId: text("provider_id").notNull(),
-	userId: text("user_id")
-		.notNull()
-		.references(() => user.id, { onDelete: "cascade" }),
-	accessToken: text("access_token"),
-	refreshToken: text("refresh_token"),
-	idToken: text("id_token"),
-	accessTokenExpiresAt: timestamp("access_token_expires_at"),
-	refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
-	scope: text("scope"),
-	password: text("password"),
-	createdAt: timestamp("created_at").notNull(),
-	updatedAt: timestamp("updated_at").notNull(),
-});
-
-export const verification = pgTable("verification", {
-	id: text("id").primaryKey(),
-	identifier: text("identifier").notNull(),
-	value: text("value").notNull(),
-	expiresAt: timestamp("expires_at").notNull(),
-	createdAt: timestamp("created_at").$defaultFn(() => new Date()),
-	updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
-});
-
-/* -------------------------------------------------------------------------- */
-/*  Sign-in hardening (typescript-template#161)                                */
-/* -------------------------------------------------------------------------- */
-
-// better-auth's rate-limit counters (`rateLimit.storage: "database"` in
-// src/lib/auth.ts). The default store is in memory, which on Lambda is one
-// counter per instance that resets on every cold start.
-export const rateLimit = pgTable("rate_limit", {
-	id: text("id").primaryKey(),
-	key: text("key").notNull().unique(),
-	count: integer("count").notNull(),
-	lastRequest: bigint("last_request", { mode: "number" }).notNull(),
-});
-
-// better-auth's twoFactor plugin (ADR-0030). Secret and backup codes are encrypted with
-// BETTER_AUTH_SECRET by the plugin.
-export const twoFactor = pgTable(
-	"two_factor",
-	{
-		id: text("id").primaryKey(),
-		secret: text("secret").notNull(),
-		backupCodes: text("backup_codes").notNull(),
-		userId: text("user_id")
-			.notNull()
-			.references(() => user.id, { onDelete: "cascade" }),
-		verified: boolean("verified").default(true),
-		failedVerificationCount: integer("failed_verification_count").default(0),
-		lockedUntil: timestamp("locked_until"),
-	},
-	(table) => [
-		index("two_factor_secret_idx").on(table.secret),
-		index("two_factor_user_id_idx").on(table.userId),
-	],
-);
-
-// Sign-up invitations while public sign-up is closed (src/lib/auth/signup-invite.ts).
-// Only a SHA-256 of the code is kept; the code itself is shown once, when issued.
-export const signupInvite = pgTable("signup_invite", {
-	id: text("id")
-		.primaryKey()
-		.$defaultFn(() => crypto.randomUUID()),
-	codeHash: text("code_hash").notNull().unique(),
-	// When set, only this address (lower case) may use it.
-	email: text("email"),
-	note: text("note"),
-	expiresAt: timestamp("expires_at").notNull(),
-	usedAt: timestamp("used_at"),
-	usedEmail: text("used_email"),
-	revokedAt: timestamp("revoked_at"),
-	createdAt: timestamp("created_at")
-		.$defaultFn(() => new Date())
-		.notNull(),
-});
+export * from "@kornorg/auth/schema";
 
 /* -------------------------------------------------------------------------- */
 /*  Stripe billing tables (@kornorg/billing)                                    */

@@ -10,7 +10,7 @@ Redirect/callback URL shape for every provider: `<APP_URL>/api/auth/callback/<pr
 ## Who can sign up
 
 Sign-up is **invitation-only by default** (typescript-template#161,
-`src/lib/auth/hardening.ts`):
+`@kornorg/auth`, set up in `src/lib/auth-options.ts`):
 
 - A new install's **first** account can always sign up, so the owner gets in.
 - After that, sign-up needs an invitation. Issue one with
@@ -32,7 +32,7 @@ a password reset signs out every other session.
 ## Two-factor sign-in
 
 Two-factor sign-in is **required by default** ([ADR-0030](../adr/0030-two-factor-required-by-default.md),
-`src/lib/auth/two-factor.ts`):
+`@kornorg/auth`):
 
 - After signing up, or the first time an existing account signs in, the app sends the person
   to `/two-factor/setup`: scan a QR code (or type the key) into an authenticator app, enter its
@@ -57,7 +57,7 @@ Two-factor sign-in is **required by default** ([ADR-0030](../adr/0030-two-factor
 Authorization ([ADR-0031](../adr/0031-authorization-and-account-deletion.md)):
 
 - **Ownership.** Scope every query to the signed-in user with `ownedBy(table.userId, userId,
-  …)` from `src/lib/auth/ownership.ts`, and check every id a client sends that names another
+  …)` from `@kornorg/auth`, and check every id a client sends that names another
   row with `assertOwnedRefs()`, so another account's id reads as "not found".
 - **Every route and server action is tested as another account.**
   `src/__tests__/tenant-isolation.test.ts` fails until a new one has an entry in
@@ -77,8 +77,8 @@ authenticator code when two-factor is on. It cancels any Stripe subscription fir
 nothing if that fails. A CLI token can't delete an account.
 
 When you add a table that holds a user's data, give it `onDelete: "cascade"` to `user.id`, or
-name it in `src/lib/auth/account-purge.ts` with why; `src/lib/auth/account-deletion.test.ts`
-fails until you do.
+delete its rows in `deleteAccountData` (`src/lib/auth-options.ts`) and name it in
+`src/__tests__/account-purge.test.ts` with why; that test fails until you do.
 
 ## Google
 
@@ -124,7 +124,7 @@ not built. See [mobile.md](./mobile.md).
 Length ≥ 12 + a common-password blocklist (NIST 800-63B), enforced on the form,
 in the shared Zod schema, and server-side in a better-auth `before` hook. To
 require composition (upper/lower/number/special), flip `REQUIRE_COMPOSITION` in
-`shared/src/password.ts` — the one knob.
+`@kornorg/auth` — the one knob, changed in `lurking-walrus/auth`.
 
 ## Email verification & reset
 

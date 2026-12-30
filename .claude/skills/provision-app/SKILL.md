@@ -143,8 +143,9 @@ stage:
 npx sst secret set DatabaseUrl "<neon-connection-string>" --stage production
 npx sst secret set BetterAuthSecret "$(openssl rand -base64 32)" --stage production
 # …other server secrets (STRIPE_SECRET_KEY, ANTHROPIC_API_KEY, etc.) the same way;
-# plain (non-secret) vars — AWS_REGION, EMAIL_FROM, NEXT_PUBLIC_* — go in
-# sst.config.ts's `environment` block instead.
+# plain (non-secret) vars — EMAIL_FROM, NEXT_PUBLIC_* — go in
+# sst.config.ts's `environment` block instead. Not AWS_REGION: Lambda reserves it
+# and sets it itself.
 pnpm sst:check                        # validates sst.config.ts (runs `sst install`)
 ```
 
@@ -203,8 +204,8 @@ Verifies the sending domain, aligns DKIM/SPF/DMARC, requests sandbox exit,
 scopes an IAM policy to `ses:SendEmail` on that identity only, and wires
 bounce/complaint handling. The full CLI checklist (with console fallbacks) is
 in [`docs/setup/aws-ses.md`](../../../docs/setup/aws-ses.md) — walk it rather
-than re-deriving the commands. App side: set `AWS_REGION` + `EMAIL_FROM` as
-deployment configuration. If an external runtime must call SES directly, keep
+than re-deriving the commands. App side: set `EMAIL_FROM` as deployment
+configuration (Lambda sets `AWS_REGION` itself; don't add it to `sst.config.ts`). If an external runtime must call SES directly, keep
 its narrowly scoped credential only in that runtime's encrypted secret store;
 GitHub Actions deployments use OIDC and never receive static AWS keys.
 

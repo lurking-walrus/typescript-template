@@ -1,10 +1,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { allTables, tableName } from "@kornorg/auth";
 import { requestFor } from "@kornorg/operations/testing";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import * as schema from "@/db/schema";
 import { createTestDb, insertUser, type TestDb } from "@/db/test-db";
-import { allTables, tableName } from "@/lib/auth/account-purge";
 import { registry } from "@/operations/registry";
 import {
 	ACTION_SPECS,
@@ -45,7 +46,7 @@ vi.mock("@/db", () => ({
 vi.mock("@/env", () => ({
 	env: {
 		NODE_ENV: "test",
-		REQUIRE_TWO_FACTOR: false,
+		REQUIRE_TWO_FACTOR: true,
 		NEXT_PUBLIC_APP_URL: "http://localhost:3000",
 		NEXT_PUBLIC_STRIPE_PRICE_ID: "price_test",
 		STRIPE_SECRET_KEY: "sk_test_isolation",
@@ -62,7 +63,7 @@ function currentSession() {
 			emailVerified: true,
 			image: null,
 			role: "user",
-			twoFactorEnabled: false,
+			twoFactorEnabled: true,
 			createdAt: now,
 			updatedAt: now,
 		},
@@ -81,16 +82,6 @@ vi.mock("@/lib/auth", () => ({
 	auth: {
 		api: { getSession: async () => currentSession() },
 		handler: async () => Response.json({ error: "not exercised here" }, { status: 501 }),
-	},
-	twoFactorRequired: false,
-}));
-
-vi.mock("@/lib/auth/session", () => ({
-	getSession: async () => currentSession(),
-	requireUser: async () => {
-		const s = currentSession();
-		if (!s) throw new Error("NEXT_REDIRECT /sign-in");
-		return s.user;
 	},
 }));
 
@@ -230,6 +221,8 @@ describe("every entry point is in tenant-isolation.specs.ts", () => {
 
 async function account(db: TestDb, email: string): Promise<Account> {
 	const id = await insertUser(db, email);
+	// Past the two-factor gate, which the token API reads from the account.
+	await db.update(schema.user).set({ twoFactorEnabled: true }).where(eq(schema.user.id, id));
 	const stripeCustomerId = `cus_${id}`;
 	await db.insert(schema.customer).values({ userId: id, stripeCustomerId });
 	await db
@@ -244,7 +237,7 @@ async function account(db: TestDb, email: string): Promise<Account> {
 async function rowsNaming(db: TestDb, who: Account) {
 	const marks = [who.id, who.email, who.stripeCustomerId].map((m) => m.toLowerCase());
 	const out: Record<string, string[]> = {};
-	for (const table of allTables()) {
+	for (const table of allTables(schema)) {
 		const rows = (await db.select().from(table)) as unknown[];
 		out[tableName(table)] = rows
 			.map((row) => JSON.stringify(row))
@@ -314,7 +307,7 @@ describe("one account can't reach another's data (ADR-0031)", () => {
 						name: "Attacker",
 						email: attacker.email,
 						role: "user",
-						twoFactorEnabled: false,
+						twoFactorEnabled: true,
 					},
 				},
 				input,

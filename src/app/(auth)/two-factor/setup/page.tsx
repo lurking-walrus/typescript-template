@@ -1,11 +1,11 @@
+import { hasPasswordLogin } from "@kornorg/auth";
+import { safeNextPath, TWO_FACTOR_SETUP_PAGE, twoFactorIsOn } from "@kornorg/auth/client";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { TwoFactorManager } from "@/components/two-factor/two-factor-manager";
+import { db } from "@/db";
 import { env } from "@/env";
 import { getSession } from "@/lib/auth/session";
-import { hasPasswordLogin } from "@/lib/auth/two-factor-account";
-import { safeNextPath, TWO_FACTOR_SETUP_PAGE } from "@/lib/auth/two-factor-page";
-import { twoFactorIsOn } from "@/lib/auth/two-factor-policy";
 
 export const metadata: Metadata = { title: "Set up two-factor sign-in" };
 
@@ -24,7 +24,7 @@ export default async function TwoFactorSetupPage({ searchParams }: { searchParam
 		redirect(`/sign-in?next=${encodeURIComponent(back)}`);
 	}
 	if (twoFactorIsOn(session.user)) redirect(next);
-	const hasPassword = await hasPasswordLogin(session.user.id);
+	const hasPassword = await hasPasswordLogin(db, session.user.id);
 	return (
 		<div className="flex flex-col gap-6">
 			<div className="flex flex-col gap-1">

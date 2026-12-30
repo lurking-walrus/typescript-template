@@ -128,6 +128,8 @@ jobs:
           # which is why every sst.config.ts in this fleet pins that region.
           aws-region: us-east-1
 
+      - uses: lurking-walrus/gh-automation/actions/guard-deploy-log@4012ccb4ae73fb3dbf38604f51f75c11f2938048
+
       - name: Apply database migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -137,9 +139,9 @@ jobs:
           # A destructive migration on a database with data is refused unless the
           # pull request that added it has the destructive-migration label.
           GITHUB_TOKEN: ${{ github.token }}
-        # Through the log guard (scripts/guard-deploy-log.sh): output that
+        # Through the log guard ($GUARD_DEPLOY_LOG): output that
         # carries a secret is withheld and fails the step (lurking-walrus/infra#31).
-        run: ./scripts/guard-deploy-log.sh pnpm db:deploy
+        run: '"$GUARD_DEPLOY_LOG" pnpm db:deploy'
 
       - name: Deploy
         env:
@@ -153,14 +155,14 @@ jobs:
           CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
         # The output is kept in a file so the health check can read the url
         # even if .sst/outputs.json is missing. It runs through the log guard
-        # (scripts/guard-deploy-log.sh, which also folds stderr into stdout):
+        # ($GUARD_DEPLOY_LOG, which also folds stderr into stdout):
         # a line that carries a Lambda environment, a secret value or a private
         # key is withheld from the log and the file, and fails the step
         # (lurking-walrus/infra#31). pipefail keeps the guard's failing status
         # through tee.
         run: |
           set -o pipefail
-          ./scripts/guard-deploy-log.sh pnpm sst deploy --stage production | tee "$RUNNER_TEMP/sst-deploy.txt"
+          "$GUARD_DEPLOY_LOG" pnpm sst deploy --stage production | tee "$RUNNER_TEMP/sst-deploy.txt"
 
       # The site as a visitor reaches it, at the url `sst deploy` reported:
       # / must answer 2xx (redirects followed), and so must the first

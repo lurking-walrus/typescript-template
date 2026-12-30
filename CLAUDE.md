@@ -58,7 +58,7 @@ not provision external or billable resources without explicit authority.
 cli/                      # Go CLI + MCP server (optional; `pnpm cli:remove` deletes it)
 mobile/                   # Expo app (optional; `pnpm mobile:remove` deletes it)
 shared/src/               # @app/shared: api.ts (HTTP contract), app.ts (APP_SCHEME),
-                          # auth.ts (Zod sign-up/password), password.ts, legal.ts
+                          # auth.ts + password.ts (from @kornorg/auth), legal.ts
 src/
 ├── app/
 │   ├── (auth)/           # sign-in, sign-up, forgot/reset-password
@@ -74,14 +74,15 @@ src/
 ├── components/           # auth-form, sign-out-button, billing-button,
 │                         # site-footer, cookie-banner, ai-disclosure-notice
 ├── content/legal/        # config.ts — company info + LEGAL_VERSION for the (legal) pages
-├── db/                   # schema.ts (auth + billing tables) + dual-driver index.ts
+├── db/                   # schema.ts (app tables; auth + billing come from packages) + dual-driver index.ts
 ├── lib/
 │   ├── ai/               # model access: provider.ts (runText/runObject),
 │   │                     # model-id.ts, deployment-boundary.ts (ToS guard)
-│   ├── auth.ts           # better-auth server instance
+│   ├── auth.ts           # better-auth server instance (createAuth from @kornorg/auth)
+│   ├── auth-options.ts   # what this app passes to it, account deletion included
 │   ├── auth-client.ts    # better-auth React client
-│   ├── auth/             # session.ts (getSession/requireUser), api-session.ts
-│   │                     # (withApiSession for JSON routes), mobile.ts (Expo seam)
+│   ├── auth/             # session.ts (getSession/requireUser/withApiSession),
+│   │                     # mobile.ts (Expo seam), permissions.ts (organizations)
 │   ├── cli/              # CLI sign-in: oauth.ts, sessions.ts, api.ts (/api/v1), openapi.json
 │   ├── email/            # pluggable sendEmail()
 │   ├── operations/       # generic operation core (future package; imports only zod)
@@ -168,34 +169,41 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   only a new install's first account, invitations (`pnpm invite:create`), or
   `NEXT_PUBLIC_SIGNUP_ENABLED`. A Google/Apple sign-in never creates an account by itself
   (`disableImplicitSignUp`); the sign-up page asks for one after the Terms checkbox, and the
-  gates in `src/lib/auth/hardening.ts` check it the same way as the email form. Don't add a
+  gates in `@kornorg/auth` check it the same way as the email form. Don't add a
   provider to `trustedProviders`, and don't move rate limits back to memory.
 - **Two-factor sign-in is required by default** ([ADR-0030](./docs/adr/0030-two-factor-required-by-default.md),
   `REQUIRE_TWO_FACTOR`): TOTP + backup codes, also after Google/Apple; no emailed codes, no
-  trusted devices (refused server-side in `src/lib/auth/two-factor.ts`). `requireUser({ next })`
+  trusted devices (refused server-side by `@kornorg/auth`). `requireUser({ next })`
   sends an account without it to `/two-factor/setup`; JSON routes, actions and the CLI refuse
   it. Pass a page's own path as `next`.
 - **Authorization** ([ADR-0031](./docs/adr/0031-authorization-and-account-deletion.md)):
-  scope every query with `ownedBy()` and check client-sent ids with `assertOwnedRefs()`
-  (`src/lib/auth/ownership.ts`). A new route, server action or operation fails
+  every protected read and write goes through these helpers: scope each query with
+  `ownedBy()` and check client-sent ids with `assertOwnedRefs()` (from `@kornorg/auth`). A new route, server action or operation fails
   `src/__tests__/tenant-isolation.test.ts` until it has an entry in
-  `tenant-isolation.specs.ts`. Roles are `user`/`admin` (`src/lib/auth/roles.ts`), set only
+  `tenant-isolation.specs.ts`. Roles are `user`/`admin`, set only
   with `pnpm user:role` (`input: false`, so never by the user); gate with `requireRole()`,
   `adminActionClient` or `hasRole()`.
+- **Organizations** are off ([ADR-0035](./docs/adr/0035-organization-roles.md)): when an app
+  needs more than one person per account, follow `docs/setup/organizations.md` and gate with
+  `can()` (`src/lib/auth/permissions.ts`), never a role name compared by hand.
 - **Account deletion** (ADR-0031, Settings → Security): `POST /api/auth/account/delete`, session
   only, typed DELETE + password (or a sign-in from the last 5 minutes) + the second factor;
   better-auth's `/delete-user` stays off. A new table holding user data needs
-  `onDelete: "cascade"` to `user.id` or an entry in `src/lib/auth/account-purge.ts`;
-  `src/lib/auth/account-deletion.test.ts` fails otherwise.
+  `onDelete: "cascade"` to `user.id`, or a delete in `deleteAccountData`
+  (`src/lib/auth-options.ts`) and an entry in `src/__tests__/account-purge.test.ts`, which
+  fails otherwise.
+- **The code is `@kornorg/auth`** ([ADR-0036](./docs/adr/0036-auth-package.md)): the server,
+  its tables, session helpers, ownership, roles and account deletion. Change this app's
+  settings in `src/lib/auth-options.ts`; fix a shared rule in `lurking-walrus/auth`, not here.
 - Server instance: `src/lib/auth.ts`. Read the session with `getSession()` /
   `requireUser()` from `src/lib/auth/session.ts` in **every** protected page and
   server action — the `src/proxy.ts` cookie check is only an optimistic redirect.
-- Password rules live in `shared/src/password.ts` (one source of truth), enforced
-  on the form, in the shared Zod schema (`shared/src/auth.ts`), and server-side.
+- Password rules come from `@kornorg/auth` through `shared/src/password.ts`, enforced on the
+  form, in the shared Zod schema (`shared/src/auth.ts`), and server-side.
   Social providers turn on when their env vars exist.
 - Mobile uses email/password through the better-auth Expo client. The server side
-  is only `src/lib/auth/mobile.ts` (a local origin-header plugin + trusted
-  deep-link origins; keep the export names, `remove-mobile.sh` overwrites the
+  is only `src/lib/auth/mobile.ts` (the app scheme passed to `createAuth()`, which
+  adds the origin-header plugin; keep the export name, `remove-mobile.sh` overwrites the
   file). Don't add `@better-auth/expo` to the root package (ADR-0026). `exp://` is trusted in
   development only — don't widen that.
 - Email verification: sent on sign-up, and re-sent automatically on an unverified
@@ -267,7 +275,7 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   validation + response schema in `@app/shared` → server logic → route under
   `src/app/api/` with a session check → web page + mobile screen
   (`docs/setup/mobile.md`).
-- Wrap session-gated reads in `withApiSession()` (`src/lib/auth/api-session.ts`);
+- Wrap session-gated reads in `withApiSession()` (`src/lib/auth/session.ts`);
   `src/app/api/me/route.ts` is the example, `ME_PATH` / `meResponseSchema` in
   `shared/src/api.ts` its contract. `src/proxy.ts` does not run on `/api`, and a
   state-changing route must also verify the request origin itself.
@@ -288,7 +296,7 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   single source for company name/address/governing law. `LEGAL_VERSION` is
   defined in `shared/src/legal.ts` (config.ts re-exports it).
 - Sign-up requires accepting current-version ToS/Privacy, enforced server-side
-  in `src/lib/auth.ts`'s `before` hook — don't relax that to client-only.
+  in `@kornorg/auth` — don't relax that to client-only.
 - Building an AI-facing feature? Drop `<AiDisclosureNotice>`
   (`src/components/ai-disclosure-notice.tsx`) into its UI and flip
   `NEXT_PUBLIC_AI_FEATURES_ENABLED`. Consequential-decision uses (employment,
@@ -323,7 +331,7 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
    `pageInput` and `page()`.
 3. **CLI command**: append an `operation` to `cli/operations.go`.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
-5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `createTestDb()`
+5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `setupTestDb()`
    (PGlite), a Go test in `cli/operations_test.go` with the fake server; extend
    `e2e/cli.spec.ts` for flows that matter end to end.
 

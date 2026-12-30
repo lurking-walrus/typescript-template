@@ -1,10 +1,10 @@
+import { needsTwoFactorSetup } from "@kornorg/auth/client";
 import { Card } from "@kornorg/design-system";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CliApprove } from "@/components/cli/cli-approve";
 import { env } from "@/env";
 import { getSession, twoFactorSetupHref } from "@/lib/auth/session";
-import { needsTwoFactorSetup } from "@/lib/auth/two-factor-policy";
 import { CLI_NAME } from "@/lib/cli/identity";
 import { parseCliAuthRequest } from "@/lib/cli/oauth";
 
