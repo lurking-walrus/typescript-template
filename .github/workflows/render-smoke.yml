@@ -1,5 +1,6 @@
 name: Render smoke
 
+# Builds for production and runs `pnpm smoke` against it (ADR-0021).
 on:
   pull_request:
   push:
@@ -14,4 +15,4 @@ permissions:
 
 jobs:
   render-smoke:
-    uses: lurking-walrus/gh-automation/.github/workflows/render-smoke.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56
+    uses: lurking-walrus/gh-automation/.github/workflows/render-smoke.yml@05196e2ff6d16e4aa70449306687178fb8d47db0 # main: gh-automation#61

@@ -6,12 +6,9 @@ import { z } from "zod/v4";
  */
 export const ME_PATH = "/api/me";
 
-/**
- * A session route's 403 body while the account still has to set up two-factor sign-in
- * (REQUIRE_TWO_FACTOR, the web app's ADR-0030). Set up happens in the web app.
- */
-export const TWO_FACTOR_REQUIRED_ERROR = "two_factor_required";
-export const TWO_FACTOR_SETUP_PATH = "/two-factor/setup";
+// The 403 body and the setup page while an account still has to set up two-factor sign-in
+// (REQUIRE_TWO_FACTOR, the web app's ADR-0030). Set up happens in the web app.
+export { TWO_FACTOR_REQUIRED_ERROR, TWO_FACTOR_SETUP_PATH } from "@kornorg/auth/client";
 
 export const meResponseSchema = z.object({
 	user: z.object({

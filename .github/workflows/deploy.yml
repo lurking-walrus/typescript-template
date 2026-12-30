@@ -48,11 +48,12 @@ jobs:
     # runners. GitHub-hosted minutes are billing-blocked for private
     # repositories in this org, so a bare `ubuntu-latest` never starts there;
     # in this public template the expression resolves to ubuntu-latest. The
-    # fleet target is the ephemeral WSL slots, not the Mac `container` pool:
+    # fleet target is the `raw-tcp` slots, not the Mac `container` pool:
     # those containers reach the internet only through an HTTP proxy, and the
     # migration step below opens a raw Postgres connection
     # (`app db deploy`, `pg`) that cannot leave them.
-    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","wsl"]' || '["ubuntu-latest"]') }}
+    # `raw-tcp`: runners whose jobs may open direct database connections.
+    runs-on: ${{ fromJSON(vars.DEPLOY_RUNNER_CLASS == 'hosted' && '["ubuntu-latest"]' || vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux","raw-tcp"]' || '["ubuntu-latest"]') }}
     environment: production
     permissions:
       contents: read
@@ -87,10 +88,6 @@ jobs:
           echo "Every credential the deploy needs is present."
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-
-      # Sets GUARD_DEPLOY_LOG, which the deploy steps below run through.
-      - name: Set up the deploy log guard
-        uses: lurking-walrus/gh-automation/actions/guard-deploy-log@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56
 
       - name: Install pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -131,6 +128,8 @@ jobs:
           # which is why every sst.config.ts in this fleet pins that region.
           aws-region: us-east-1
 
+      - uses: lurking-walrus/gh-automation/actions/guard-deploy-log@4012ccb4ae73fb3dbf38604f51f75c11f2938048
+
       - name: Apply database migrations
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -140,7 +139,7 @@ jobs:
           # A destructive migration on a database with data is refused unless the
           # pull request that added it has the destructive-migration label.
           GITHUB_TOKEN: ${{ github.token }}
-        # Through the log guard (actions/guard-deploy-log): output that
+        # Through the log guard ($GUARD_DEPLOY_LOG): output that
         # carries a secret is withheld and fails the step (lurking-walrus/infra#31).
         run: '"$GUARD_DEPLOY_LOG" pnpm db:deploy'
 
@@ -156,7 +155,7 @@ jobs:
           CLOUDFLARE_DEFAULT_ACCOUNT_ID: ${{ vars.CLOUDFLARE_DEFAULT_ACCOUNT_ID }}
         # The output is kept in a file so the health check can read the url
         # even if .sst/outputs.json is missing. It runs through the log guard
-        # (actions/guard-deploy-log, which also folds stderr into stdout):
+        # ($GUARD_DEPLOY_LOG, which also folds stderr into stdout):
         # a line that carries a Lambda environment, a secret value or a private
         # key is withheld from the log and the file, and fails the step
         # (lurking-walrus/infra#31). pipefail keeps the guard's failing status

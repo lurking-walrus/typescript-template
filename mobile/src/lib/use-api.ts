@@ -2,9 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "./api-client";
 
 export type ApiState<T> =
-	| { status: "loading" }
-	| { status: "success"; data: T }
-	| { status: "error"; error: ApiError };
+	{ status: "loading" } | { status: "success"; data: T } | { status: "error"; error: ApiError };
 
 /**
  * Runs an API call on mount and on `reload()`. Pass a stable function (e.g.

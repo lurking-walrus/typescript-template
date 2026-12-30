@@ -17,7 +17,7 @@ jobs:
   ci:
     # Centralized, standardized CI shared across the template-derived repos.
     # See github.com/lurking-walrus/gh-automation.
-    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main 2026-12-06 (fail-safe routing)
+    uses: lurking-walrus/gh-automation/.github/workflows/ci.yml@1aded4dae6b9e0bd611245b57cc04482741b8211 # main 2026-12-06 (fail-safe routing)
     with:
       migration-check: true
 
@@ -71,7 +71,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
-          cache: pnpm
+          cache: ${{ (vars.USE_SELF_HOSTED_RUNNER == 'false' || !github.event.repository.private) && 'pnpm' || '' }}
       - run: pnpm install --frozen-lockfile
       - name: Type check, tests, Expo SDK version check
         # Offline: `expo install --check` then compares against the versions

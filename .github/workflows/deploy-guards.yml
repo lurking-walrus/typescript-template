@@ -1,5 +1,14 @@
 name: Deploy guards
 
+# Every merge into main deploys to production with nobody watching
+# (lurking-walrus/infra#31), so nothing a person would have caught at deploy
+# time can be left to a person. These checks stop a pull request that would let
+# an unattended deploy print a secret into the Actions log, or destroy data.
+#
+# Both jobs run on every pull request with no path filter, and again when a
+# label is added or removed. Both are required status checks, so their names
+# must not change without the branch rules, and neither may be given an `if:`:
+# GitHub counts a skipped job as passed.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -12,5 +21,32 @@ permissions:
   contents: read
 
 jobs:
-  deploy-guards:
-    uses: lurking-walrus/gh-automation/.github/workflows/deploy-guards.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56
+  # Every merge deploys with nobody watching (lurking-walrus/infra#31), so a
+  # secret printed by a deploy step lands in a log nobody reviews first.
+  deploy-log-secrets:
+    name: Deploy logs print no secrets
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      # The checks and the log guard live in gh-automation; this job keeps its
+      # name, so the required check does too. The pattern is this repository's
+      # own list of deploy commands, added to the shared one: a new deploy
+      # command (a script, `tofu apply`) goes here.
+      - uses: lurking-walrus/gh-automation/actions/deploy-guards@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
+        with:
+          extra-deploy-pattern: '(pnpm|npx|bunx)[[:space:]]+(exec[[:space:]]+)?sst[[:space:]]+(deploy|remove|secret)|pnpm[[:space:]]+(run[[:space:]]+)?db:deploy'
+
+  # A new migration that drops, truncates, deletes or retypes data, or cannot be
+  # read as SQL, passes only when the pull request carries the
+  # `destructive-migration` label: the explicit "yes, I mean it" for a change
+  # that a rollback cannot undo.
+  destructive-migration:
+    name: Destructive migration check
+    runs-on: ${{ fromJSON(vars.USE_SELF_HOSTED_RUNNER != 'false' && github.event.repository.private && '["self-hosted","Linux"]' || '["ubuntu-latest"]') }}
+    timeout-minutes: 5
+    steps:
+      # The check lives in gh-automation (scripts/deploy-guards/), so one tested
+      # version reaches every app. It checks the repository out itself.
+      - uses: lurking-walrus/gh-automation/actions/check-migrations@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
+        with:
+          migrations-path: "drizzle/*.sql"

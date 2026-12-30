@@ -1,10 +1,10 @@
 "use client";
 
+import { totpSecretFromUri, twoFactorErrorMessage } from "@kornorg/auth/client";
 import { Button, Input, Label } from "@kornorg/design-system";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { renderSVG } from "uqr";
-import { totpSecretFromUri, twoFactorErrorMessage } from "@/lib/auth/two-factor-page";
 import { authClient } from "@/lib/auth-client";
 
 type Purpose = "enable" | "disable" | "regenerate";

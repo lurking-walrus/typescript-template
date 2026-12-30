@@ -1,8 +1,4 @@
-import { resolve } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
-import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { drizzle } from "drizzle-orm/pglite";
-import { migrate } from "drizzle-orm/pglite/migrator";
+import * as testing from "@kornorg/app-tools/test-db";
 import * as schema from "./schema";
 
 /**
@@ -12,16 +8,24 @@ import * as schema from "./schema";
  *
  *   const testDb = vi.hoisted(() => ({ db: undefined as unknown as TestDb }));
  *   vi.mock("@/db", () => testDb);
- *   beforeAll(async () => { testDb.db = await createTestDb(); });
+ *   setupTestDb((db) => { testDb.db = db; });
  */
-export type TestDb = NodePgDatabase<typeof schema>;
+export type TestDb = testing.TestDb<typeof schema>;
 
-export async function createTestDb(): Promise<TestDb> {
-	const db = drizzle({ client: new PGlite(), schema });
-	await migrate(db, { migrationsFolder: resolve(__dirname, "../../drizzle") });
-	// Same query API as the app's drivers; typed like src/db/index.ts.
-	return db as unknown as TestDb;
+/**
+ * Creates the database before the tests of the file or `describe` (`each`:
+ * before every test) and closes it after them. Use this, not createTestDb() in
+ * a beforeAll: on a busy runner that can pass Vitest's 10 second hook limit.
+ */
+export function setupTestDb(
+	ready: (db: TestDb) => unknown,
+	options: { each?: boolean; timeout?: number } = {},
+): void {
+	testing.setupTestDb({ schema, ...options }, ready);
 }
+
+/** The database itself, for a vi.mock factory. */
+export const createTestDb = (): Promise<TestDb> => testing.createTestDb({ schema });
 
 /** Inserts a user row and returns its id. */
 export async function insertUser(db: TestDb, email: string): Promise<string> {

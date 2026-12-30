@@ -108,7 +108,7 @@ profile (`me`, `me set-name`) and, for a list, an id and a destructive action,
    That one entry is both `<cli> <command>` and the MCP tool.
 4. **Tests**: an entry in `src/__tests__/tenant-isolation.specs.ts` (the suite fails
    without one), Vitest for the operation (use
-   `createTestDb()` from `src/db/test-db.ts` for real SQL, as in
+   `setupTestDb()` from `src/db/test-db.ts` for real SQL, as in
    `src/lib/devices/operations.test.ts`); a Go test in
    `cli/operations_test.go` against the fake server in cli-kit's `clikittest`
    (add the route with `Handle`). Extend `e2e/cli.spec.ts` if the flow matters end to

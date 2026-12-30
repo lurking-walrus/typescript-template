@@ -1,6 +1,6 @@
+import { NotOwnedError } from "@kornorg/auth";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod/v4";
-import { NotOwnedError } from "@/lib/auth/ownership";
 import { type AppContext, defineOperation } from "./scope";
 
 const settings = vi.hoisted(() => ({ REQUIRE_TWO_FACTOR: true }));

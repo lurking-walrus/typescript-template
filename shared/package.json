@@ -11,6 +11,7 @@
 		"./password": "./src/password.ts"
 	},
 	"dependencies": {
+		"@kornorg/auth": "0.3.0",
 		"zod": "^4.6.7"
 	}
 }

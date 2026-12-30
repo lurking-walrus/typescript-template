@@ -55,7 +55,19 @@ export default $config({
 			protect: input?.stage === "production",
 			home: "aws",
 			providers: {
-				aws: { region: "us-east-1" },
+				aws: {
+					region: "us-east-1",
+					// Put on every resource that can carry tags, so costs can be split by app.
+					defaultTags: {
+						tags: {
+							Application: APP_NAME,
+							Environment: input?.stage ?? "dev",
+							Owner: "lurking-walrus",
+							ManagedBy: "sst",
+							Lifecycle: input?.stage === "production" ? "active" : "ephemeral",
+						},
+					},
+				},
 				// DNS lives on Cloudflare (free) rather than Route 53 ($0.50/zone/mo).
 				// The provider reads CLOUDFLARE_API_TOKEN, which deploy.yml fills from
 				// the org's shared DNS-only secret, CLOUDFLARE_DNS_API_TOKEN. Never a
@@ -67,6 +79,12 @@ export default $config({
 
 	async run() {
 		const isProduction = $app.stage === "production";
+
+		// arm64 for every function SST creates, including the ISR ones `sst.aws.Nextjs`
+		// adds itself. Its server function takes its own setting, below.
+		$transform(sst.aws.Function, (args) => {
+			args.architecture ??= "arm64";
+		});
 
 		/* ------------------------------- Secrets ------------------------------- */
 		// Values live in SST's encrypted parameter store, never in this file.
@@ -88,6 +106,7 @@ export default $config({
 		const web = new sst.aws.Nextjs("Web", {
 			// SST's default (3.9.14) cannot bundle image optimization for Next.js 16.5.
 			openNextVersion: "4.3.1",
+			server: { architecture: "arm64" },
 			domain: domainConfig(),
 			// The visitor's address, for the support form's rate limit (src/lib/support).
 			// Set here, over anything the visitor sent.
@@ -114,7 +133,6 @@ export default $config({
 				// reads it to keep subscription-CLI models out of deployed builds
 				// (ADR-0022) — without it, moving off Vercel would disarm that guard.
 				DEPLOY_ENV: isProduction ? "production" : "preview",
-				AWS_REGION: "us-east-1",
 				EMAIL_FROM: emailFrom ?? "",
 
 				DATABASE_URL: databaseUrl.value,

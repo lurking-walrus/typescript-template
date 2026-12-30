@@ -6,14 +6,12 @@ on:
   pull_request:
     types: [opened, reopened, synchronize, closed]
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-
+# No workflow-level concurrency: the shared jobs take turns per pull request.
 jobs:
   neon-preview:
     permissions:
       contents: read
       pull-requests: write
-    uses: lurking-walrus/gh-automation/.github/workflows/neon-preview.yml@54108538dc0417b42b09d7ccb4ef1df6441c92b7 # main: gh-automation#56
+    uses: lurking-walrus/gh-automation/.github/workflows/neon-preview.yml@05196e2ff6d16e4aa70449306687178fb8d47db0 # main: gh-automation#61
     secrets:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
