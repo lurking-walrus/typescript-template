@@ -188,8 +188,8 @@ importers:
         specifier: ^3.1197.0
         version: 3.1197.0
       '@kornorg/app-tools':
-        specifier: 0.2.0
-        version: 0.2.0(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
+        specifier: 0.3.0
+        version: 0.3.0(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))
       '@kornorg/auth':
         specifier: 0.6.0
         version: 0.6.0(bb92600495f552337cb2e1b3809c1d28)
@@ -2189,8 +2189,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@kornorg/app-tools@0.2.0':
-    resolution: {integrity: sha512-qH2q7QT7iorHe7NNaYHD6zHLz0E+2Fv/c1CbGa8IsGh1HsL4kjsWQJWE1NeJDVtybF3+ElNxn9VLgjcLRQyv5Q==}
+  '@kornorg/app-tools@0.3.0':
+    resolution: {integrity: sha512-O5OicWgmrOhylsgy9tGHn69y3uBE0Jyeg+XEOPMDhQrJg+XitQTP/vNPYotk6LI6Dd/SA5QXb75EyQ3HFh3imA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -9198,7 +9198,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@kornorg/app-tools@0.2.0(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))':
+  '@kornorg/app-tools@0.3.0(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(pg@8.23.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1)))':
     optionalDependencies:
       '@electric-sql/pglite': 0.6.4
       '@neondatabase/serverless': 1.2.2

@@ -32,6 +32,8 @@ important route SERVER-renders its real content instead of a blank shell.
   **strict** production CSP (`'strict-dynamic'`, no `'unsafe-inline'` in
   `script-src`), so the smoke fails loudly if ever pointed at a dev server rather
   than passing green against the wrong target.
+- The script holds only the route list. The runner is `@kornorg/app-tools/smoke`, so a fix to
+  the checks reaches every app as a version update.
 - `pnpm smoke` runs the checks (spawning `next start` itself, or against
   `SMOKE_BASE_URL` if set — e.g. a deployed preview); `pnpm smoke:build` builds
   first.
