@@ -162,3 +162,8 @@ require composition (upper/lower/number/special), flip `REQUIRE_COMPOSITION` in
 better-auth sends verification + reset emails through `src/lib/email` (console in
 dev, AWS SES when `AWS_REGION` is set). Verification is only *required* in
 production, so local dev and e2e aren't blocked on it.
+
+The rule covers Google too: an account with an unverified address gets no session.
+The browser returns to the sign-in or sign-up page with `?error=email_not_verified`
+and a new verification link is emailed. A refused Google sign-up still creates the
+unverified account, so that the link can verify it.

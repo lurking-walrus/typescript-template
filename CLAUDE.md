@@ -211,7 +211,8 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   also request one explicitly at `/verify-email` (enter email; enumeration-safe)
   or one-click from the dashboard's unverified notice
   (`src/components/resend-verification-button.tsx`). Verification is only
-  *required* to sign in in production (`requireEmailVerification`).
+  *required* to sign in in production (`requireEmailVerification`), by password or
+  Google alike.
 
 ## Billing (Stripe)
 
