@@ -101,7 +101,7 @@ profile (`me`, `me set-name`) and, for a list, an id and a destructive action,
 2. **Address**: give the operation `http: { method, path }` and it is served under
    `/api/v1`; there is no route to write. Run `pnpm api:generate` and commit
    `openapi.json`. Keep responses backward compatible: installed CLIs lag the
-   server until `<cli> update`.
+   server until they next update themselves.
 3. **CLI operation**: append to `operations` in `cli/operations.go` with the
    command path, MCP tool name, summary, description (say when an agent should
    use it), `ReadOnly`, params and `Call`. Add `Text` for readable output.
@@ -137,6 +137,19 @@ the app. The binary's default server is `CLI_DEFAULT_URL`, else
 rule as `appUrl()` in `sst.config.ts`. File names end in `.bin` or `.exe`
 because CloudFront serves an extensionless path under a `public/` folder as a
 directory index. CI's `CLI (go vet, go test)` job is a required check.
+
+## Updates
+
+Installed CLIs keep themselves current: while one is used, and at most once an
+hour, it installs the deployed build for its next run, checksum-verified. So a
+merge that changes `cli/` reaches people's machines without them doing anything,
+and reverting it takes the build back. `<cli> update` does it at once;
+`<cli> update --auto off` or `<CLI>_NO_AUTO_UPDATE=1` stops it. An app that must
+not do this sets `ManualUpdates` in `cli/main.go`. The rules are in
+[cli-kit's README](https://github.com/lurking-walrus/cli-kit#updates).
+
+The build's version is the git id of the `cli/` folder, so a deploy that does
+not change the CLI makes no one download it again.
 
 ## Remove it
 

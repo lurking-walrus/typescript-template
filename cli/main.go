@@ -1,4 +1,4 @@
-// Command-line client and MCP server for this app. Standard library only, so
+// Command-line client and MCP server for this app. Standard library and cli-kit only, so
 // it builds into one static binary with no runtime (ADR-0028). The sign-in,
 // output, update and MCP plumbing is the cli-kit module; this package holds
 // only what is this app's own: identity.go and operations.go.
