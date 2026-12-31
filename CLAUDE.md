@@ -52,6 +52,17 @@ not provision external or billable resources without explicit authority.
 - **Env**: `@t3-oss/env-nextjs` + Zod · **Actions**: next-safe-action · **PM**: pnpm (workspace)
 - **Mobile** (optional): Expo SDK 58, expo-router, plain React Native `StyleSheet`, better-auth Expo client ([ADR-0026](./docs/adr/0026-web-and-mobile-workspace.md))
 
+## Styling
+
+One Tailwind build: `src/app/globals.css` imports `tailwindcss`, then
+`@kornorg/design-system/tailwind.css` (token mapping, `dark:` variant, fonts,
+animations), then one feel as `themes/<name>.vars.css` (custom properties only).
+Don't import `styles.css` or a full `themes/<name>.css`, and don't copy the
+`@theme` mapping into the app. Dark mode is the package's `<ThemeScript />` (the
+CSP in `src/proxy.ts` allows it by `THEME_INIT_SCRIPT_HASH`) plus
+`ThemeFollowsSystem`. `src/__tests__/styling.test.ts` and `e2e/theme.spec.ts`
+hold this.
+
 ## Project Structure
 
 ```

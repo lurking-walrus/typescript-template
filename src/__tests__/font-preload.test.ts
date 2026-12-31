@@ -9,9 +9,10 @@ vi.mock("react-dom", () => ({ preload }));
 
 describe("font preloads", () => {
 	it("are files the theme draws with", () => {
-		const layout = readFileSync("src/app/layout.tsx", "utf8");
-		const theme = layout.match(/@kornorg\/design-system\/themes\/[\w-]+\.css/)?.[0] ?? "";
-		const css = readFileSync(`node_modules/${theme.replace("/themes/", "/dist/themes/")}`, "utf8");
+		// The faces come from the package's Tailwind entry, which globals.css imports.
+		const dist = "node_modules/@kornorg/design-system/dist";
+		expect(readFileSync(`${dist}/tailwind.css`, "utf8")).toContain('@import "./fonts.css"');
+		const css = readFileSync(`${dist}/fonts.css`, "utf8");
 
 		FontPreload();
 

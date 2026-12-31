@@ -45,6 +45,13 @@ the same operations as MCP tools. Don't need it? Run `pnpm cli:remove`, or renam
 with `--no-cli`. Details: [`docs/setup/cli.md`](./docs/setup/cli.md);
 the decision: [ADR-0028](./docs/adr/0028-cli-section-in-template.md).
 
+## Styling
+
+Components and tokens come from
+[`@kornorg/design-system`](https://www.npmjs.com/package/@kornorg/design-system)
+through one Tailwind build. To change the look of the whole app, change the
+`themes/<name>.vars.css` import in `src/app/globals.css`.
+
 ## Stack
 
 | Tool | Purpose |
