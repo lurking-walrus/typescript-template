@@ -39,6 +39,8 @@ const deletes = [
 	"src/app/(app)/settings/cli",
 	// Tests this script on a project that still has a CLI.
 	"src/__tests__/remove-cli.test.ts",
+	// Fails when an operation has no CLI command.
+	"src/__tests__/cli-parity.test.ts",
 ];
 const fail = (message) => {
 	console.error(`✗ ${message}\n  Nothing was changed.`);
@@ -76,6 +78,7 @@ for (const file of [
 	"src/app/(app)/dashboard/page.tsx",
 	"src/operations/registry.ts",
 	"src/__tests__/tenant-isolation.specs.ts",
+	"src/__tests__/operations-boundary.test.ts",
 	"src/__tests__/rename-app.test.ts",
 ]) {
 	edit(file, (text) => {

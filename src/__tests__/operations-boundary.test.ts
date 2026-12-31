@@ -1,14 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
-import { registryProblems } from "@kornorg/operations/testing";
+import { registryBypassProblems, registryProblems } from "@kornorg/operations/testing";
 import { describe, expect, it, vi } from "vitest";
+import { registry } from "@/operations/registry";
 
 vi.mock("@/db", () => ({ db: {} }));
 vi.mock("@/env", () => ({ env: {} }));
 
 /**
- * What keeps operations callable from anywhere (ADR-0033): nothing an operation imports needs
- * Next.js or the CLI.
+ * What keeps operations the one way in, and callable from anywhere (ADR-0033): nothing an
+ * operation imports needs Next.js or the CLI, and nothing writes around the registry. That every
+ * operation has a CLI command is cli-parity.test.ts.
  */
 
 const ROOT = process.cwd();
@@ -65,8 +67,18 @@ describe("operation boundaries", () => {
 		expect(files.filter((f) => f.startsWith("src/lib/cli/"))).toEqual([]);
 	});
 
-	it("every operation can be published", async () => {
-		const { registry } = await import("@/operations/registry");
+	it("every operation can be published", () => {
 		expect(registryProblems(registry)).toEqual([]);
+	});
+
+	it("routes and server actions write only through operations", () => {
+		// ADR-0033, "What may be exempt". Each entry says which reason applies.
+		const exempt: Record<string, string> = {
+			"src/lib/auth-options.ts": "Decides who is signed in, so there is no caller yet.",
+			// cli:begin
+			"src/lib/cli/sessions.ts": "Issues and revokes the CLI's own sign-in tokens.",
+			// cli:end
+		};
+		expect(registryBypassProblems(registry, { root: ROOT, exempt })).toEqual([]);
 	});
 });

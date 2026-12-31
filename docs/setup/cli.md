@@ -31,7 +31,7 @@ devices, each with **Sign out**.
 | Sign-in state (hashes only) | `src/lib/cli/sessions.ts`, tables `cli_session`, `cli_auth_code` |
 | `/api/v1`, built from the operation registry | `src/lib/cli/api.ts` (bearer auth), `src/app/api/v1/[...path]/route.ts` |
 | API description | `src/lib/cli/openapi.json`, served at `/api/v1/openapi.json` |
-| Example resource | `src/lib/profile/operations.ts` → `me`, `me set-name` |
+| Example resources | `src/lib/profile/operations.ts` → `me`, `me set-name`; `src/lib/devices/operations.ts` → `devices list`, `devices sign-out <id>` |
 | Devices page | `src/app/(app)/settings/cli/page.tsx` |
 | Builds and installers | `scripts/build-cli.sh` → `public/downloads/`; `/install.sh`, `/install.ps1` (`src/lib/cli/install-scripts.ts`) |
 

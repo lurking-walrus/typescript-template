@@ -119,8 +119,10 @@ Something that writes may stay outside the registry only for one of these reason
 2. **The caller isn't a person using the app**: signature-checked webhooks and scheduled jobs.
 3. **It is a public form** with its own bot checks, which need the visitor's address: support.
 
-"It is only used by the web app" is not a reason. Slice 3 of #171 turns this into a list that CI
-checks.
+"It is only used by the web app" is not a reason. CI checks both:
+`src/__tests__/operations-boundary.test.ts` holds this list and fails when a route or server
+action writes outside the registry, and `cli-parity.test.ts` fails when an operation has
+neither a CLI command nor a reason for having none.
 
 ## Consequences
 
