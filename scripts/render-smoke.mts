@@ -1,51 +1,19 @@
 #!/usr/bin/env node
 /**
- * Production-render smoke test.
+ * Production-render smoke test (ADR-0021): the routes this app must server-render under the
+ * strict production Content-Security-Policy. The runner is `@kornorg/app-tools/smoke`.
  *
- * Boots the built app with `next start` — the real production server, so the
- * strict nonce Content-Security-Policy from src/proxy.ts is live — and asserts
- * that each important route SERVER-renders its real content instead of an empty
- * client-only shell.
- *
- * This is the regression guard for a whole class of bug that is invisible in
- * development: a `"use client"` page that reads `useSearchParams()` prerenders
- * to a blank shell and then never fills in under the production CSP (the
- * reset-password blank-screen bug, fixed by reading params server-side). `pnpm
- * dev` uses a permissive CSP and the Playwright specs run against the dev
- * server, so neither ever exercised the failure. This does, against a real
- * `next build && next start`.
- *
- * It also requests every page twice and requires each <script> tag to carry that
- * response's CSP nonce or an allowed hash. A prerendered or cached page fails
- * this: the browser would block all its scripts (ADR-0014).
- *
- * The CSP guard below also makes the smoke fail loudly if it is ever pointed at
- * a dev server — a green run against the wrong server would be worse than none.
- *
- * Usage:
+ * Usage, after `next build`:
  *   node scripts/render-smoke.mts                 # spawns `next start` on PORT (default 3000)
  *   SMOKE_BASE_URL=https://preview… node scripts/render-smoke.mts   # test a running server
  */
 
-import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { setTimeout as sleep } from "node:timers/promises";
-
-type Check = {
-	path: string;
-	desc: string;
-	/** Every substring here must appear in the response body. */
-	contains?: string[];
-	/** Optional: a needle that must appear at least `count` times. */
-	atLeast?: { needle: string; count: number };
-	/** Expected HTTP status (default 200). */
-	status?: number;
-};
+import { runSmoke, type SmokeCheck } from "@kornorg/app-tools/smoke";
 
 // Functional/heading markers, chosen to survive restyles and app renames where
 // possible. The auth routes are the high-risk ones (client components + forms +
 // URL params); the reset-password checks are the specific regression guard.
-const CHECKS: Check[] = [
+const CHECKS: SmokeCheck[] = [
 	{ path: "/", desc: "home", contains: ["Get started"] },
 	{ path: "/sign-in", desc: "sign-in form", contains: ['type="email"', 'type="password"'] },
 	{
@@ -92,193 +60,8 @@ const CHECKS: Check[] = [
 	},
 ];
 
-const PORT = process.env.PORT ?? "3000";
-const providedBaseUrl = process.env.SMOKE_BASE_URL;
-const baseUrl = providedBaseUrl ?? `http://localhost:${PORT}`;
-
-/** The strict production CSP has 'strict-dynamic' and no 'unsafe-inline' in script-src. */
-function assertProductionCsp(cspHeader: string | null, path: string, failures: string[]): void {
-	if (!cspHeader) {
-		failures.push(`${path}: no content-security-policy response header`);
-		return;
-	}
-	const scriptSrc = cspHeader
-		.split(";")
-		.map((d) => d.trim())
-		.find((d) => d.startsWith("script-src"));
-	if (!scriptSrc) {
-		failures.push(`${path}: CSP has no script-src directive`);
-		return;
-	}
-	// If we're testing a dev server by mistake, script-src carries 'unsafe-inline'
-	// and lacks 'strict-dynamic' — treat that as a hard failure, not a pass.
-	if (!scriptSrc.includes("'strict-dynamic'") || scriptSrc.includes("'unsafe-inline'")) {
-		failures.push(
-			`${path}: script-src is not the strict production policy — refusing to smoke a dev server (got: ${scriptSrc})`,
-		);
-	}
-}
-
-/**
- * Under 'strict-dynamic' a script runs only with this response's nonce or an
- * allowed hash. Returns the nonce the policy named.
- */
-function assertScriptsAllowed(
-	cspHeader: string | null,
-	body: string,
-	path: string,
-	failures: string[],
-): string | undefined {
-	const sources =
-		cspHeader
-			?.split(";")
-			.map((d) => d.trim())
-			.find((d) => d.startsWith("script-src "))
-			?.split(/\s+/) ?? [];
-	const nonce = sources.find((s) => s.startsWith("'nonce-"))?.slice("'nonce-".length, -1);
-	if (!nonce) failures.push(`${path}: script-src has no nonce`);
-
-	const scripts = [...body.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)];
-	if (scripts.length === 0) failures.push(`${path}: no <script> tags found`);
-	const blocked = scripts.filter(([, attrs = "", code = ""]) => {
-		const type = /\stype="([^"]*)"/.exec(attrs)?.[1];
-		// A data block such as JSON-LD is never executed.
-		if (type && !/^(module|importmap|text\/javascript)$/i.test(type)) return false;
-		if (nonce && attrs.includes(` nonce="${nonce}"`)) return false;
-		if (/\ssrc=/.test(attrs)) return true;
-		return !sources.includes(`'sha256-${createHash("sha256").update(code).digest("base64")}'`);
-	});
-	if (blocked.length > 0) {
-		failures.push(
-			`${path}: ${blocked.length} of ${scripts.length} scripts have neither this response's nonce nor an allowed hash, so the browser blocks them`,
-		);
-	}
-	return nonce;
-}
-
-async function runChecks(): Promise<string[]> {
-	const failures: string[] = [];
-	for (const check of CHECKS) {
-		const url = `${baseUrl}${check.path}`;
-		let res: Response;
-		let body: string;
-		try {
-			res = await fetch(url, { redirect: "manual" });
-			body = await res.text();
-		} catch (err) {
-			failures.push(`${check.path} (${check.desc}): request failed — ${(err as Error).message}`);
-			continue;
-		}
-
-		const expectedStatus = check.status ?? 200;
-		if (res.status !== expectedStatus) {
-			failures.push(`${check.path} (${check.desc}): status ${res.status}, expected ${expectedStatus}`);
-		}
-
-		const csp = res.headers.get("content-security-policy");
-		assertProductionCsp(csp, check.path, failures);
-		const nonce = assertScriptsAllowed(csp, body, check.path, failures);
-
-		// Again: the second request is the one a cache would answer.
-		try {
-			const again = await fetch(url, { redirect: "manual" });
-			const nonceAgain = assertScriptsAllowed(
-				again.headers.get("content-security-policy"),
-				await again.text(),
-				`${check.path} (second request)`,
-				failures,
-			);
-			if (nonce && nonce === nonceAgain) {
-				failures.push(`${check.path}: two requests got the same nonce`);
-			}
-		} catch (err) {
-			failures.push(`${check.path}: second request failed — ${(err as Error).message}`);
-		}
-
-		for (const needle of check.contains ?? []) {
-			if (!body.includes(needle)) {
-				failures.push(
-					`${check.path} (${check.desc}): server HTML is missing ${JSON.stringify(needle)} — blank/partial render?`,
-				);
-			}
-		}
-		if (check.atLeast) {
-			const count = body.split(check.atLeast.needle).length - 1;
-			if (count < check.atLeast.count) {
-				failures.push(
-					`${check.path} (${check.desc}): found ${count}× ${JSON.stringify(check.atLeast.needle)}, expected ≥ ${check.atLeast.count}`,
-				);
-			}
-		}
-
-		if (!failures.some((f) => f.startsWith(check.path))) {
-			console.log(`  ✓ ${check.path} — ${check.desc}`);
-		} else {
-			console.log(`  ✗ ${check.path} — ${check.desc}`);
-		}
-	}
-	return failures;
-}
-
-async function waitForServer(timeoutMs: number): Promise<boolean> {
-	const deadline = Date.now() + timeoutMs;
-	while (Date.now() < deadline) {
-		try {
-			const res = await fetch(baseUrl, { redirect: "manual" });
-			if (res.status < 500) return true;
-		} catch {
-			// not up yet
-		}
-		await sleep(500);
-	}
-	return false;
-}
-
-async function main(): Promise<void> {
-	console.log(`Render smoke against ${baseUrl}`);
-
-	// When a base URL is supplied, assume the caller manages the server.
-	if (providedBaseUrl) {
-		const failures = await runChecks();
-		report(failures);
-		return;
-	}
-
-	// Otherwise boot the production server ourselves.
-	// Run Next directly: pnpm 12 does not pass SIGTERM on to a `pnpm exec` child,
-	// which would leave the server listening after the run.
-	const server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", PORT], {
-		stdio: ["ignore", "inherit", "inherit"],
-		// A production server won't start without a sender. Nothing here sends mail.
-		env: { EMAIL_FROM: "noreply@render-smoke.app", AWS_REGION: "us-east-1", ...process.env },
-	});
-	let serverExited = false;
-	server.on("exit", () => {
-		serverExited = true;
-	});
-
-	try {
-		const ready = await waitForServer(60_000);
-		if (!ready || serverExited) {
-			console.error("✗ Production server did not become ready within 60s");
-			process.exitCode = 1;
-			return;
-		}
-		const failures = await runChecks();
-		report(failures);
-	} finally {
-		if (!serverExited) server.kill("SIGTERM");
-	}
-}
-
-function report(failures: string[]): void {
-	if (failures.length === 0) {
-		console.log(`\n✓ Render smoke passed (${CHECKS.length} routes).`);
-		return;
-	}
-	console.error(`\n✗ Render smoke failed with ${failures.length} problem(s):`);
-	for (const f of failures) console.error(`  • ${f}`);
-	process.exitCode = 1;
-}
-
-await main();
+await runSmoke({
+	checks: CHECKS,
+	// A production server won't start without a sender. Nothing here sends mail.
+	env: { EMAIL_FROM: "noreply@render-smoke.app", AWS_REGION: "us-east-1" },
+});

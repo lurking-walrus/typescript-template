@@ -383,7 +383,8 @@ line that must stay can end in `# deploy-log-ok: <reason>`.
 - **E2E is local-only.** GitHub Actions never runs Playwright, including for
   Dependabot and manual dispatches. Run `pnpm e2e` before merging changes to a
   covered flow or releasing; see [ADR-0024](./docs/adr/0024-e2e-local-only.md).
-- Render smoke: `scripts/render-smoke.mts` boots a **production** build
+- Render smoke: `scripts/render-smoke.mts` (this app's routes; the runner is
+  `@kornorg/app-tools/smoke`) boots a **production** build
   (`next start`) and asserts key routes server-render real content under the real
   strict CSP — catching prod-only blank-screen bugs that dev (permissive CSP) and
   the dev-server E2E miss. Runs on **every** PR (`.github/workflows/render-smoke.yml`),
