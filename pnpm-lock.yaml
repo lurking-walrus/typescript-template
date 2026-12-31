@@ -206,8 +206,8 @@ importers:
         specifier: 0.2.0
         version: 0.2.0(@kornorg/design-system@0.9.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)))
       '@kornorg/operations':
-        specifier: 0.2.0
-        version: 0.2.0(zod@4.6.7)
+        specifier: 0.3.0
+        version: 0.3.0(zod@4.6.7)
       '@neondatabase/serverless':
         specifier: ^1.2.2
         version: 1.2.2
@@ -2080,8 +2080,8 @@ packages:
       vitest:
         optional: true
 
-  '@kornorg/operations@0.2.0':
-    resolution: {integrity: sha512-max3ylp+SuPe/FQjU/N7sl7wv/AcjaRS2syUsSxyBAHJKjz+3NjFJoocG5nvZsmfFaHzEuDFN3Va1++k7gEXzg==}
+  '@kornorg/operations@0.3.0':
+    resolution: {integrity: sha512-e6dY5yRu8LmI3zJEQ/3Wbj8+6SHk9Q5F8hHEVxfGGBTZNecmgj4j38Wx1K7h/T04RZ5AsraPL2LLsCJ9p4iSwA==}
     engines: {node: '>=24'}
     peerDependencies:
       zod: ^4.6.7
@@ -8351,7 +8351,7 @@ snapshots:
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1)
       vitest: 5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
-  '@kornorg/operations@0.2.0(zod@4.6.7)':
+  '@kornorg/operations@0.3.0(zod@4.6.7)':
     dependencies:
       zod: 4.6.7
 

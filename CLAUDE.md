@@ -330,7 +330,8 @@ through the browser (short-code fallback), silent refresh, `logout`, `whoami`,
 2. **Address**: `http: { method, path }` on the operation serves it under `/api/v1`; then
    `pnpm api:generate`. Keep it backward compatible (installed CLIs lag). A list uses
    `pageInput` and `page()`.
-3. **CLI command**: append an `operation` to `cli/operations.go`.
+3. **CLI command**: append an `operation` to `cli/operations.go`, or give the reason it has
+   none in `src/__tests__/cli-parity.test.ts`, which fails until one of the two is done.
 4. **MCP tool**: the same entry is the tool; give it a clear `Description`.
 5. **Tests**: an entry in `tenant-isolation.specs.ts`, Vitest against `setupTestDb()`
    (PGlite), a Go test in `cli/operations_test.go` with the fake server; extend

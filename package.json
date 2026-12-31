@@ -54,7 +54,7 @@
     "@kornorg/design-system": "0.9.1",
     "@kornorg/email": "0.2.0",
     "@kornorg/legal": "0.2.0",
-    "@kornorg/operations": "0.2.0",
+    "@kornorg/operations": "0.3.0",
     "@neondatabase/serverless": "^1.2.2",
     "@t3-oss/env-nextjs": "^0.13.11",
     "ai": "^7.1.21",
