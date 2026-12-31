@@ -40,8 +40,7 @@ missing one, if any of the others is empty, before checkout or any AWS call.
 After `sst deploy` it requests the deployed URL and one `/_next/static` asset
 (6 tries, 20 seconds apart) and fails the run on anything but 2xx. It then checks
 that `/sign-in` shows the Google button exactly when the deploy had a Google
-client, and that the relay lists the host when that client is the shared one
-(`scripts/check-google-sign-in.mts`). The
+client (`scripts/check-google-sign-in.mts`). The
 `Destructive migration check` job (`.github/workflows/deploy-guards.yml`)
 blocks a pull request that adds a data-destroying migration unless it carries
 the `destructive-migration` label.
@@ -155,16 +154,15 @@ Non-production stages skip all of this and get SST's generated CloudFront URL,
 so they never need a certificate or a DNS record.
 
 After the domain is live, set `NEXT_PUBLIC_APP_URL` to the new HTTPS URL, update
-the Google relay entry and register any production OAuth redirect URIs.
+register the production OAuth redirect URIs.
 
 ## Post-deploy checklist
 
 1. `NEXT_PUBLIC_APP_URL` = the real HTTPS domain (OAuth redirects + email links)
    — set via `environment` in `sst.config.ts` (`appUrl()`).
-2. Google: add the host to the sign-in relay's list
-   ([auth setup](./auth-setup.md#google)). Register production OAuth redirect URIs
-   (`<APP_URL>/api/auth/callback/<provider>`) for Apple and for an app's own
-   Google client.
+2. Google: create the app's own client
+   ([auth setup](./auth-setup.md#google)). Register the production redirect URI
+   (`<APP_URL>/api/auth/callback/apple`) for Apple if you use it.
 3. Add the Stripe **live** webhook endpoint + signing secret.
 4. Set the `EMAIL_FROM` repository variable to a verified SES identity/domain in
    `us-east-1` before the first deploy; the deploy stops without it (email

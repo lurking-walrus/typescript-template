@@ -1,12 +1,12 @@
 # Auth setup
 
-Email/password works out of the box. Google works on a deployed app with no setup
-beyond a relay entry ([below](#google)). Apple is inert until you add its keys and
+Email/password works out of the box. Google needs a client of the app's own
+([below](#google)). Apple is inert until you add its keys and
 flip `NEXT_PUBLIC_APPLE_ENABLED`. Auth is better-auth,
 self-hosted — see [ADR-0012](../adr/0012-auth-better-auth.md).
 
 Redirect/callback URL shape for every provider: `<APP_URL>/api/auth/callback/<provider>`
-(with your own client, register both `http://localhost:3000/...` and your production URL).
+(for Apple, register both `http://localhost:3000/...` and your production URL).
 
 ## Who can sign up
 
@@ -84,48 +84,70 @@ delete its rows in `deleteAccountData` (`src/lib/auth-options.ts`) and name it i
 ## Google
 
 The button shows exactly when the server has a client to sign in with
-(`src/lib/auth/google.ts`, decided per request; there is no flag to set):
+(`src/lib/auth/google.ts`, decided per request; there is no flag to set). Each app has its
+own client, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`
+([ADR-0038](../adr/0038-own-google-client.md)). Unless both are set there is no button, and
+the deploy still passes.
 
-| Credentials | Client used | Redirect address Google gets |
-| --- | --- | --- |
-| `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, both set | the app's own | `<APP_URL>/api/auth/callback/google` |
-| else `GOOGLE_SHARED_CLIENT_ID` and `GOOGLE_SHARED_CLIENT_SECRET`, on a public https host | the company's shared one | `https://lurkingwalrus.com/api/google/callback` |
-| else | none: no button | |
+### Creating a new app's client
 
-An id is never paired with the other client's secret. With only one of an app's
-own two values set, it is ignored.
+Google has no API for creating these clients, so an agent fills in the Cloud Console with the
+owner signed in. Do this once the app's production address and its home, privacy and terms
+pages are live.
 
-### The shared client (default)
+**The agent fills in:**
 
-One company Google client serves every app. Google allows no wildcard redirect
-addresses, so it has one fixed address, and a relay there passes Google's answer
-on to the app ([ADR-0037](../adr/0037-shared-google-client.md)). Google's screen
-shows the **company's** name, not the app's.
+1. A new project, `<app>-sign-in`.
+2. **Google Auth Platform → Branding:** the app's name; support email
+   `support@lurkingwalrus.com`, or the product's own support address; home page, privacy
+   policy and terms of service links; the app's domain as the authorized domain. **No logo.**
+3. **Audience:** External, then **Publish app**.
+4. **Clients → Create client:** Web application named `<app>-web`, with the one authorized
+   redirect URI `https://<host>/api/auth/callback/google` and nothing else.
 
-A new app needs only its host added to `src/lib/google-relay/apps.ts` in
-`lurking-walrus/org-site`, by pull request (the provision-app skill, step 2). The
-deploy workflow passes the organization's variable `GOOGLE_SHARED_CLIENT_ID` and
-secret `GOOGLE_SHARED_CLIENT_SECRET` to the production app. While they are empty
-the deploy passes and the button is off.
+**Only the owner:** signs in, accepts Google's user data policy, presses **Create** on the
+client and downloads its JSON. The agent never does these.
 
-**Localhost and preview stages** can't use the relay: it only sends to listed
-public https hosts. The button is off there. To try Google sign-in locally, use a
-client of your own with the redirect URI
-`http://localhost:3000/api/auth/callback/google`.
+**The agent then stores it**, with a script that never prints or reads the values. It needs
+`jq`, `gh` and write access to SSM in the app's account. An agent without that access gives
+the owner the script to run.
 
-### An app's own client (later, if it needs one)
+```bash
+#!/usr/bin/env bash
+# Usage: store-google-client.sh <downloaded.json> <owner>/<repo> <app> <region>
+set -euo pipefail
+file=$1 repo=$2 app=$3 region=$4
+jq -e '.web.client_id and .web.client_secret' "$file" >/dev/null
 
-For its own name and logo on Google's screen:
+put() { # <json field> <parameter name> <type>
+	jq -j ".web.$1" "$file" | aws ssm put-parameter --region "$region" \
+		--name "/$app/production/$2" --type "$3" --overwrite \
+		--value file:///dev/stdin >/dev/null
+}
+put client_secret GOOGLE_CLIENT_SECRET SecureString
+put client_id GOOGLE_CLIENT_ID String
 
-1. Cloud Console → **OAuth consent screen** (External): add scopes `email`,
-   `profile`, `openid`.
-2. **Credentials → Create OAuth client ID → Web application.** Authorized
-   redirect URI: `https://<host>/api/auth/callback/google`.
-3. In the app's repository, set the Actions **variable** `GOOGLE_CLIENT_ID` and
-   **secret** `GOOGLE_CLIENT_SECRET` (both, or neither), then run the deploy.
-   Locally, put the same two names in `.env`.
+jq -j .web.client_secret "$file" | gh secret set GOOGLE_CLIENT_SECRET --repo "$repo"
+jq -j .web.client_id "$file" | gh variable set GOOGLE_CLIENT_ID --repo "$repo"
+```
 
-The relay is no longer used, so its entry can be removed.
+**Then redeploy and check the live app**, without signing in:
+
+- `/sign-in` shows **Continue with Google**.
+- The address Google is given has the new client id and the app's own redirect address:
+
+  ```bash
+  curl -sS -X POST https://<host>/api/auth/sign-in/social \
+    -H 'content-type: application/json' -H 'origin: https://<host>' \
+    -d '{"provider":"google","callbackURL":"/dashboard"}'
+  ```
+
+- The same request with `"requestSignUp":true` and no Terms acceptance answers **400**.
+
+Last, **ask the owner before deleting the downloaded JSON**.
+
+**Localhost** needs a client of its own, with the redirect URI
+`http://localhost:3000/api/auth/callback/google`, set in `.env`.
 
 ## Apple (paid, more involved)
 

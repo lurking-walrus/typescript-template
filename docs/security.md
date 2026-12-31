@@ -31,8 +31,6 @@ run before shipping. Read alongside the ADRs it links.
 2. `NEXT_PUBLIC_APP_URL` is the real HTTPS domain in prod (OAuth redirects and
    email links depend on it).
 3. OAuth redirect URIs registered with Google/Apple match `<APP_URL>/api/auth/callback/<provider>`.
-   With the shared Google client, the app's host is in the relay's list instead
-   ([auth setup](./setup/auth-setup.md#google)).
 4. Stripe webhook endpoint added in the Stripe dashboard with a **production**
    signing secret (test-mode `whsec_` won't verify live events).
 5. Email verification is required in production — confirm that `AWS_REGION` is
