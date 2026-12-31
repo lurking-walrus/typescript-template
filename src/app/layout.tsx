@@ -1,17 +1,15 @@
+import { ThemeScript } from "@kornorg/design-system";
 import { ConsentBanner, ConsentProvider } from "@kornorg/legal/client";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { FontPreload } from "@/components/font-preload";
 import { SiteFooter } from "@/components/site-footer";
+import { ThemeFollowsSystem } from "@/components/theme-follows-system";
 import { bannerText, consentConfig } from "@/content/legal/consent";
-import { THEME_INIT } from "@/lib/theme-init";
-// Design-system feel: tokens + compiled component styles + Geist faces. Swap
-// this one import to restyle the whole app (e.g. `.../themes/cobalt.css`).
-// The theme also supplies the fonts (`--font-geist-sans`, `--font-geist-mono`
-// and their files), so there is no next/font here and a build downloads none.
-import "@kornorg/design-system/themes/modern-neutral.css";
-import "@kornorg/legal/styles.css";
+// globals.css first: it fixes Tailwind's cascade layer order, which the legal
+// styles' own `@layer` line would otherwise change.
 import "./globals.css";
+import "@kornorg/legal/styles.css";
 
 export const metadata: Metadata = {
 	title: {
@@ -35,14 +33,13 @@ export default async function RootLayout({
 	return (
 		<html lang="en" className="h-full antialiased" suppressHydrationWarning>
 			<head>
-				{/* Sets the `.dark` class before paint so the design system's class-based
-				    dark tokens follow the OS preference with no flash. Static literal,
-				    allowlisted in the CSP by hash (src/lib/theme-init.ts + proxy.ts). */}
-				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: static literal, CSP-hash-allowlisted */}
-				<script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
+				{/* Sets `.dark` before paint from the OS preference (or a stored choice).
+				    The CSP in src/proxy.ts allows this script by the package's hash. */}
+				<ThemeScript />
 			</head>
 			<body className="min-h-full flex flex-col">
 				<FontPreload />
+				<ThemeFollowsSystem />
 				<ConsentProvider config={consentConfig}>
 					{children}
 					<SiteFooter />

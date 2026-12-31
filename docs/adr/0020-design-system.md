@@ -49,3 +49,19 @@ sync with the script.
   palette intentionally.
 - The theme-init script is the one inline script; changing it requires updating
   `THEME_INIT_CSP_HASH` (the test enforces this).
+
+## Amendment (2026-12-31): one Tailwind build, the package's theme script
+
+A feel's stylesheet is a complete Tailwind build, so beside the app's own build
+there were two sets of utilities and load order decided which won. The
+decision to use the package stands; how it is wired replaces the import,
+`@theme` mapping and theme-init script described above (package 0.11.0):
+
+- `globals.css` imports `tailwindcss`, `@kornorg/design-system/tailwind.css` and
+  one `themes/<name>.vars.css`. Restyling means changing that last line.
+- `layout.tsx` renders the package's `<ThemeScript />`, and `proxy.ts` allows it
+  by the package's `THEME_INIT_SCRIPT_HASH`. `src/lib/theme-init.ts` is gone.
+- The package's script runs once, so `ThemeFollowsSystem` mounts `useTheme()` to
+  keep following the OS while a page is open.
+- Border color utilities now apply (an invalid input has a red border): the old
+  themes set the default border color outside any cascade layer.

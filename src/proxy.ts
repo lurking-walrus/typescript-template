@@ -1,6 +1,6 @@
+import { THEME_INIT_SCRIPT_HASH } from "@kornorg/design-system/theme-script";
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
-import { THEME_INIT_CSP_HASH } from "@/lib/theme-init";
 
 /**
  * Next.js 16 "proxy" (formerly "middleware"). Two jobs:
@@ -23,12 +23,11 @@ const PROTECTED_PREFIXES = ["/dashboard", "/settings"];
 function buildCsp(nonce: string): string {
 	const dev = process.env.NODE_ENV !== "production";
 	// Next stamps the nonce onto its scripts while rendering, so every page this
-	// policy covers must render per request (src/app/layout.tsx). The theme-init
-	// inline script (src/lib/theme-init.ts) is ours, not Next's, and is allowed by
-	// its hash; hashes stay valid alongside 'strict-dynamic'.
+	// policy covers must render per request (src/app/layout.tsx). The design
+	// system's <ThemeScript> is not Next's, and is allowed by its hash; hashes stay valid alongside 'strict-dynamic'.
 	const scriptSrc = dev
 		? `'self' 'unsafe-eval' 'unsafe-inline'`
-		: `'self' 'nonce-${nonce}' '${THEME_INIT_CSP_HASH}' 'strict-dynamic'`;
+		: `'self' 'nonce-${nonce}' '${THEME_INIT_SCRIPT_HASH}' 'strict-dynamic'`;
 	return [
 		`default-src 'self'`,
 		`script-src ${scriptSrc} https://js.stripe.com https://challenges.cloudflare.com`,
