@@ -4,6 +4,7 @@ import { LEGAL_VERSION } from "@/content/legal/config";
 import { db } from "@/db";
 import { supportRequest } from "@/db/schema";
 import { env } from "@/env";
+import { googleClient } from "@/lib/auth/google";
 import { mobileFor } from "@/lib/auth/mobile";
 import { sendEmail } from "@/lib/email";
 import { isBillingEnabled } from "@/lib/stripe/client";
@@ -44,7 +45,7 @@ export function authOptions() {
 		// frictionless. The verification email is still sent.
 		requireEmailVerification: env.NODE_ENV === "production",
 		social: {
-			google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET },
+			google: googleClient(env),
 			apple: { clientId: env.APPLE_CLIENT_ID, clientSecret: env.APPLE_CLIENT_SECRET },
 		},
 		sendEmail: async ({ to, subject, text }) => {

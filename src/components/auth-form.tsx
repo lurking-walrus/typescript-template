@@ -6,7 +6,8 @@ import {
 	passwordScore,
 	STRENGTH_LABELS,
 } from "@app/shared/password";
-import { TWO_FACTOR_PAGE } from "@kornorg/auth/client";
+import { googleSignUpBody, socialErrorMessage, TWO_FACTOR_PAGE } from "@kornorg/auth/client";
+import { GoogleButton } from "@kornorg/auth/google-button";
 import { Button, Checkbox, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -31,57 +32,38 @@ function StrengthBar({ score }: { score: number }) {
 	);
 }
 
-/** Better Auth's error codes on a failed social sign-in, in words a person can act on. */
-function socialErrorMessage(code: string | null): string | null {
-	switch (code) {
-		case null:
-			return null;
-		case "signup_disabled":
-			return "There's no account for that address yet. Create one on the sign-up page.";
-		case "account_not_linked":
-			return "An account with this email exists, but its email isn't verified yet. Sign in with your password and verify it first.";
-		case "email_not_verified":
-			return "That provider hasn't verified the email address, so it can't be used here.";
-		case "access_denied":
-			return "Sign-in was cancelled.";
-		default:
-			return "That sign-in didn't work. Try again.";
-	}
-}
-
 function OAuthButtons({
+	google,
 	next,
 	isSignUp,
 	agreedToTerms,
 	inviteCode,
 	onError,
 }: {
+	/** Decided on the server, from the credentials the server signs in with. */
+	google: boolean;
 	next: string;
 	isSignUp: boolean;
 	agreedToTerms: boolean;
 	inviteCode: string;
 	onError: (message: string) => void;
 }) {
-	const anyEnabled = env.NEXT_PUBLIC_GOOGLE_ENABLED || env.NEXT_PUBLIC_APPLE_ENABLED;
-	if (!anyEnabled) return null;
+	if (!google && !env.NEXT_PUBLIC_APPLE_ENABLED) return null;
 	// Signing in never creates an account. Signing up does, only after the Terms checkbox, and
 	// the server checks the same switch, invitation and consent as for the email form.
 	const blocked = isSignUp && !agreedToTerms;
+	const providers = [google && "Google", env.NEXT_PUBLIC_APPLE_ENABLED && "Apple"]
+		.filter(Boolean)
+		.join(" or ");
+	const callbacks = { callbackURL: next, errorCallbackURL: isSignUp ? "/sign-up" : "/sign-in" };
+	const signUpBody = googleSignUpBody({ legalVersion: LEGAL_VERSION, inviteCode, ...callbacks });
 
 	async function social(provider: "google" | "apple") {
+		const { requestSignUp, additionalData } = signUpBody;
 		const result = await signIn.social({
 			provider,
-			callbackURL: next,
-			errorCallbackURL: isSignUp ? "/sign-up" : "/sign-in",
-			...(isSignUp
-				? {
-						requestSignUp: true,
-						additionalData: {
-							legalAcceptedVersion: LEGAL_VERSION,
-							...(inviteCode ? { inviteCode } : {}),
-						},
-					}
-				: {}),
+			...callbacks,
+			...(isSignUp ? { requestSignUp, additionalData } : {}),
 		});
 		if (result?.error) onError(result.error.message ?? "That sign-in didn't work. Try again.");
 	}
@@ -89,15 +71,12 @@ function OAuthButtons({
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex flex-col gap-2">
-				{env.NEXT_PUBLIC_GOOGLE_ENABLED && (
-					<Button
-						type="button"
-						variant="outline"
+				{google && (
+					<GoogleButton
+						mode={isSignUp ? "sign-up" : "sign-in"}
 						disabled={blocked}
 						onClick={() => social("google")}
-					>
-						Continue with Google
-					</Button>
+					/>
 				)}
 				{env.NEXT_PUBLIC_APPLE_ENABLED && (
 					<Button
@@ -111,7 +90,7 @@ function OAuthButtons({
 				)}
 				{blocked && (
 					<span className="text-xs text-muted-foreground">
-						Agree to the Terms below to sign up with Google or Apple.
+						Agree to the Terms below to sign up with {providers}.
 					</span>
 				)}
 			</div>
@@ -124,7 +103,7 @@ function OAuthButtons({
 	);
 }
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google: boolean }) {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const isSignUp = mode === "sign-up";
@@ -214,6 +193,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
 	return (
 		<div className="flex flex-col gap-5">
 			<OAuthButtons
+				google={google}
 				next={next}
 				isSignUp={isSignUp}
 				agreedToTerms={agreedToTerms}

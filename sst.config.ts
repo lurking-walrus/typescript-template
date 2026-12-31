@@ -137,6 +137,8 @@ export default $config({
 
 				DATABASE_URL: databaseUrl.value,
 				BETTER_AUTH_SECRET: betterAuthSecret.value,
+
+				...googleEnvironment(isProduction),
 			},
 			transform: {
 				// CloudWatch's default retention is "never expire". Setting it here,
@@ -153,6 +155,23 @@ export default $config({
 		};
 	},
 });
+
+/**
+ * Google sign-in (src/lib/auth/google.ts): the app's own client, and the company's shared one.
+ * The app picks a whole pair, its own first. Empty values leave the button off. The shared pair
+ * goes to production only: the relay can't reach a preview stage.
+ */
+function googleEnvironment(isProduction: boolean) {
+	const secret = (value: string | undefined) => (value ? $util.secret(value) : "");
+	return {
+		GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID ?? "",
+		GOOGLE_CLIENT_SECRET: secret(process.env.GOOGLE_CLIENT_SECRET),
+		GOOGLE_SHARED_CLIENT_ID: (isProduction && process.env.GOOGLE_SHARED_CLIENT_ID) || "",
+		GOOGLE_SHARED_CLIENT_SECRET: secret(
+			isProduction ? process.env.GOOGLE_SHARED_CLIENT_SECRET : undefined,
+		),
+	};
+}
 
 /**
  * Per-stage hostname, implementing ADR-0019 on AWS: a subdomain of one shared

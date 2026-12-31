@@ -1,11 +1,12 @@
 # Auth setup
 
-Email/password works out of the box. Google and Apple are inert until you add
-their keys and flip the `NEXT_PUBLIC_*_ENABLED` flag. Auth is better-auth,
+Email/password works out of the box. Google works on a deployed app with no setup
+beyond a relay entry ([below](#google)). Apple is inert until you add its keys and
+flip `NEXT_PUBLIC_APPLE_ENABLED`. Auth is better-auth,
 self-hosted — see [ADR-0012](../adr/0012-auth-better-auth.md).
 
 Redirect/callback URL shape for every provider: `<APP_URL>/api/auth/callback/<provider>`
-(register both `http://localhost:3000/...` and your production URL).
+(with your own client, register both `http://localhost:3000/...` and your production URL).
 
 ## Who can sign up
 
@@ -82,19 +83,49 @@ delete its rows in `deleteAccountData` (`src/lib/auth-options.ts`) and name it i
 
 ## Google
 
+The button shows exactly when the server has a client to sign in with
+(`src/lib/auth/google.ts`, decided per request; there is no flag to set):
+
+| Credentials | Client used | Redirect address Google gets |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, both set | the app's own | `<APP_URL>/api/auth/callback/google` |
+| else `GOOGLE_SHARED_CLIENT_ID` and `GOOGLE_SHARED_CLIENT_SECRET`, on a public https host | the company's shared one | `https://lurkingwalrus.com/api/google/callback` |
+| else | none: no button | |
+
+An id is never paired with the other client's secret. With only one of an app's
+own two values set, it is ignored.
+
+### The shared client (default)
+
+One company Google client serves every app. Google allows no wildcard redirect
+addresses, so it has one fixed address, and a relay there passes Google's answer
+on to the app ([ADR-0037](../adr/0037-shared-google-client.md)). Google's screen
+shows the **company's** name, not the app's.
+
+A new app needs only its host added to `src/lib/google-relay/apps.ts` in
+`lurking-walrus/org-site`, by pull request (the provision-app skill, step 2). The
+deploy workflow passes the organization's variable `GOOGLE_SHARED_CLIENT_ID` and
+secret `GOOGLE_SHARED_CLIENT_SECRET` to the production app. While they are empty
+the deploy passes and the button is off.
+
+**Localhost and preview stages** can't use the relay: it only sends to listed
+public https hosts. The button is off there. To try Google sign-in locally, use a
+client of your own with the redirect URI
+`http://localhost:3000/api/auth/callback/google`.
+
+### An app's own client (later, if it needs one)
+
+For its own name and logo on Google's screen:
+
 1. Cloud Console → **OAuth consent screen** (External): add scopes `email`,
    `profile`, `openid`.
 2. **Credentials → Create OAuth client ID → Web application.** Authorized
-   redirect URIs: `http://localhost:3000/api/auth/callback/google` and the prod URL.
-3. In `.env`:
-   ```
-   NEXT_PUBLIC_GOOGLE_ENABLED="1"
-   GOOGLE_CLIENT_ID="…"
-   GOOGLE_CLIENT_SECRET="…"
-   ```
+   redirect URI: `https://<host>/api/auth/callback/google`.
+3. In the app's repository, set the Actions **variable** `GOOGLE_CLIENT_ID` and
+   **secret** `GOOGLE_CLIENT_SECRET` (both, or neither), then run the deploy.
+   Locally, put the same two names in `.env`.
 
-`gcloud` can create/select the GCP project, but the OAuth consent screen and
-client-ID creation are Console UI.
+The relay is no longer used, so its entry can be removed.
 
 ## Apple (paid, more involved)
 

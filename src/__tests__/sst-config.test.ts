@@ -7,7 +7,12 @@ import packageJson from "../../package.json";
  * sst.config.ts run against stand-ins for SST's globals: what the app's function is allowed
  * to do, without credentials or a deploy.
  */
-type Args = { permissions?: unknown; server?: { architecture?: string }; architecture?: string };
+type Args = {
+	permissions?: unknown;
+	server?: { architecture?: string };
+	architecture?: string;
+	environment?: Record<string, unknown>;
+};
 type Config = {
 	app: (input: { stage?: string }) => {
 		providers: { aws: { defaultTags: { tags: Record<string, string> } } };
@@ -22,12 +27,13 @@ async function load(): Promise<Config> {
 	return (await import(/* @vite-ignore */ path)).default;
 }
 
-async function deploy(emailFrom: string) {
+async function deploy(emailFrom: string, stage = "production") {
 	let site: Args = {};
 	let onFunction: ((args: Args) => void) | undefined;
 	class Fn {}
 	vi.stubEnv("EMAIL_FROM", emailFrom);
-	vi.stubGlobal("$app", { name: "app", stage: "production" });
+	vi.stubGlobal("$app", { name: "app", stage });
+	vi.stubGlobal("$util", { secret: (value: string) => ({ secret: value }) });
 	vi.stubGlobal("$dev", false);
 	vi.stubGlobal("$interpolate", String.raw);
 	vi.stubGlobal("$transform", (type: unknown, transform: (args: Args) => void) => {
@@ -140,5 +146,34 @@ describe("sst.config.ts", () => {
 
 	it("stops a deploy with no sender", async () => {
 		await expect(deploy("")).rejects.toThrow("EMAIL_FROM");
+	});
+
+	it("passes both Google pairs, secrets marked as secrets", async () => {
+		vi.stubEnv("GOOGLE_CLIENT_ID", "own-id");
+		vi.stubEnv("GOOGLE_CLIENT_SECRET", "own-secret");
+		vi.stubEnv("GOOGLE_SHARED_CLIENT_ID", "shared-id");
+		vi.stubEnv("GOOGLE_SHARED_CLIENT_SECRET", "shared-secret");
+		expect((await deploy("noreply@acme.app")).site.environment).toMatchObject({
+			GOOGLE_CLIENT_ID: "own-id",
+			GOOGLE_CLIENT_SECRET: { secret: "own-secret" },
+			GOOGLE_SHARED_CLIENT_ID: "shared-id",
+			GOOGLE_SHARED_CLIENT_SECRET: { secret: "shared-secret" },
+		});
+		expect((await deploy("noreply@acme.app", "pr-1")).site.environment).toMatchObject({
+			GOOGLE_SHARED_CLIENT_ID: "",
+			GOOGLE_SHARED_CLIENT_SECRET: "",
+		});
+	});
+
+	it("deploys with Google off while no credentials exist", async () => {
+		for (const name of ["CLIENT_ID", "CLIENT_SECRET", "SHARED_CLIENT_ID", "SHARED_CLIENT_SECRET"]) {
+			vi.stubEnv(`GOOGLE_${name}`, "");
+		}
+		expect((await deploy("noreply@acme.app")).site.environment).toMatchObject({
+			GOOGLE_CLIENT_ID: "",
+			GOOGLE_CLIENT_SECRET: "",
+			GOOGLE_SHARED_CLIENT_ID: "",
+			GOOGLE_SHARED_CLIENT_SECRET: "",
+		});
 	});
 });

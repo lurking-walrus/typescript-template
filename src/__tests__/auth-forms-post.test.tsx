@@ -14,7 +14,7 @@ const posts = /<form[^>]* method="post"/;
 // The server-rendered forms state their method themselves.
 describe("auth forms as the server renders them", () => {
 	it.each(["sign-in", "sign-up"] as const)("posts the %s form", (mode) => {
-		expect(renderToStaticMarkup(<AuthForm mode={mode} />)).toMatch(posts);
+		expect(renderToStaticMarkup(<AuthForm mode={mode} google={false} />)).toMatch(posts);
 	});
 
 	it("posts the reset-password form", () => {

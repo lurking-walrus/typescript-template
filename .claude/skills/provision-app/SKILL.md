@@ -48,27 +48,32 @@ secret (`gh variable set` / `gh secret set`) to turn on
 `.github/workflows/neon-preview.yml` — a per-PR Neon branch that's migrated and
 schema-diffed automatically, deleted when the PR closes.
 
-## 2. Google sign-in — gcloud + Cloud Console
+## 2. Google sign-in — one relay entry, nothing for the owner
 
-The OAuth **consent screen** and **credential creation** are Console UI (gcloud
-can't fully create OAuth client IDs). Steps:
-1. `gcloud projects create <gcp-project>` (or reuse one) and set it active:
-   `gcloud config set project <gcp-project>`. **If you have a Google Cloud
-   Organization, create the project under it from the start**
-   (`gcloud projects create <gcp-project> --organization=<org-id>`). Moving a
-   solo-owned project into an org later hits Google's anti-hijack safeguards
-   (`SOLO_MUST_INVITE_OWNERS` on granting a second owner,
-   `SOLO_REQUIRE_TOS_ACCEPTOR` on removing the original one) — there is no API
-   workaround; ownership must transfer through the Cloud Console's
-   invite-and-accept flow (with a step-up/passkey challenge) before the move
-   is even possible. Cheaper to avoid than to fix.
-2. In Console → APIs & Services → OAuth consent screen: configure (External),
-   add scopes `email`, `profile`, `openid`.
-3. Credentials → Create OAuth client ID → Web application. Authorized redirect URI:
-   `<APP_URL>/api/auth/callback/google` (add both `http://localhost:3000/...`
-   and the production URL).
-4. Copy the client id/secret → `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and
-   set `NEXT_PUBLIC_GOOGLE_ENABLED="1"`.
+A deployed app signs in with the company's shared Google client by default: no
+Google Cloud project, client or secret per app. Google's screen shows the
+**company's** name, not the app's. All you do is list the app's host with the
+relay, by pull request (do it before the first production deploy):
+
+1. The host is the production hostname, bare and lower-case: `APP_DOMAIN` if set,
+   else `<app>.<APPS_DOMAIN>` (`domainConfig()` in `sst.config.ts`). Each
+   subdomain is its own entry.
+2. In a fresh clone of `lurking-walrus/org-site`, on a branch, add the host to
+   `GOOGLE_RELAY_APPS` in `src/lib/google-relay/apps.ts`, keeping the list sorted.
+   Open the pull request, follow it through merge and its deploy, then delete the
+   clone and branch.
+3. Deploy the app (`gh workflow run deploy.yml -R <owner>/<app>` if it is already
+   deployed). The "Check Google sign-in" step fails if the button is missing or
+   the relay doesn't list the host.
+
+The credentials are the organization's Actions variable `GOOGLE_SHARED_CLIENT_ID`
+and secret `GOOGLE_SHARED_CLIENT_SECRET`, visible to private repositories.
+**Never create them, ask for them or copy them to a repository.** While they are
+empty, or for a public repository, deploys pass and the button is simply absent.
+
+Localhost and preview stages can't use the relay, so the button is off there.
+For an app that later needs its own client (its own name on Google's screen), see
+"Google" in [`docs/setup/auth-setup.md`](../../../docs/setup/auth-setup.md).
 
 ## 3. Apple sign-in — Apple Developer (paid, manual)
 
@@ -178,7 +183,8 @@ nothing to run by hand:
   deploying. `www.<domain>` redirects to the apex.
 
 Then set `NEXT_PUBLIC_APP_URL` to the new HTTPS URL (via `sst.config.ts`'s
-`appUrl()`) and register the production OAuth redirect URIs. Details:
+`appUrl()`), update the relay entry (step 2) and any registered OAuth redirect
+URIs. Details:
 [`docs/setup/deployment.md`](../../../docs/setup/deployment.md).
 
 ## 6. Support email — Google Workspace group (optional)
@@ -230,5 +236,6 @@ accounts and builds are billable or public, so confirm first.
 
 - Update `.env` locally and mirror secrets into `sst.config.ts` /
   `npx sst secret set`; never commit `.env`.
-- Register real redirect URIs for the production domain.
+- Register real redirect URIs for the production domain (Apple, and Google only
+  with an app's own client).
 - Run `/security-review` before shipping and follow `docs/security.md`.

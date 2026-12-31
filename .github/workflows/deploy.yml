@@ -147,6 +147,12 @@ jobs:
         env:
           # The sender of the app's email; sst.config.ts refuses to deploy without it.
           EMAIL_FROM: ${{ vars.EMAIL_FROM }}
+          # Google sign-in (src/lib/auth/google.ts): the app's own client if it has one,
+          # and the org's shared client. All empty: the deploy passes and the button is off.
+          GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          GOOGLE_SHARED_CLIENT_ID: ${{ vars.GOOGLE_SHARED_CLIENT_ID }}
+          GOOGLE_SHARED_CLIENT_SECRET: ${{ secrets.GOOGLE_SHARED_CLIENT_SECRET }}
           # The org's shared DNS-only token, under the name SST's Cloudflare
           # provider reads. Deploy step only; never a repo-level copy.
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_DNS_API_TOKEN }}
@@ -200,3 +206,17 @@ jobs:
           done
           echo "::error title=Health check failed::$url did not serve / and its static assets with 2xx after a deploy"
           exit 1
+
+      # The button must be there when the deploy had a client, and gone when it had none.
+      # With the shared client, the relay must also list this host, or Google sign-in ends
+      # on an error page (docs/setup/auth-setup.md). Booleans only: no secret reaches this step.
+      - name: Check Google sign-in on the deployed site
+        env:
+          GOOGLE_OWN: ${{ vars.GOOGLE_CLIENT_ID != '' && secrets.GOOGLE_CLIENT_SECRET != '' }}
+          GOOGLE_SHARED: ${{ vars.GOOGLE_SHARED_CLIENT_ID != '' && secrets.GOOGLE_SHARED_CLIENT_SECRET != '' }}
+        run: |
+          url="$(node -e 'try { process.stdout.write(String(require("./.sst/outputs.json").url || "")) } catch {}')"
+          if [ -z "$url" ]; then
+            url="$(grep -oE '^[[:space:]]*url: https://[^[:space:]]+' "$RUNNER_TEMP/sst-deploy.txt" 2>/dev/null | tail -n 1 | sed -E 's/^[[:space:]]*url: //' || true)"
+          fi
+          node scripts/check-google-sign-in.mts "${url%/}"
