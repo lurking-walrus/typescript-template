@@ -41,7 +41,6 @@ export const startCheckout = defineOperation({
 				priceId: price,
 				successUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard?checkout=success`,
 				cancelUrl: `${env.NEXT_PUBLIC_APP_URL}/dashboard?checkout=cancelled`,
-				params: { allow_promotion_codes: true },
 			})
 			.catch(refused);
 		return { url };

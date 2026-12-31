@@ -194,8 +194,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0(a1d870d835f253183b1130dccb2c42a9)
       '@kornorg/billing':
-        specifier: 0.1.1
-        version: 0.1.1(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(stripe@23.4.0(@types/node@26.6.12))
+        specifier: 0.2.0
+        version: 0.2.0(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(stripe@23.4.0(@types/node@26.6.12))
       '@kornorg/design-system':
         specifier: 0.9.1
         version: 0.9.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -2038,8 +2038,8 @@ packages:
       vitest:
         optional: true
 
-  '@kornorg/billing@0.1.1':
-    resolution: {integrity: sha512-LLWJg00e2DMbFnOXFGL6ryHeRuu7eVllm3OciJ/tkSSFxTvc2BbyiO5TCfB9cvASInIhdN5LRRKljo5e2egoQQ==}
+  '@kornorg/billing@0.2.0':
+    resolution: {integrity: sha512-z4mW7jsogx9cE7x81+9ZqFD7kYsRQbnZ4Z1kyKCwAOFOavu1oLZxUbrG1fYeJbXzceR7LqT5OW2quwP1XycKBQ==}
     engines: {node: '>=24'}
     peerDependencies:
       drizzle-orm: ^0.45.4
@@ -8316,7 +8316,7 @@ snapshots:
       react: 19.3.1
       vitest: 5.1.2(@types/node@26.6.12)(vite@8.1.7(@types/node@26.6.12)(esbuild@0.28.1)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15))
 
-  '@kornorg/billing@0.1.1(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(stripe@23.4.0(@types/node@26.6.12))':
+  '@kornorg/billing@0.2.0(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1))(stripe@23.4.0(@types/node@26.6.12))':
     dependencies:
       drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.4)(@neondatabase/serverless@1.2.2)(@types/pg@8.23.1)(kysely@0.29.10)(pg@8.23.1)
       stripe: 23.4.0(@types/node@26.6.12)
