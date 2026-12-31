@@ -19,8 +19,8 @@ billing at runtime.
 
 ## How it works
 
-1. Dependabot opens a PR (grouped per `.github/dependabot.yml`, except `@kornorg/*`:
-   see [shared-packages.md](./shared-packages.md)).
+1. Dependabot opens a PR, grouped per `.github/dependabot.yml`. All `@kornorg/*`
+   updates share one: see [shared-packages.md](./shared-packages.md).
 2. `dependabot-auto-merge.yml` reads the semver bump via
    `dependabot/fetch-metadata`. A PR with no patch, minor or major type is left
    for you.

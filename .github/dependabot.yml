@@ -7,8 +7,8 @@ updates:
       # interval covers every npm package: daily would mean daily deploys.
       interval: "weekly"
       day: "monday"
-    # Room for one pull request per @kornorg package beside the groups.
-    open-pull-requests-limit: 10
+    # Room for the groups and a few third-party majors, which get their own.
+    open-pull-requests-limit: 5
     # Wait 3 days after a release (said explicitly: listing an exception alone
     # makes the wait zero). Not for our own packages.
     cooldown:
@@ -102,9 +102,12 @@ updates:
           - "minor"
           - "patch"
       # mobile:end
-      # The organization's shared packages (@kornorg/*) are in no group, so each
-      # release gets its own pull request. It merges only once the required
-      # checks pass, the packages' ./testing checks among them.
+      # The organization's shared packages (@kornorg/*) share one pull request,
+      # majors included, so CI runs once for them all. It merges only once the
+      # required checks pass, the packages' ./testing checks among them.
+      kornorg:
+        patterns:
+          - "@kornorg/*"
       all-dependencies:
         patterns:
           - "*"
