@@ -19,6 +19,9 @@ vi.mock("@/db", () => ({
 }));
 vi.mock("@/lib/email", () => ({ sendEmail: async () => {} }));
 
+// Building the database from the migrations passes 5 seconds on a CI runner.
+vi.setConfig({ testTimeout: 30_000 });
+
 const own = { GOOGLE_CLIENT_ID: "own-id", GOOGLE_CLIENT_SECRET: "own-secret" };
 const shared = {
 	GOOGLE_SHARED_CLIENT_ID: "shared-id",
