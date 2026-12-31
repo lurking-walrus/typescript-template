@@ -20,8 +20,12 @@ export const env = createEnv({
 		REQUIRE_TWO_FACTOR: z.stringbool().default(true),
 
 		// ---- Auth: social providers (optional — features gate on presence) ----
+		// Google: the app's own client when both are set, otherwise the company's shared one
+		// through the relay (src/lib/auth/google.ts). Unset both pairs and the button is gone.
 		GOOGLE_CLIENT_ID: z.string().optional(),
 		GOOGLE_CLIENT_SECRET: z.string().optional(),
+		GOOGLE_SHARED_CLIENT_ID: z.string().optional(),
+		GOOGLE_SHARED_CLIENT_SECRET: z.string().optional(),
 		APPLE_CLIENT_ID: z.string().optional(),
 		APPLE_CLIENT_SECRET: z.string().optional(),
 
@@ -57,8 +61,7 @@ export const env = createEnv({
 	client: {
 		// Public base URL (used by better-auth, OAuth redirects, email links).
 		NEXT_PUBLIC_APP_URL: z.url().default("http://localhost:3000"),
-		// Show the OAuth buttons only when the provider is configured.
-		NEXT_PUBLIC_GOOGLE_ENABLED: z.stringbool().default(false),
+		// Show the Apple button only when the provider is configured.
 		NEXT_PUBLIC_APPLE_ENABLED: z.stringbool().default(false),
 		// Anyone may create an account. Off by default: then sign-up needs an invitation
 		// (`pnpm invite:create`), except for a new install's first account
@@ -81,6 +84,8 @@ export const env = createEnv({
 		REQUIRE_TWO_FACTOR: process.env.REQUIRE_TWO_FACTOR,
 		GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
 		GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+		GOOGLE_SHARED_CLIENT_ID: process.env.GOOGLE_SHARED_CLIENT_ID,
+		GOOGLE_SHARED_CLIENT_SECRET: process.env.GOOGLE_SHARED_CLIENT_SECRET,
 		APPLE_CLIENT_ID: process.env.APPLE_CLIENT_ID,
 		APPLE_CLIENT_SECRET: process.env.APPLE_CLIENT_SECRET,
 		AWS_REGION: process.env.AWS_REGION,
@@ -95,7 +100,6 @@ export const env = createEnv({
 		VERCEL_ENV: process.env.VERCEL_ENV,
 		DEPLOY_ENV: process.env.DEPLOY_ENV,
 		NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
-		NEXT_PUBLIC_GOOGLE_ENABLED: process.env.NEXT_PUBLIC_GOOGLE_ENABLED,
 		NEXT_PUBLIC_APPLE_ENABLED: process.env.NEXT_PUBLIC_APPLE_ENABLED,
 		NEXT_PUBLIC_SIGNUP_ENABLED: process.env.NEXT_PUBLIC_SIGNUP_ENABLED,
 		NEXT_PUBLIC_AI_FEATURES_ENABLED: process.env.NEXT_PUBLIC_AI_FEATURES_ENABLED,
