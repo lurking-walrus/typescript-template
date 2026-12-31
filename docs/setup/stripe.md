@@ -50,6 +50,12 @@ its **live** signing secret. Wire `STRIPE_SECRET_KEY` and
 pattern as `DatabaseUrl`/`BetterAuthSecret`) and the `NEXT_PUBLIC_STRIPE_*`
 values as plain `environment` entries — see [deployment.md](./deployment.md).
 
+Checkout accepts promotion codes and asks for no card when nothing is due, so you can
+check live billing for $0: make a one-use, 100% off promotion code that expires soon, run
+checkout with it (the total must read $0.00), check the plan and that webhook deliveries
+answer 200, then cancel from Manage billing and confirm the code is inactive. Never put the
+code in code, logs or anywhere public.
+
 ## How it fits together
 
 Billing is [`@kornorg/billing`](https://github.com/lurking-walrus/packages/tree/main/packages/billing):
