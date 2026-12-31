@@ -48,32 +48,23 @@ secret (`gh variable set` / `gh secret set`) to turn on
 `.github/workflows/neon-preview.yml` — a per-PR Neon branch that's migrated and
 schema-diffed automatically, deleted when the PR closes.
 
-## 2. Google sign-in — one relay entry, nothing for the owner
+## 2. Google sign-in: the app's own client
 
-A deployed app signs in with the company's shared Google client by default: no
-Google Cloud project, client or secret per app. Google's screen shows the
-**company's** name, not the app's. All you do is list the app's host with the
-relay, by pull request (do it before the first production deploy):
+Each app has its own Google client, so the app's name shows on Google's screen.
+Google has no API for creating one. Follow "Creating a new app's client" in
+[`docs/setup/auth-setup.md`](../../../docs/setup/auth-setup.md#google), after the
+first production deploy:
 
-1. The host is the production hostname, bare and lower-case: `APP_DOMAIN` if set,
-   else `<app>.<APPS_DOMAIN>` (`domainConfig()` in `sst.config.ts`). Each
-   subdomain is its own entry.
-2. In a fresh clone of `lurking-walrus/org-site`, on a branch, add the host to
-   `GOOGLE_RELAY_APPS` in `src/lib/google-relay/apps.ts`, keeping the list sorted.
-   Open the pull request, follow it through merge and its deploy, then delete the
-   clone and branch.
-3. Deploy the app (`gh workflow run deploy.yml -R <owner>/<app>` if it is already
-   deployed). The "Check Google sign-in" step fails if the button is missing or
-   the relay doesn't list the host.
+- **You:** fill in the console with the owner signed in (project `<app>-sign-in`,
+  external audience, support email, home, privacy and terms links, authorized
+  domain, no logo, publish, web client `<app>-web` with the one redirect address
+  `https://<host>/api/auth/callback/google`).
+- **The owner:** signs in, accepts Google's user data policy, presses **Create**
+  on the client and downloads its JSON.
+- **You:** store it with the script there, without printing or reading the values,
+  redeploy, check the live app, and ask before deleting the download.
 
-The credentials are the organization's Actions variable `GOOGLE_SHARED_CLIENT_ID`
-and secret `GOOGLE_SHARED_CLIENT_SECRET`, visible to private repositories.
-**Never create them, ask for them or copy them to a repository.** While they are
-empty, or for a public repository, deploys pass and the button is simply absent.
-
-Localhost and preview stages can't use the relay, so the button is off there.
-For an app that later needs its own client (its own name on Google's screen), see
-"Google" in [`docs/setup/auth-setup.md`](../../../docs/setup/auth-setup.md).
+Until then deploys pass and the button is absent.
 
 ## 3. Apple sign-in — Apple Developer (paid, manual)
 
@@ -183,8 +174,8 @@ nothing to run by hand:
   deploying. `www.<domain>` redirects to the apex.
 
 Then set `NEXT_PUBLIC_APP_URL` to the new HTTPS URL (via `sst.config.ts`'s
-`appUrl()`), update the relay entry (step 2) and any registered OAuth redirect
-URIs. Details:
+`appUrl()`), update any registered OAuth redirect URIs, the Google client's
+(step 2) included. Details:
 [`docs/setup/deployment.md`](../../../docs/setup/deployment.md).
 
 ## 6. Support email — Google Workspace group (optional)

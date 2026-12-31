@@ -1,6 +1,6 @@
 # 0037. Apps sign in with Google through one shared client and a relay
 
-- Status: Accepted
+- Status: Superseded by [ADR-0038](./0038-own-google-client.md)
 - Date: 2026-12-30
 - Issue: lurking-walrus/auth#32
 

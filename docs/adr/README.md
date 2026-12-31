@@ -68,4 +68,5 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0034](./0034-pnpm-12.md) | Pin pnpm 12 via `packageManager` | Accepted |
 | [0035](./0035-organization-roles.md) | Organization roles and a permission map, off by default | Accepted |
 | [0036](./0036-auth-package.md) | Sign-in and permissions come from @kornorg/auth | Accepted |
-| [0037](./0037-shared-google-client.md) | Apps sign in with Google through one shared client and a relay | Accepted |
+| [0037](./0037-shared-google-client.md) | Apps sign in with Google through one shared client and a relay | Superseded by 0038 |
+| [0038](./0038-own-google-client.md) | Each app has its own Google client | Accepted |
