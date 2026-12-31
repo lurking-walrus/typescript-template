@@ -11,6 +11,7 @@
     "dev:mobile": "pnpm --filter mobile start",
     "dev:all": "bash scripts/dev-all.sh",
     "build": "pnpm db:deploy && next build",
+    "build:open-next": "open-next build",
     "start": "next start",
     "check": "biome check .",
     "check:fix": "biome check --write .",
@@ -74,6 +75,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
     "@electric-sql/pglite": "0.6.4",
+    "@opennextjs/aws": "4.3.1",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",

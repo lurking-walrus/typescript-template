@@ -104,8 +104,10 @@ export default $config({
 		if (sender && !senderDomain) throw new Error("EMAIL_FROM holds no email address.");
 
 		const web = new sst.aws.Nextjs("Web", {
-			// SST's default (3.9.14) cannot bundle image optimization for Next.js 16.5.
-			openNextVersion: "4.3.1",
+			// The copy the lockfile holds: left to itself, SST fetches OpenNext with npx in the
+			// deploy job. package.json sets the version; SST's default (3.9.14) cannot bundle
+			// image optimization for Next.js 16.5, and OpenNext's Next.js range moves with it.
+			buildCommand: "pnpm run build:open-next",
 			server: { architecture: "arm64" },
 			domain: domainConfig(),
 			// The visitor's address, for the support form's rate limit (src/lib/support).
