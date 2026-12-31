@@ -11,7 +11,7 @@
 #   https://$APP_DOMAIN             the same rule as appUrl() in sst.config.ts
 #   https://<package name>.${APPS_DOMAIN:-uresu.app}
 #
-#   pnpm cli:build                        # version = git short SHA
+#   pnpm cli:build                        # version = the git id of cli/
 #   CLI_VERSION=1.2.3 pnpm cli:build
 #
 # Every file name has an extension: CloudFront serves an extensionless path in
@@ -33,7 +33,9 @@ NAME="$(sed -n 's/^[[:space:]]*cliName[[:space:]]*=[[:space:]]*"\(.*\)"$/\1/p' "
 	exit 1
 }
 
-VERSION="${CLI_VERSION:-$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || true)}"
+# The id of the cli/ folder, not of the commit: installed copies replace
+# themselves when the build differs, and most deploys do not change it.
+VERSION="${CLI_VERSION:-$(git -C "$ROOT" rev-parse --short HEAD:cli 2>/dev/null || true)}"
 [ -n "$VERSION" ] || {
 	echo "build-cli: set CLI_VERSION (no git checkout to take a version from)" >&2
 	exit 1
@@ -69,7 +71,7 @@ for target in "${TARGETS[@]}"; do
 	[ "$goos" = windows ] && file="$NAME-$goos-$goarch.exe"
 	(
 		cd "$ROOT/cli"
-		CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath \
+		CGO_ENABLED=0 GOOS="$goos" GOARCH="$goarch" go build -trimpath -buildvcs=false \
 			-ldflags "-s -w -X main.version=$VERSION -X main.defaultURL=$URL" \
 			-o "$OUT/$file" .
 	)
