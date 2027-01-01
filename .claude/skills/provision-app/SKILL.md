@@ -109,7 +109,8 @@ gh label create ci           -R <owner>/<app> --color fbca04 --description "CI /
 
 # Enforce the merge gate: PR required + green CI, strict. A ruleset lives in
 # repo settings, so a generated repo does NOT inherit the template's — apply
-# the codified one:
+# the codified one. In a private lurking-walrus repository it also writes
+# .github/workflows/deploy-follows-main.yml: commit that with a pull request.
 scripts/setup-branch-protection.sh <owner>/<app>
 ```
 
@@ -145,9 +146,11 @@ npx sst secret set BetterAuthSecret "$(openssl rand -base64 32)" --stage product
 pnpm sst:check                        # validates sst.config.ts (runs `sst install`)
 ```
 
-Pushing to `main` runs the deploy workflow: migrations first
-(`pnpm db:deploy` with `FORCE_DB_MIGRATIONS=1`, against the `DATABASE_URL` repo
-secret), then `pnpm sst deploy --stage production`. See
+The deploy workflow is dispatch only. `deploy-follows-main.yml` starts it for
+each new tip of `main`; start the first deploy with
+`gh workflow run deploy.yml -R <owner>/<app>` once the values above exist. It
+runs migrations first (`pnpm db:deploy` with `FORCE_DB_MIGRATIONS=1`, against
+the `DATABASE_URL` repo secret), then `pnpm sst deploy --stage production`. See
 [`docs/setup/deployment.md`](../../../docs/setup/deployment.md) and
 [ADR-0023](../../../docs/adr/0023-aws-sst-deploy.md).
 

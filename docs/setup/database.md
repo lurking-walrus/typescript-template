@@ -48,7 +48,7 @@ Schema changes are enforced and deployed automatically — see
 
 - `.github/workflows/deploy.yml` applies pending migrations
   (`pnpm db:deploy` with `FORCE_DB_MIGRATIONS=1`) against the `DATABASE_URL`
-  repo secret **before** `sst deploy` on every push to `main` — schema first,
+  repo secret **before** `sst deploy` in every production deploy — schema first,
   then the code that needs it. `pnpm build` itself does not migrate anything
   (`db:deploy` is a no-op without `FORCE_DB_MIGRATIONS=1`), so plain local
   builds and CI's build never touch a real database. See

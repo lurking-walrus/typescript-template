@@ -9,6 +9,9 @@
 # can merge to its default branch with CI red or not-yet-run. This codifies the
 # gate so a new app gets it with one command (issue #60 item 4).
 #
+# It then adds the deploy-on-merge workflow where the repository can use it
+# (scripts/add-deploy-follows-main.sh).
+#
 # Usage:
 #   scripts/setup-branch-protection.sh                # infers owner/repo from `origin`
 #   scripts/setup-branch-protection.sh <owner>/<repo>
@@ -48,3 +51,6 @@ else
 fi
 
 echo "✓ Default-branch ruleset applied to $REPO (PR required + green CI, strict)."
+
+# The other half of setting up a generated app: deploying what merges.
+bash "$ROOT_DIR/scripts/add-deploy-follows-main.sh" "$REPO"

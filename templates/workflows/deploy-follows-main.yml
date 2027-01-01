@@ -1,0 +1,29 @@
+name: Deploy follows main
+
+# Starts deploy.yml when main's tip has no deploy run yet. deploy.yml has no
+# push trigger, because a merge made with GITHUB_TOKEN starts no push workflow.
+# A failed deploy is not retried.
+#
+# The reusable workflow is private: only a private repository in the
+# lurking-walrus organization can call it, which is why this file is kept in
+# templates/ and copied into .github/workflows/ by
+# scripts/add-deploy-follows-main.sh.
+on:
+  push:
+    branches:
+      - main
+  # Backstop for a merge that started nothing.
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  deploy:
+    uses: Lurking-Walrus/gh-automation-private/.github/workflows/deploy-follows-main.yml@a62ac72aeb16f3ac354f3cdab121733b913a3f04 # main
+    permissions:
+      contents: read
+      actions: write
+    with:
+      targets: '[{"workflow": "deploy.yml"}]'
