@@ -15,4 +15,4 @@ concurrency:
 
 jobs:
   lockfile:
-    uses: lurking-walrus/gh-automation/.github/workflows/lockfile-guard.yml@1aded4dae6b9e0bd611245b57cc04482741b8211 # main 2026-12-06 (fail-safe routing)
+    uses: lurking-walrus/gh-automation/.github/workflows/lockfile-guard.yml@58c3d853b7374c4697ac8d434bbd063500ba4441 # main 2027-01-01
