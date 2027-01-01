@@ -70,3 +70,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0036](./0036-auth-package.md) | Sign-in and permissions come from @kornorg/auth | Accepted |
 | [0037](./0037-shared-google-client.md) | Apps sign in with Google through one shared client and a relay | Superseded by 0038 |
 | [0038](./0038-own-google-client.md) | Each app has its own Google client | Accepted |
+| [0039](./0039-auth-package-opt-outs.md) | Three opt-outs in @kornorg/auth, off by default | Accepted |
