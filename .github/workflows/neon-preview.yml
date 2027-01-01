@@ -12,6 +12,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    uses: lurking-walrus/gh-automation/.github/workflows/neon-preview.yml@05196e2ff6d16e4aa70449306687178fb8d47db0 # main: gh-automation#61
+    uses: lurking-walrus/gh-automation/.github/workflows/neon-preview.yml@58c3d853b7374c4697ac8d434bbd063500ba4441 # main: gh-automation#61
     secrets:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
