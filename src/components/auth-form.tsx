@@ -6,17 +6,27 @@ import {
 	passwordScore,
 	STRENGTH_LABELS,
 } from "@app/shared/password";
-import { googleSignUpBody, socialErrorMessage, TWO_FACTOR_PAGE } from "@kornorg/auth/client";
+import {
+	googleSignUpBody,
+	safeNextPath,
+	socialErrorMessage,
+	TWO_FACTOR_PAGE,
+} from "@kornorg/auth/client";
 import { GoogleButton } from "@kornorg/auth/google-button";
+import { ConnectPrompt, usePendingSignInMethod } from "@kornorg/auth/sign-in-methods";
 import { Button, Checkbox, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
+import { APP_TITLE } from "@/lib/app-identity";
+import { finishConnecting } from "@/lib/auth/finish-connecting";
 import { signIn, signUp } from "@/lib/auth-client";
 
 const AFTER_AUTH = "/dashboard";
+// Google refused to sign in to an account that already exists with this address.
+const NOT_LINKED = "account_not_linked";
 const BAR_COLORS = ["bg-red-500", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-green-600"];
 
 function StrengthBar({ score }: { score: number }) {
@@ -38,6 +48,7 @@ function OAuthButtons({
 	isSignUp,
 	agreedToTerms,
 	inviteCode,
+	carry,
 	onError,
 }: {
 	/** Decided on the server, from the credentials the server signs in with. */
@@ -46,6 +57,8 @@ function OAuthButtons({
 	isSignUp: boolean;
 	agreedToTerms: boolean;
 	inviteCode: string;
+	/** The `?next=` query to keep, so a refusal comes back with the destination. */
+	carry: string;
 	onError: (message: string) => void;
 }) {
 	if (!google && !env.NEXT_PUBLIC_APPLE_ENABLED) return null;
@@ -55,7 +68,10 @@ function OAuthButtons({
 	const providers = [google && "Google", env.NEXT_PUBLIC_APPLE_ENABLED && "Apple"]
 		.filter(Boolean)
 		.join(" or ");
-	const callbacks = { callbackURL: next, errorCallbackURL: isSignUp ? "/sign-up" : "/sign-in" };
+	const callbacks = {
+		callbackURL: next,
+		errorCallbackURL: `${isSignUp ? "/sign-up" : "/sign-in"}${carry}`,
+	};
 	const signUpBody = googleSignUpBody({ legalVersion: LEGAL_VERSION, inviteCode, ...callbacks });
 
 	async function social(provider: "google" | "apple") {
@@ -107,12 +123,8 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const isSignUp = mode === "sign-up";
-	const nextParam = searchParams.get("next");
-	// Same-origin paths only: "//host" and "/\\host" would leave the site.
-	const next =
-		nextParam?.startsWith("/") && !nextParam.startsWith("//") && !nextParam.startsWith("/\\")
-			? nextParam
-			: AFTER_AUTH;
+	// Same-origin paths only.
+	const next = safeNextPath(searchParams.get("next"), AFTER_AUTH);
 	// Keep the destination when switching between sign-in and sign-up, so a
 	// flow that sent the person here (like `<cli> login`) resumes after either.
 	const carry = next === AFTER_AUTH ? "" : `?next=${encodeURIComponent(next)}`;
@@ -122,9 +134,20 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
 	const [agreedToTerms, setAgreedToTerms] = useState(false);
+	const refusal = searchParams.get("error");
+	// `ConnectPrompt` words this one: it asks the server whether a connection is waiting.
+	const notLinked = refusal === NOT_LINKED ? refusal : null;
 	const [error, setError] = useState<string | null>(() =>
-		socialErrorMessage(searchParams.get("error")),
+		notLinked ? null : socialErrorMessage(refusal),
 	);
+	// The password is asked on the sign-in page, so someone refused on sign-up goes there.
+	const waiting = usePendingSignInMethod(isSignUp ? refusal : null);
+	useEffect(() => {
+		if (!waiting) return;
+		const query = new URLSearchParams({ error: NOT_LINKED });
+		if (next !== AFTER_AUTH) query.set("next", next);
+		router.replace(`/sign-in?${query}`);
+	}, [waiting, next, router]);
 	// An invitation link carries the code in the fragment, so it never reaches a server log.
 	const [inviteCode, setInviteCode] = useState("");
 	useEffect(() => {
@@ -169,8 +192,8 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 					...(inviteCode ? { inviteCode } : {}),
 				} as Parameters<typeof signUp.email>[0])
 			: await signIn.email({ email, password });
-		setPending(false);
 		if (result.error) {
+			setPending(false);
 			// In production, signing in unverified is rejected with EMAIL_NOT_VERIFIED
 			// — and `sendOnSignIn` (src/lib/auth.ts) has just emailed a fresh link.
 			// Surface that instead of a bare error, with a resend fallback.
@@ -186,18 +209,28 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 			router.push(`${TWO_FACTOR_PAGE}?next=${encodeURIComponent(next)}`);
 			return;
 		}
+		// Someone who came from Google to a password account: connect it on the way.
+		if (!isSignUp && (await finishConnecting(next))) return;
+		setPending(false);
 		router.push(next);
 		router.refresh();
 	}
 
 	return (
 		<div className="flex flex-col gap-5">
+			<ConnectPrompt
+				appName={APP_TITLE}
+				errorCode={notLinked}
+				className="rounded-md border border-border bg-muted px-3 py-2 text-sm"
+				errorClassName="text-sm text-destructive"
+			/>
 			<OAuthButtons
 				google={google}
 				next={next}
 				isSignUp={isSignUp}
 				agreedToTerms={agreedToTerms}
 				inviteCode={inviteCode}
+				carry={carry}
 				onError={setError}
 			/>
 			<form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
