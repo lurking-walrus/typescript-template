@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Input, Label } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { setDisplayName } from "@/lib/profile/actions";
@@ -19,20 +19,16 @@ export function DisplayNameForm({ initialName }: { initialName: string }) {
 			}}
 			className="flex flex-col gap-3"
 		>
-			<Label htmlFor="display-name">Display name</Label>
-			<Input
-				id="display-name"
-				value={name}
-				onChange={(e) => setName(e.target.value)}
-				autoComplete="name"
-				maxLength={100}
-				required
-			/>
-			{error && (
-				<p role="alert" className="text-sm text-destructive">
-					{error}
-				</p>
-			)}
+			<Field label="Display name" error={error}>
+				<Input
+					id="display-name"
+					value={name}
+					onChange={(e) => setName(e.target.value)}
+					autoComplete="name"
+					maxLength={100}
+					required
+				/>
+			</Field>
 			{result.data && !isPending && (
 				<p role="status" className="text-sm text-muted-foreground">
 					Saved.

@@ -46,7 +46,7 @@ const signIn = () => renderToStaticMarkup(<AuthForm mode="sign-in" google />);
 describe("the sign-in page's connect prompt", () => {
 	it("is given Google's refusal of an existing account", () => {
 		page.query = "error=account_not_linked";
-		expect(signIn()).not.toContain("text-destructive");
+		expect(signIn()).not.toContain('role="alert"');
 		expect(page.prompt).toHaveBeenCalledWith(
 			expect.objectContaining({
 				appName: APP_TITLE,
@@ -57,7 +57,7 @@ describe("the sign-in page's connect prompt", () => {
 
 	it("leaves other errors to the form", () => {
 		page.query = "error=email_not_verified";
-		expect(signIn()).toContain("text-destructive");
+		expect(signIn()).toContain('role="alert"');
 		expect(page.prompt).toHaveBeenCalledWith(expect.objectContaining({ errorCode: null }));
 	});
 });

@@ -5,8 +5,9 @@ import {
 	DELETE_CONFIRMATION_WORD,
 	deletionRequestRefusal,
 } from "@kornorg/auth/client";
-import { Button, Input, Label } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { authClient, signOut } from "@/lib/auth-client";
 
 /**
@@ -31,7 +32,7 @@ export function DeleteAccount({
 	const [confirm, setConfirm] = useState("");
 	const [password, setPassword] = useState("");
 	const [code, setCode] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState<{ code?: string; message: string } | null>(null);
 	const [pending, setPending] = useState(false);
 
 	async function signInAgain() {
@@ -54,7 +55,7 @@ export function DeleteAccount({
 			sessionAgeMs: sessionFresh ? 0 : Number.POSITIVE_INFINITY,
 		});
 		if (refusal) {
-			setError(refusal.message);
+			setError(refusal);
 			return;
 		}
 		setPending(true);
@@ -64,11 +65,24 @@ export function DeleteAccount({
 		});
 		setPending(false);
 		if (r.error) {
-			setError(r.error.message ?? "The account couldn't be deleted. Nothing was deleted.");
+			setError({
+				// `$fetch` does not type the server's code.
+				code: (r.error as { code?: string }).code,
+				message: r.error.message ?? "The account couldn't be deleted. Nothing was deleted.",
+			});
 			return;
 		}
 		window.location.assign("/");
 	}
+
+	// The field a refusal is about; any other message is about the whole request.
+	const field = /CONFIRMATION/.test(error?.code ?? "")
+		? "confirm"
+		: hasPassword && /PASSWORD/.test(error?.code ?? "")
+			? "password"
+			: twoFactorEnabled && /TWO_FACTOR_CODE|TWO_FACTOR_LOCKED/.test(error?.code ?? "")
+				? "code"
+				: null;
 
 	if (!open) {
 		return (
@@ -114,16 +128,19 @@ export function DeleteAccount({
 			<p className="text-sm">
 				This deletes the account and everything in it now. It can't be undone.
 			</p>
-			<Label htmlFor="delete-confirm">Type {DELETE_CONFIRMATION_WORD} to confirm</Label>
-			<Input
-				id="delete-confirm"
-				autoComplete="off"
-				value={confirm}
-				onChange={(e) => setConfirm(e.target.value)}
-			/>
+			<Field
+				label={`Type ${DELETE_CONFIRMATION_WORD} to confirm`}
+				error={field === "confirm" && error?.message}
+			>
+				<Input
+					id="delete-confirm"
+					autoComplete="off"
+					value={confirm}
+					onChange={(e) => setConfirm(e.target.value)}
+				/>
+			</Field>
 			{hasPassword && (
-				<>
-					<Label htmlFor="delete-password">Your password</Label>
+				<Field label="Your password" error={field === "password" && error?.message}>
 					<Input
 						id="delete-password"
 						type="password"
@@ -131,11 +148,13 @@ export function DeleteAccount({
 						value={password}
 						onChange={(e) => setPassword(e.target.value)}
 					/>
-				</>
+				</Field>
 			)}
 			{twoFactorEnabled && (
-				<>
-					<Label htmlFor="delete-code">Code from your authenticator app, or a backup code</Label>
+				<Field
+					label="Code from your authenticator app, or a backup code"
+					error={field === "code" && error?.message}
+				>
 					<Input
 						id="delete-code"
 						autoComplete="one-time-code"
@@ -143,13 +162,9 @@ export function DeleteAccount({
 						value={code}
 						onChange={(e) => setCode(e.target.value)}
 					/>
-				</>
+				</Field>
 			)}
-			{error && (
-				<p className="text-sm text-destructive" role="alert">
-					{error}
-				</p>
-			)}
+			{error && !field && <FormAlert>{error.message}</FormAlert>}
 			<div className="flex gap-2">
 				<Button type="submit" variant="destructive" disabled={pending}>
 					{pending ? "Deleting…" : "Delete my account"}

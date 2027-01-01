@@ -3,6 +3,7 @@ import { Card } from "@kornorg/design-system";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { CliApprove } from "@/components/cli/cli-approve";
+import { FormAlert } from "@/components/form-alert";
 import { env } from "@/env";
 import { getSession, twoFactorSetupHref } from "@/lib/auth/session";
 import { CLI_NAME } from "@/lib/cli/identity";
@@ -54,9 +55,7 @@ export default async function CliAuthPage({ searchParams }: { searchParams: Sear
 				) : (
 					<>
 						<h1 className="text-xl font-semibold tracking-tight">Can't sign in the CLI</h1>
-						<p className="text-sm" role="alert">
-							{parsed.error}
-						</p>
+						<FormAlert>{parsed.error}</FormAlert>
 					</>
 				)}
 			</Card>

@@ -2,6 +2,7 @@
 
 import { Button } from "@kornorg/design-system";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { authClient } from "@/lib/auth-client";
 
 /**
@@ -19,28 +20,24 @@ export function ResendVerificationButton({ email }: { email: string }) {
 		setStatus(res.error ? "error" : "sent");
 	}
 
-	if (status === "sent") {
-		return (
-			<p className="mt-2 text-xs text-muted-foreground">
-				Sent — check your inbox (or the dev server console).
-			</p>
-		);
-	}
-
 	return (
-		<div className="mt-2 flex items-center gap-3">
-			<Button
-				type="button"
-				variant="outline"
-				size="sm"
-				onClick={resend}
-				disabled={status === "pending"}
-			>
-				{status === "pending" ? "Sending…" : "Resend verification email"}
-			</Button>
-			{status === "error" && (
-				<span className="text-xs text-destructive">Couldn't send. Try again.</span>
+		<div className="mt-2 flex flex-col items-start">
+			{status !== "sent" && (
+				<Button
+					type="button"
+					variant="outline"
+					size="sm"
+					onClick={resend}
+					disabled={status === "pending"}
+				>
+					{status === "pending" ? "Sending…" : "Resend verification email"}
+				</Button>
 			)}
+			{/* On the page before the message, so the message is announced. */}
+			<p role="status" className="text-xs text-muted-foreground">
+				{status === "sent" && "Sent — check your inbox (or the dev server console)."}
+			</p>
+			{status === "error" && <FormAlert className="mt-2">Couldn't send. Try again.</FormAlert>}
 		</div>
 	);
 }

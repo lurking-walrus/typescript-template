@@ -10,9 +10,18 @@ import { expect, test } from "@playwright/test";
 
 test("forgot-password shows a confirmation after submitting", async ({ page }) => {
 	await page.goto("/forgot-password");
-	await page.getByPlaceholder("you@example.com").fill("someone@example.com");
+	await page.getByLabel("Email").fill("someone@example.com");
 	await page.getByRole("button", { name: "Send reset link" }).click();
 	await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+});
+
+test("sign-up says why Create account is disabled", async ({ page }) => {
+	await page.goto("/sign-up");
+	const submit = page.getByRole("button", { name: "Create account" });
+	await expect(submit).toBeDisabled();
+	await expect(submit).toHaveAccessibleDescription("Enter your name to create your account.");
+	await page.getByLabel("Name").fill("Ada");
+	await expect(submit).toHaveAccessibleDescription(/Choose a password/);
 });
 
 test("reset-password without a token is a dead end with a way out", async ({ page }) => {
@@ -26,9 +35,10 @@ test("reset-password with a token renders the form and validates mismatches", as
 	await page.goto("/reset-password?token=e2e-fake-token");
 	await expect(page.getByRole("heading", { name: "Choose a new password" })).toBeVisible();
 
-	await page.getByPlaceholder("New password", { exact: true }).fill("correct horse battery staple");
-	await page.getByPlaceholder("Confirm new password").fill("different password entirely");
+	await page.getByLabel("New password", { exact: true }).fill("correct horse battery staple");
+	await page.getByLabel("Confirm new password").fill("different password entirely");
 	await page.getByRole("button", { name: "Reset password" }).click();
 
-	await expect(page.getByText("Passwords don't match.")).toBeVisible();
+	await expect(page.getByRole("alert").filter({ hasText: "Passwords don't match." })).toBeVisible();
+	await expect(page.getByLabel("Confirm new password")).toHaveAttribute("aria-invalid", "true");
 });

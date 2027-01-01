@@ -2,8 +2,8 @@
 
 import {
 	Button,
+	Field,
 	Input,
-	Label,
 	Select,
 	SelectContent,
 	SelectItem,
@@ -14,6 +14,7 @@ import {
 import { SUPPORT_CATEGORIES } from "@kornorg/email/support/schema";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { TurnstileWidget } from "@/components/turnstile-widget";
 import { env } from "@/env";
 import { submitSupportRequest } from "@/lib/support/actions";
@@ -45,16 +46,10 @@ export function SupportForm({
 	const { execute, isPending, result } = useAction(submitSupportRequest);
 	const sent = result.data?.ok === true;
 
-	// Surface the first field/validation message or a server error, if any.
+	// A validation message goes on its field; anything else is about the whole request.
 	const ve = result.validationErrors;
-	const errorMessage =
-		result.serverError ??
-		(result.data && !result.data.ok ? result.data.error : null) ??
-		ve?.name?._errors?.[0] ??
-		ve?.email?._errors?.[0] ??
-		ve?.message?._errors?.[0] ??
-		ve?.category?._errors?.[0] ??
-		null;
+	const formError =
+		result.serverError ?? (result.data && !result.data.ok ? result.data.error : null);
 
 	if (sent) {
 		return (
@@ -88,8 +83,7 @@ export function SupportForm({
 					Found a bug or need a hand? Send us a message and we'll get back to you.
 				</p>
 			</div>
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor="support-name">Name</Label>
+			<Field label="Name" error={ve?.name?._errors?.[0]}>
 				<Input
 					id="support-name"
 					value={name}
@@ -97,9 +91,8 @@ export function SupportForm({
 					autoComplete="name"
 					required
 				/>
-			</div>
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor="support-email">Email</Label>
+			</Field>
+			<Field label="Email" error={ve?.email?._errors?.[0]}>
 				<Input
 					id="support-email"
 					type="email"
@@ -109,14 +102,13 @@ export function SupportForm({
 					placeholder="you@example.com"
 					required
 				/>
-			</div>
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor="support-category">Category</Label>
+			</Field>
+			<Field label="Category" error={ve?.category?._errors?.[0]}>
 				<Select
 					value={category}
 					onValueChange={(v) => setCategory(v as (typeof SUPPORT_CATEGORIES)[number])}
 				>
-					<SelectTrigger id="support-category">
+					<SelectTrigger>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
@@ -127,9 +119,8 @@ export function SupportForm({
 						))}
 					</SelectContent>
 				</Select>
-			</div>
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor="support-message">Message</Label>
+			</Field>
+			<Field label="Message" error={ve?.message?._errors?.[0]}>
 				<Textarea
 					id="support-message"
 					value={message}
@@ -139,7 +130,7 @@ export function SupportForm({
 					required
 					minLength={10}
 				/>
-			</div>
+			</Field>
 			{/* Honeypot: visually hidden and skipped by keyboard/screen-reader
 			    navigation; bots that fill every field trip it. */}
 			<div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -155,10 +146,15 @@ export function SupportForm({
 				/>
 			</div>
 			{turnstileEnabled && <TurnstileWidget onToken={setTurnstileToken} />}
-			{errorMessage && <p className="text-sm text-destructive">{errorMessage}</p>}
+			{formError && <FormAlert>{formError}</FormAlert>}
 			<Button type="submit" disabled={isPending || (turnstileEnabled && !turnstileToken)}>
 				{isPending ? "Sending…" : "Send message"}
 			</Button>
+			{turnstileEnabled && !turnstileToken && (
+				<p className="-mt-2 text-center text-xs text-muted-foreground">
+					Complete the verification check above to send.
+				</p>
+			)}
 		</form>
 	);
 }

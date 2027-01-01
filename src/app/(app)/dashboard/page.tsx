@@ -2,6 +2,7 @@ import { Card } from "@kornorg/design-system";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BillingButton } from "@/components/billing-button";
+import { FormAlert } from "@/components/form-alert";
 import { ResendVerificationButton } from "@/components/resend-verification-button";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireUser } from "@/lib/auth/session";
@@ -32,9 +33,9 @@ export default async function DashboardPage() {
 				<p className="text-sm text-muted-foreground">{user.email}</p>
 				{!user.emailVerified && (
 					<div className="mt-3">
-						<p className="text-xs text-warning">
+						<FormAlert kind="warning">
 							Your email isn't verified yet — check your inbox (or the dev server console).
-						</p>
+						</FormAlert>
 						<ResendVerificationButton email={user.email} />
 					</div>
 				)}

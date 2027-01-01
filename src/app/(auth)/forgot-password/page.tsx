@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Input } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -39,14 +39,16 @@ export default function ForgotPasswordPage() {
 			<p className="text-sm text-muted-foreground">
 				Enter your email and we'll send you a reset link.
 			</p>
-			<Input
-				type="email"
-				value={email}
-				onChange={(e) => setEmail(e.target.value)}
-				placeholder="you@example.com"
-				autoComplete="email"
-				required
-			/>
+			<Field label="Email">
+				<Input
+					type="email"
+					value={email}
+					onChange={(e) => setEmail(e.target.value)}
+					placeholder="you@example.com"
+					autoComplete="email"
+					required
+				/>
+			</Field>
 			<Button type="submit" disabled={pending}>
 				{pending ? "Sending…" : "Send reset link"}
 			</Button>
