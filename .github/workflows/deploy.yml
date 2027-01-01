@@ -2,7 +2,13 @@ name: Deploy
 
 # Deploys the app to AWS with SST (ADR-0023). This replaces Vercel's git
 # integration, which was the deploy trigger before the migration — without this
-# workflow, nothing runs `sst deploy` and pushes to main never ship.
+# workflow, nothing runs `sst deploy`.
+#
+# Dispatch only: no push trigger. A merge made with GITHUB_TOKEN starts no push
+# workflow, so in a private lurking-walrus app deploy-follows-main.yml
+# dispatches this one for each new tip of main
+# (templates/workflows/, added by scripts/add-deploy-follows-main.sh).
+# Elsewhere, see docs/setup/deployment.md ("Deploy").
 #
 # Migrations run as an explicit step BEFORE the deploy, because the Vercel build
 # hook that used to apply them (`pnpm build` → `pnpm db:deploy`, gated on the
@@ -20,9 +26,6 @@ name: Deploy
 # repo for the fleet-wide plan.
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 # Never cancel a deploy in flight — a half-applied CloudFormation update is a

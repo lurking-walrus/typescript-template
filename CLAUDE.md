@@ -166,7 +166,8 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   escapes the owner filter): use `or(…)`, or bracket it. A unit test enforces it.
 - **Migrations are automated end to end** (see [ADR-0016](./docs/adr/0016-database-migration-automation.md)
   and `docs/maintenance/database-migrations.md`): `.github/workflows/deploy.yml`
-  applies pending migrations before `sst deploy` on every push to `main`; CI
+  applies pending migrations before `sst deploy` in every production deploy
+  (dispatch only; see `docs/setup/deployment.md`, "Deploy"); CI
   fails a PR that changes `schema.ts` without a matching migration file under
   `drizzle/`; an
   optional per-PR Neon branch + migration workflow is available once

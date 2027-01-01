@@ -9,7 +9,7 @@ config, and `.github/workflows/deploy.yml` for the deploy step itself.
 
 ```bash
 gh repo create <owner>/<app> --private --source . --push   # if not on GitHub yet
-scripts/setup-branch-protection.sh <owner>/<app>           # PR + green-CI merge gate
+scripts/setup-branch-protection.sh <owner>/<app>           # merge gate + deploy on merge
 ```
 
 A repo generated from the template does **not** inherit the template's branch
@@ -18,6 +18,10 @@ ruleset (rulesets are repo settings, not files), so run
 (`.github/rulesets/default-branch.json`): a PR is required and can't merge until
 CI is green and the branch is up to date. Re-run it whenever that file changes
 (for example when a required check is added, or after `pnpm mobile:remove`).
+
+In a private lurking-walrus repository the same script also writes
+`.github/workflows/deploy-follows-main.yml` (see [Deploy](#deploy)). Commit it
+with a pull request.
 
 If you keep the [mobile app](./mobile.md), release builds point
 `EXPO_PUBLIC_API_URL` at this deployment. `sst deploy` does not build or publish
@@ -126,9 +130,29 @@ mechanism from the deploy workflow's own migration step — see
 
 ## Deploy
 
-Pushing to `main` runs `.github/workflows/deploy.yml`: migrations first
-(`pnpm db:deploy` with `FORCE_DB_MIGRATIONS=1`), then `pnpm sst deploy --stage
-production`. To deploy by hand (e.g. from a local machine with AWS
+`.github/workflows/deploy.yml` runs migrations first (`pnpm db:deploy` with
+`FORCE_DB_MIGRATIONS=1`), then `pnpm sst deploy --stage production`. It has
+only a `workflow_dispatch` trigger: a merge made with `GITHUB_TOKEN` starts no
+`push` workflow.
+
+In a private lurking-walrus repository,
+`.github/workflows/deploy-follows-main.yml` dispatches it when `main` has a new
+tip. The template keeps that file in `templates/workflows/`, because the
+reusable workflow it calls cannot be read from a public repository or from
+outside the organization. `scripts/add-deploy-follows-main.sh` copies it into
+place. A failed deploy is not retried, and neither is a run that was skipped
+because `AWS_DEPLOY_ROLE_ARN` was not set yet, so start the first deploy
+yourself once the variables and secrets above exist:
+
+```bash
+gh workflow run deploy.yml -R <owner>/<app>
+```
+
+In any other repository, run that command after a merge, or add
+`push: { branches: [main] }` under `on:` in `deploy.yml` and update
+`src/__tests__/deploy-follows-main.test.ts`, which expects dispatch only.
+
+To deploy by hand (e.g. from a local machine with AWS
 credentials already configured):
 
 ```bash

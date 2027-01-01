@@ -17,8 +17,8 @@ Node/pnpm/Postgres/`.env`) at once.
 | Deploy a stage | `pnpm sst deploy --stage production` |
 | Set a secret | `npx sst secret set BetterAuthSecret "$(openssl rand -base64 32)" --stage production` |
 
-`.github/workflows/deploy.yml` runs the production deploy on every push to
-`main`. See [ADR-0023](./adr/0023-aws-sst-deploy.md) and
+`.github/workflows/deploy.yml` runs the production deploy when dispatched; what
+starts it after a merge is in [deployment.md](./setup/deployment.md#deploy). See [ADR-0023](./adr/0023-aws-sst-deploy.md) and
 [`docs/setup/deployment.md`](./setup/deployment.md).
 
 ## neonctl — Postgres (preview/prod)
