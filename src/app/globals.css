@@ -15,6 +15,34 @@
 	color-scheme: dark;
 }
 
+@layer base {
+	/* Links take the theme's focus ring in place of the browser's. */
+	a:focus-visible {
+		@apply outline-2 outline-offset-2 outline-ring;
+	}
+}
+
+/* For errors a package renders and only takes class names for (`@kornorg/auth`): the words stay
+   in the text colour, with the same circle-alert icon as `FormAlert` beside them. */
+@utility package-error {
+	position: relative;
+	padding-left: 1.5rem;
+	font-size: var(--text-sm);
+	color: var(--foreground);
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0.125rem;
+		left: 0;
+		width: 1rem;
+		height: 1rem;
+		background: var(--destructive);
+		mask:
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 8v4M12 16h.01'/%3E%3C/svg%3E")
+			center / contain no-repeat;
+	}
+}
+
 /* On top of @kornorg/legal's styles for the legal pages. */
 @layer components {
 	.legal-prose ul > li + li {

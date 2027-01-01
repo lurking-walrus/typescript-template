@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Input } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import Link from "next/link";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
@@ -41,14 +41,16 @@ export default function VerifyEmailPage() {
 			<p className="text-sm text-muted-foreground">
 				Didn't get the link, or it expired? Enter your email and we'll send a new one.
 			</p>
-			<Input
-				type="email"
-				value={email}
-				onChange={(e) => setEmail(e.target.value)}
-				placeholder="you@example.com"
-				autoComplete="email"
-				required
-			/>
+			<Field label="Email">
+				<Input
+					type="email"
+					value={email}
+					onChange={(e) => setEmail(e.target.value)}
+					placeholder="you@example.com"
+					autoComplete="email"
+					required
+				/>
+			</Field>
 			<Button type="submit" disabled={pending}>
 				{pending ? "Sending…" : "Send verification link"}
 			</Button>

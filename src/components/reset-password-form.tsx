@@ -1,10 +1,11 @@
 "use client";
 
 import { MIN_PASSWORD_LENGTH, passwordError } from "@app/shared/password";
-import { Button, Input } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { authClient } from "@/lib/auth-client";
 
 /**
@@ -18,13 +19,16 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 	const router = useRouter();
 	const [password, setPassword] = useState("");
 	const [confirm, setConfirm] = useState("");
-	const [error, setError] = useState<string | null>(null);
+	// `field` is the input at fault; without one the message is about the whole request.
+	const [error, setError] = useState<{ field?: "password" | "confirm"; message: string } | null>(
+		null,
+	);
 	const [pending, setPending] = useState(false);
 
 	if (!token) {
 		return (
 			<div className="flex flex-col gap-4">
-				<p className="text-sm text-destructive">This reset link is invalid or has expired.</p>
+				<FormAlert>This reset link is invalid or has expired.</FormAlert>
 				<Link href="/forgot-password" className="text-sm font-medium hover:underline">
 					Request a new link
 				</Link>
@@ -35,10 +39,13 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 	async function onSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setError(null);
-		const firstErr =
-			passwordError(password) || (password !== confirm ? "Passwords don't match." : null);
-		if (firstErr) {
-			setError(firstErr);
+		const weak = passwordError(password);
+		if (weak) {
+			setError({ field: "password", message: weak });
+			return;
+		}
+		if (password !== confirm) {
+			setError({ field: "confirm", message: "Passwords don't match." });
 			return;
 		}
 		setPending(true);
@@ -47,7 +54,7 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 		const res = await authClient.resetPassword({ newPassword: password, token: token as string });
 		setPending(false);
 		if (res.error) {
-			setError(res.error.message ?? "Could not reset password.");
+			setError({ message: res.error.message ?? "Could not reset password." });
 			return;
 		}
 		router.push("/sign-in");
@@ -55,24 +62,30 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
 
 	return (
 		<form method="post" onSubmit={onSubmit} className="flex flex-col gap-4">
-			<Input
-				type="password"
-				value={password}
-				onChange={(e) => setPassword(e.target.value)}
-				placeholder="New password"
-				autoComplete="new-password"
-				minLength={MIN_PASSWORD_LENGTH}
-				required
-			/>
-			<Input
-				type="password"
-				value={confirm}
-				onChange={(e) => setConfirm(e.target.value)}
-				placeholder="Confirm new password"
-				autoComplete="new-password"
-				required
-			/>
-			{error && <p className="text-sm text-destructive">{error}</p>}
+			<Field
+				label="New password"
+				help={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+				error={error?.field === "password" && error.message}
+			>
+				<Input
+					type="password"
+					value={password}
+					onChange={(e) => setPassword(e.target.value)}
+					autoComplete="new-password"
+					minLength={MIN_PASSWORD_LENGTH}
+					required
+				/>
+			</Field>
+			<Field label="Confirm new password" error={error?.field === "confirm" && error.message}>
+				<Input
+					type="password"
+					value={confirm}
+					onChange={(e) => setConfirm(e.target.value)}
+					autoComplete="new-password"
+					required
+				/>
+			</Field>
+			{error && !error.field && <FormAlert>{error.message}</FormAlert>}
 			<Button type="submit" disabled={pending}>
 				{pending ? "Saving…" : "Reset password"}
 			</Button>

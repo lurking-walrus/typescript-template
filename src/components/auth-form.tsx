@@ -14,10 +14,11 @@ import {
 } from "@kornorg/auth/client";
 import { GoogleButton } from "@kornorg/auth/google-button";
 import { ConnectPrompt, usePendingSignInMethod } from "@kornorg/auth/sign-in-methods";
-import { Button, Checkbox, Input, Label } from "@kornorg/design-system";
+import { Button, Checkbox, Field, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
 import { APP_TITLE } from "@/lib/app-identity";
@@ -27,7 +28,9 @@ import { signIn, signUp } from "@/lib/auth-client";
 const AFTER_AUTH = "/dashboard";
 // Google refused to sign in to an account that already exists with this address.
 const NOT_LINKED = "account_not_linked";
-const BAR_COLORS = ["bg-red-500", "bg-red-500", "bg-amber-500", "bg-lime-500", "bg-green-600"];
+// Status tokens, never the brand. The number of filled bars and the word under them say the same
+// thing without colour.
+const BAR_COLORS = ["bg-destructive", "bg-destructive", "bg-warning", "bg-success", "bg-success"];
 
 function StrengthBar({ score }: { score: number }) {
 	return (
@@ -165,6 +168,21 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 		isSignUp &&
 		(pwError !== null || confirmError !== null || !password || !confirm || !name || !agreedToTerms);
 
+	// Why "Create account" is disabled, in the order of the form.
+	const blockReason = !blockSignUp
+		? null
+		: !name
+			? "Enter your name to create your account."
+			: !password
+				? `Choose a password of at least ${MIN_PASSWORD_LENGTH} characters.`
+				: pwError
+					? "Choose a stronger password to create your account."
+					: !confirm
+						? "Confirm your password to create your account."
+						: confirmError
+							? "Make both passwords match to create your account."
+							: "Agree to the Terms to create your account.";
+
 	async function onSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		setError(null);
@@ -222,7 +240,7 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 				appName={APP_TITLE}
 				errorCode={notLinked}
 				className="rounded-md border border-border bg-muted px-3 py-2 text-sm"
-				errorClassName="text-sm text-destructive"
+				errorClassName="package-error"
 			/>
 			<OAuthButtons
 				google={google}
@@ -259,54 +277,67 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 						required
 					/>
 				</div>
-				<div className="flex flex-col gap-1.5">
-					<div className="flex items-center justify-between">
-						<Label htmlFor="password">Password</Label>
-						{!isSignUp && (
+				{isSignUp ? (
+					<>
+						<Field
+							label="Password"
+							help={
+								password ? (
+									<>
+										<StrengthBar score={score} />
+										{!pwError && (
+											<span className="text-xs">
+												{STRENGTH_LABELS[score]} · at least {MIN_PASSWORD_LENGTH} characters
+											</span>
+										)}
+									</>
+								) : undefined
+							}
+							error={pwError}
+						>
+							<Input
+								id="password"
+								name="password"
+								type="password"
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+								autoComplete="new-password"
+								minLength={MIN_PASSWORD_LENGTH}
+								required
+							/>
+						</Field>
+						<Field label="Confirm password" error={confirmError}>
+							<Input
+								id="confirm"
+								name="confirm"
+								type="password"
+								value={confirm}
+								onChange={(e) => setConfirm(e.target.value)}
+								autoComplete="new-password"
+								required
+							/>
+						</Field>
+					</>
+				) : (
+					<div className="flex flex-col gap-1.5">
+						<div className="flex items-center justify-between">
+							<Label htmlFor="password">Password</Label>
 							<Link
 								href="/forgot-password"
 								className="text-xs text-muted-foreground hover:text-foreground hover:underline"
 							>
 								Forgot?
 							</Link>
-						)}
-					</div>
-					<Input
-						id="password"
-						name="password"
-						type="password"
-						value={password}
-						onChange={(e) => setPassword(e.target.value)}
-						autoComplete={isSignUp ? "new-password" : "current-password"}
-						minLength={isSignUp ? MIN_PASSWORD_LENGTH : undefined}
-						required
-					/>
-					{isSignUp && password && (
-						<>
-							<StrengthBar score={score} />
-							{pwError ? (
-								<span className="text-xs text-destructive">{pwError}</span>
-							) : (
-								<span className="text-xs text-muted-foreground">
-									{STRENGTH_LABELS[score]} · at least {MIN_PASSWORD_LENGTH} characters
-								</span>
-							)}
-						</>
-					)}
-				</div>
-				{isSignUp && (
-					<div className="flex flex-col gap-1.5">
-						<Label htmlFor="confirm">Confirm password</Label>
+						</div>
 						<Input
-							id="confirm"
-							name="confirm"
+							id="password"
+							name="password"
 							type="password"
-							value={confirm}
-							onChange={(e) => setConfirm(e.target.value)}
-							autoComplete="new-password"
+							value={password}
+							onChange={(e) => setPassword(e.target.value)}
+							autoComplete="current-password"
 							required
 						/>
-						{confirmError && <span className="text-xs text-destructive">{confirmError}</span>}
 					</div>
 				)}
 				{isSignUp && !env.NEXT_PUBLIC_SIGNUP_ENABLED && (
@@ -350,18 +381,27 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 						</Label>
 					</div>
 				)}
-				{error && <p className="text-sm text-destructive">{error}</p>}
+				{error && <FormAlert>{error}</FormAlert>}
 				{unverified && (
-					<p className="text-sm text-muted-foreground">
+					<FormAlert kind="warning" role="alert">
 						Your email isn't verified yet. We've sent a new verification link to your inbox.{" "}
-						<Link href="/verify-email" className="font-medium text-foreground hover:underline">
+						<Link href="/verify-email" className="font-medium underline underline-offset-2">
 							Resend
 						</Link>
-					</p>
+					</FormAlert>
 				)}
-				<Button type="submit" disabled={pending || blockSignUp}>
+				<Button
+					type="submit"
+					disabled={pending || blockSignUp}
+					aria-describedby={blockReason ? "sign-up-blocked" : undefined}
+				>
 					{pending ? "Please wait…" : isSignUp ? "Create account" : "Sign in"}
 				</Button>
+				{blockReason && (
+					<p id="sign-up-blocked" className="-mt-2 text-center text-xs text-muted-foreground">
+						{blockReason}
+					</p>
+				)}
 			</form>
 			<p className="text-center text-sm text-muted-foreground">
 				{isSignUp ? (

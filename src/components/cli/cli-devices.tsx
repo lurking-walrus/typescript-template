@@ -2,6 +2,7 @@
 
 import { Button } from "@kornorg/design-system";
 import { useAction } from "next-safe-action/hooks";
+import { FormAlert } from "@/components/form-alert";
 import { signOutDevice } from "@/lib/cli/actions";
 
 export type CliDevice = {
@@ -23,11 +24,7 @@ export function CliDevices({ devices }: { devices: CliDevice[] }) {
 	}
 	return (
 		<>
-			{signOut.result.serverError && (
-				<p role="alert" className="text-sm text-destructive">
-					{signOut.result.serverError}
-				</p>
-			)}
+			{signOut.result.serverError && <FormAlert>{signOut.result.serverError}</FormAlert>}
 			<ul className="flex flex-col divide-y rounded-md border text-sm" data-testid="device-list">
 				{devices.map((d) => (
 					<li key={d.id} className="flex flex-wrap items-center gap-3 p-3">

@@ -19,6 +19,10 @@ start postgresql@17`). Email/password sign-up works immediately; verification an
 reset links print to the dev server console. Add Google/Apple/Stripe/email keys
 to `.env` when you want them — each is inert until configured.
 
+Before a new app's first release, [replace the placeholder
+copy](./docs/setup/getting-started.md#replace-the-placeholder-copy): the company
+name, the home and dashboard text, and the rest of that list.
+
 ## Web and mobile
 
 | Path | What it is |

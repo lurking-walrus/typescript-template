@@ -9,7 +9,7 @@ import { signUp } from "./helpers";
 
 test("/verify-email confirms after requesting a new link", async ({ page }) => {
 	await page.goto("/verify-email");
-	await page.getByPlaceholder("you@example.com").fill("someone@example.com");
+	await page.getByLabel("Email").fill("someone@example.com");
 	await page.getByRole("button", { name: "Send verification link" }).click();
 	await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 });

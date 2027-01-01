@@ -1,9 +1,10 @@
 "use client";
 
 import { challengeIsOver, twoFactorErrorMessage } from "@kornorg/auth/client";
-import { Button, Input, Label } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import Link from "next/link";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { finishConnecting } from "@/lib/auth/finish-connecting";
 import { authClient } from "@/lib/auth-client";
 
@@ -43,9 +44,7 @@ export function TwoFactorChallenge({ next }: { next: string }) {
 	if (over) {
 		return (
 			<div className="flex flex-col gap-3">
-				<p className="text-sm text-destructive" role="alert">
-					{error}
-				</p>
+				<FormAlert>{error}</FormAlert>
 				<Button asChild>
 					<Link href={`/sign-in?next=${encodeURIComponent(next)}`}>Sign in again</Link>
 				</Button>
@@ -55,8 +54,15 @@ export function TwoFactorChallenge({ next }: { next: string }) {
 
 	return (
 		<form onSubmit={onSubmit} method="post" className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1.5">
-				<Label htmlFor="two-factor-code">{useBackup ? "Backup code" : "Authentication code"}</Label>
+			<Field
+				label={useBackup ? "Backup code" : "Authentication code"}
+				help={
+					useBackup
+						? "Each backup code works once. You saved them when you set up two-factor sign-in."
+						: "Open your authenticator app and enter the 6-digit code it shows for this site."
+				}
+				error={error}
+			>
 				<Input
 					id="two-factor-code"
 					name="code"
@@ -69,17 +75,7 @@ export function TwoFactorChallenge({ next }: { next: string }) {
 					autoFocus
 					required
 				/>
-				<span className="text-xs text-muted-foreground">
-					{useBackup
-						? "Each backup code works once. You saved them when you set up two-factor sign-in."
-						: "Open your authenticator app and enter the 6-digit code it shows for this site."}
-				</span>
-			</div>
-			{error && (
-				<p className="text-sm text-destructive" role="alert">
-					{error}
-				</p>
-			)}
+			</Field>
 			<Button type="submit" disabled={pending}>
 				{pending ? "Checking…" : "Verify"}
 			</Button>

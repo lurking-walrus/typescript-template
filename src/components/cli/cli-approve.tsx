@@ -3,6 +3,7 @@
 import { Button } from "@kornorg/design-system";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { FormAlert } from "@/components/form-alert";
 import { decideCliAuth } from "@/lib/cli/actions";
 
 type Outcome =
@@ -95,11 +96,7 @@ export function CliApprove({
 					After you approve, this page shows a short code to type into {deviceName}.
 				</p>
 			)}
-			{outcome?.kind === "error" && (
-				<p role="alert" className="text-sm text-destructive">
-					{outcome.message}
-				</p>
-			)}
+			{outcome?.kind === "error" && <FormAlert>{outcome.message}</FormAlert>}
 		</div>
 	);
 }

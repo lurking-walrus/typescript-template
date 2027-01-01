@@ -1,10 +1,11 @@
 "use client";
 
 import { totpSecretFromUri, twoFactorErrorMessage } from "@kornorg/auth/client";
-import { Button, Input, Label } from "@kornorg/design-system";
+import { Button, Field, Input } from "@kornorg/design-system";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { renderSVG } from "uqr";
+import { FormAlert } from "@/components/form-alert";
 import { authClient } from "@/lib/auth-client";
 
 type Purpose = "enable" | "disable" | "regenerate";
@@ -142,11 +143,8 @@ export function TwoFactorManager({
 		setStep({ kind: "codes", backupCodes: step.backupCodes, justEnabled: true });
 	}
 
-	const errorLine = error && (
-		<p className="text-sm text-destructive" role="alert">
-			{error}
-		</p>
-	);
+	// The steps with a field put the message on it.
+	const errorLine = error && <FormAlert>{error}</FormAlert>;
 
 	if (step.kind === "password") {
 		const label =
@@ -164,21 +162,24 @@ export function TwoFactorManager({
 				method="post"
 				className="flex max-w-sm flex-col gap-3"
 			>
-				<Label htmlFor="two-factor-password">Confirm your password</Label>
-				<Input
-					id="two-factor-password"
-					type="password"
-					autoComplete="current-password"
-					value={password}
-					onChange={(e) => setPassword(e.target.value)}
-					required
-				/>
-				{step.purpose === "regenerate" && (
-					<p className="text-xs text-muted-foreground">
-						Your current backup codes stop working as soon as new ones are created.
-					</p>
-				)}
-				{errorLine}
+				<Field
+					label="Confirm your password"
+					help={
+						step.purpose === "regenerate"
+							? "Your current backup codes stop working as soon as new ones are created."
+							: undefined
+					}
+					error={error}
+				>
+					<Input
+						id="two-factor-password"
+						type="password"
+						autoComplete="current-password"
+						value={password}
+						onChange={(e) => setPassword(e.target.value)}
+						required
+					/>
+				</Field>
 				<div className="flex gap-2">
 					<Button type="submit" disabled={pending}>
 						{pending ? "Checking…" : label}
@@ -215,20 +216,21 @@ export function TwoFactorManager({
 						<code className="break-all font-mono text-foreground">{secret}</code>
 					</p>
 				)}
-				<Label htmlFor="two-factor-verify">
-					2. Enter the 6-digit code the app shows. Nothing changes until it is accepted.
-				</Label>
-				<Input
-					id="two-factor-verify"
-					className="font-mono tracking-widest"
-					inputMode="numeric"
-					autoComplete="one-time-code"
-					placeholder="123456"
-					value={code}
-					onChange={(e) => setCode(e.target.value)}
-					required
-				/>
-				{errorLine}
+				<Field
+					label="2. Enter the 6-digit code the app shows. Nothing changes until it is accepted."
+					error={error}
+				>
+					<Input
+						id="two-factor-verify"
+						className="font-mono tracking-widest"
+						inputMode="numeric"
+						autoComplete="one-time-code"
+						placeholder="123456"
+						value={code}
+						onChange={(e) => setCode(e.target.value)}
+						required
+					/>
+				</Field>
 				<div className="flex gap-2">
 					<Button type="submit" disabled={pending}>
 						{pending ? "Checking…" : "Verify and turn on"}

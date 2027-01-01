@@ -18,7 +18,7 @@ export function SignInSettings({ errorCode }: { errorCode: string | null }) {
 				name: "text-sm font-medium",
 				status: `${muted} -mt-2`,
 				text: muted,
-				error: "text-sm text-destructive",
+				error: "package-error",
 				form: "flex w-full max-w-xs flex-col items-stretch gap-2",
 				label: "flex flex-col gap-1.5 text-sm font-medium",
 				input: "h-9 w-full rounded-md border border-input bg-background px-3 text-sm",

@@ -22,6 +22,25 @@ Options: `--web-only` also deletes the mobile app; `--bundle-id com.acme.myapp`
 sets the iOS bundle identifier and Android package (default
 `com.example.<name without hyphens>`).
 
+### Replace the placeholder copy
+
+A new app ships this text by accident unless someone replaces it. The rename
+script changes only the ones marked "rename".
+
+| What a visitor sees | Where | Changed by |
+|---|---|---|
+| "TypeScript Template" (home heading, emails, billing) | `src/app/page.tsx`, `src/lib/app-identity.ts`, `mobile/app.json` | rename |
+| "App" in the browser tab | `metadata.title` in `src/app/layout.tsx` | rename |
+| "A Next.js application." | `metadata.description` in `src/app/layout.tsx` | you |
+| "Next.js, Tailwind, Drizzle, … ready to build on." | `src/app/page.tsx` | you |
+| "Your Company LLC", `*@example.com`, Delaware, the dates | `src/content/legal/config.ts` | you |
+| "This page is protected by `requireUser()`. Replace it with your app." | `src/app/(app)/dashboard/page.tsx` | you |
+| "(or the dev server console)" | `src/app/(app)/dashboard/page.tsx`, `src/components/resend-verification-button.tsx` | you |
+| The icon in the browser tab | `src/app/favicon.ico` | you |
+
+The app also ships the `modern-neutral` theme as a placeholder: pick the
+product's own before its first release, in `src/app/globals.css`.
+
 ## 2. Bootstrap
 
 ```bash
