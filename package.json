@@ -50,7 +50,7 @@
     "@app/shared": "workspace:*",
     "@aws-sdk/client-sesv2": "^3.1197.0",
     "@kornorg/app-tools": "0.3.0",
-    "@kornorg/auth": "0.6.0",
+    "@kornorg/auth": "0.9.0",
     "@kornorg/billing": "0.2.0",
     "@kornorg/design-system": "0.11.0",
     "@kornorg/email": "0.2.0",

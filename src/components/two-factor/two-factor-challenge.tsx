@@ -4,6 +4,7 @@ import { challengeIsOver, twoFactorErrorMessage } from "@kornorg/auth/client";
 import { Button, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useState } from "react";
+import { finishConnecting } from "@/lib/auth/finish-connecting";
 import { authClient } from "@/lib/auth-client";
 
 /**
@@ -26,12 +27,14 @@ export function TwoFactorChallenge({ next }: { next: string }) {
 		const result = useBackup
 			? await authClient.twoFactor.verifyBackupCode({ code: trimmed })
 			: await authClient.twoFactor.verifyTotp({ code: trimmed });
-		setPending(false);
 		if (result.error) {
+			setPending(false);
 			setError(twoFactorErrorMessage(result.error.code, useBackup));
 			setOver(challengeIsOver(result.error.code));
 			return;
 		}
+		// Someone who came from Google to a password account: connect it on the way.
+		if (await finishConnecting(next)) return;
 		// A full navigation, not router.push: the session cookie was just set and every
 		// server component needs to read it fresh.
 		window.location.assign(next);

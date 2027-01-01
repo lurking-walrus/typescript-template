@@ -183,6 +183,10 @@ pnpm db:deploy        # applies pending migrations; runs automatically as an
   (`disableImplicitSignUp`); the sign-up page asks for one after the Terms checkbox, and the
   gates in `@kornorg/auth` check it the same way as the email form. Don't add a
   provider to `trustedProviders`, and don't move rate limits back to memory.
+- **Connecting Google to a password account** is `@kornorg/auth`'s: the sign-in form shows
+  `ConnectPrompt` and calls `finishConnecting()` (`src/lib/auth/finish-connecting.ts`) after the
+  password and after the two-factor code, and Settings → Profile has `SignInMethods`. An email
+  address alone never connects anything.
 - **Two-factor sign-in is required by default** ([ADR-0030](./docs/adr/0030-two-factor-required-by-default.md),
   `REQUIRE_TWO_FACTOR`): TOTP + backup codes, also after Google/Apple; no emailed codes, no
   trusted devices (refused server-side by `@kornorg/auth`). `requireUser({ next })`

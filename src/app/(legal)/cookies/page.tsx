@@ -16,9 +16,11 @@ export default function CookiesPage() {
 			<p>
 				As shipped, this template only sets <strong>strictly necessary</strong> cookies: a signed
 				session cookie (set by better-auth) used to keep you signed in, and — if you use Google or
-				Apple sign-in — a short-lived state cookie used to complete that OAuth flow. Under
-				GDPR/ePrivacy and similar laws, strictly necessary cookies don't require consent, only clear
-				disclosure — which is what this page and the cookie notice banner provide.
+				Apple sign-in — a short-lived state cookie used to complete that OAuth flow, and, when a
+				Google sign-in finds an account that already uses your email address, a signed cookie that
+				lasts up to 10 minutes so you can connect the two. Under GDPR/ePrivacy and similar laws,
+				strictly necessary cookies don't require consent, only clear disclosure — which is what this
+				page and the cookie notice banner provide.
 			</p>
 
 			<h2>2. If you add analytics, ads, or other tracking</h2>

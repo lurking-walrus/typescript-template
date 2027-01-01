@@ -23,8 +23,9 @@ export default function PrivacyPage() {
 			<h2>2. Information we collect</h2>
 			<p>
 				<strong>Account data:</strong> name, email address, and password (stored as a salted hash,
-				never in plain text) — or, if you sign in with Google/Apple, the profile information those
-				providers share with us.
+				never in plain text) and, if you sign in with Google/Apple or connect Google to your
+				account, the profile information those providers share with us. An account made with Google
+				or Apple has no password unless you add one.
 			</p>
 			<p>
 				<strong>Billing data:</strong> if you subscribe to a paid plan, our payment processor Stripe

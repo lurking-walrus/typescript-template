@@ -24,7 +24,18 @@ Sign-up is **invitation-only by default** (typescript-template#161,
 Google and Apple follow the same rules: "Continue with Google" on the **sign-in** page never
 creates an account. On the **sign-up** page it does, after the Terms checkbox, and only when
 sign-up is open or the invitation is good. A Google account links to an existing account
-with the same address only when both have a verified email.
+with the same address by itself only when both have a verified email.
+
+Connecting Google to an account that has a password (`@kornorg/auth`, nothing to set up):
+
+- If the account's address is unverified and Google's is verified, the sign-in is refused and
+  that browser is told, for 10 minutes: enter your password to connect Google. After the
+  password (and the two-factor code) Google is connected and they go where they were going.
+  In production the address has to be verified before the password works, and a verified
+  account connects by itself.
+- An address Google hasn't verified is refused with no prompt.
+- Settings → Profile → **Sign-in methods** has Connect Google and Disconnect Google. Both need a
+  sign-in from the last 5 minutes or the password, and the only way in can't be disconnected.
 
 Other defaults: sign-in, sign-up, reset and two-factor attempts are rate limited per IP and
 counted in the database (`rate_limit` table), so the limit holds across Lambda instances;
