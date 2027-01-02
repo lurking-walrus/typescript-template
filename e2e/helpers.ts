@@ -34,6 +34,8 @@ export async function submitSignUp(page: Page): Promise<{ email: string; name: s
 export async function signUp(page: Page): Promise<{ email: string; name: string }> {
 	const account = await submitSignUp(page);
 	if (production) {
+		// No session yet: the form asks them to open the link we mailed.
+		await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 		await expect.poll(async () => (await mailTo(account.email)).length).toBeGreaterThan(0);
 		const [message] = await mailTo(account.email);
 		const link = /https?:\/\/\S+verify-email\S+/.exec(message ?? "")?.[0];

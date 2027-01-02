@@ -17,7 +17,7 @@ import { ConnectPrompt, usePendingSignInMethod } from "@kornorg/auth/sign-in-met
 import { Button, Checkbox, Field, Input, Label } from "@kornorg/design-system";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { FormAlert } from "@/components/form-alert";
 import { LEGAL_VERSION } from "@/content/legal/config";
 import { env } from "@/env";
@@ -159,6 +159,11 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 	}, []);
 	const [unverified, setUnverified] = useState(false);
 	const [pending, setPending] = useState(false);
+	// Set after a sign-up that has to verify the address first (production): there is no session
+	// yet, so going on to the app would only bounce to sign-in with no word about the email.
+	const [checkEmailFor, setCheckEmailFor] = useState<string | null>(null);
+	// The form, and the focused button with it, goes away: move focus to what replaced it.
+	const focusOnMount = useCallback((element: HTMLElement | null) => element?.focus(), []);
 
 	const pwError = isSignUp && password ? passwordError(password) : null;
 	const confirmError =
@@ -230,8 +235,38 @@ export function AuthForm({ mode, google }: { mode: "sign-in" | "sign-up"; google
 		// Someone who came from Google to a password account: connect it on the way.
 		if (!isSignUp && (await finishConnecting(next))) return;
 		setPending(false);
+		if (isSignUp && !result.data?.token) {
+			setCheckEmailFor(email.trim());
+			return;
+		}
 		router.push(next);
 		router.refresh();
+	}
+
+	if (checkEmailFor) {
+		// The same words whether or not the address already has an account: the server answers
+		// both alike, so this page never reveals that one exists.
+		return (
+			<div className="flex flex-col gap-3 text-sm">
+				<h2 ref={focusOnMount} tabIndex={-1} className="font-medium outline-none">
+					Check your email
+				</h2>
+				<p className="break-words text-muted-foreground">
+					We sent a link to {checkEmailFor}. Open it to finish creating your account.
+				</p>
+				<p className="text-muted-foreground">
+					No email?{" "}
+					<Link href="/verify-email" className="font-medium text-foreground hover:underline">
+						Send a new link
+					</Link>
+					, or{" "}
+					<Link href={`/sign-in${carry}`} className="font-medium text-foreground hover:underline">
+						sign in
+					</Link>{" "}
+					if you already have an account.
+				</p>
+			</div>
+		);
 	}
 
 	return (
