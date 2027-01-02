@@ -1,0 +1,25 @@
+name: End-to-end tests (nightly)
+
+# The Playwright suite against a production build and a throwaway Postgres
+# (ADR-0040). It is not a merge gate.
+on:
+  schedule:
+    - cron: "27 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    uses: lurking-walrus/gh-automation/.github/workflows/e2e-nightly.yml@b0f728fd898e3be43ae54a73517f1ac3d28709dc # main 2027-01-01
+    with:
+      # Named here so `pnpm test` fails when @playwright/test and this image differ.
+      playwright-image: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      env: |
+        NEXT_PUBLIC_SIGNUP_ENABLED=true
+        REQUIRE_TWO_FACTOR=false
+        # cli:begin
+        # Leaves out e2e/cli.spec.ts: the job's image has no Go and no system keychain.
+        E2E_SKIP_CLI=true
+        # cli:end

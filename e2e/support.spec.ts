@@ -9,7 +9,7 @@ import { signUp } from "./helpers";
  * The server rate-limits by (hashed) client IP and by email, counted against
  * stored submissions — so repeated local runs would trip it. Each run therefore
  * sends a unique `x-viewer-ip` (the header CloudFront sets in production;
- * the dev server takes it as given) and uses run-unique emails.
+ * a local server takes it as given) and uses run-unique emails.
  */
 
 const runId = randomUUID();

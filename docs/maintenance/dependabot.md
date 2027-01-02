@@ -13,8 +13,8 @@ lives in `.github/dependabot.yml`; the automation in
 | **major** (`X.y.z`) | Auto-merges once all required checks pass |
 
 Applies to both ecosystems Dependabot watches (npm + GitHub Actions). Passing
-checks are the whole gate, `@kornorg/*` packages included. CI does not run E2E,
-so a breaking major can pass the build and unit tests and still break auth or
+checks are the whole gate, `@kornorg/*` packages included. E2E runs nightly, not as
+a check, so a breaking major can pass the build and unit tests and still break auth or
 billing at runtime.
 
 ## How it works
