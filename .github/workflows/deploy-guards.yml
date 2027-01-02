@@ -52,6 +52,6 @@ jobs:
     steps:
       # The check lives in gh-automation (scripts/deploy-guards/), so one tested
       # version reaches every app. It checks the repository out itself.
-      - uses: lurking-walrus/gh-automation/actions/check-migrations@cd95c3da321e2d7b0832a4c3b75cf99e5c585898
+      - uses: lurking-walrus/gh-automation/actions/check-migrations@58c3d853b7374c4697ac8d434bbd063500ba4441
         with:
           migrations-path: "drizzle/*.sql"
