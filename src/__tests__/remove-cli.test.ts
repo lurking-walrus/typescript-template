@@ -33,6 +33,7 @@ describe("remove-cli.sh", () => {
 			"cli",
 			"scripts/build-cli.sh",
 			"scripts/install-go.sh",
+			"e2e/cli.spec.ts",
 			"src/lib/cli",
 			"src/lib/devices",
 			"src/components/cli",
@@ -45,6 +46,13 @@ describe("remove-cli.sh", () => {
 			expect(existsSync(join(dir, path)), path).toBe(false);
 		}
 		expect(output).toContain("The CLI is removed");
+	});
+
+	it("keeps the end-to-end suite runnable, nightly included", () => {
+		for (const file of ["playwright.config.ts", ".github/workflows/e2e-nightly.yml"]) {
+			expect(read(file)).not.toMatch(/cli:|E2E_SKIP_CLI|cli\.spec/);
+		}
+		expect(read(".github/workflows/e2e-nightly.yml")).toContain("REQUIRE_TWO_FACTOR=false");
 	});
 
 	it("keeps the rest of the app", () => {

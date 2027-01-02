@@ -396,9 +396,11 @@ line that must stay can end in `# deploy-log-ok: <reason>`.
   verification-resend page + dashboard resend button (`verify-email.spec`), and
   the support form (`support.spec`), and the CLI's browser and typed-code login
   plus device sign-out (`cli.spec`, needs Go). Shared sign-up helper in `e2e/helpers.ts`.
-- **E2E is local-only.** GitHub Actions never runs Playwright, including for
-  Dependabot and manual dispatches. Run `pnpm e2e` before merging changes to a
-  covered flow or releasing; see [ADR-0024](./docs/adr/0024-e2e-local-only.md).
+- **E2E is not a merge gate** ([ADR-0040](./docs/adr/0040-nightly-e2e.md)): run
+  `pnpm e2e` before merging changes to a covered flow.
+  `.github/workflows/e2e-nightly.yml` runs the suite each night, `cli.spec` left out,
+  against a production build (`E2E_SERVER=start pnpm e2e` after `next build`), where a
+  sign-up must follow the emailed link (`signUp` in `e2e/helpers.ts`).
 - Render smoke: `scripts/render-smoke.mts` (this app's routes; the runner is
   `@kornorg/app-tools/smoke`) boots a **production** build
   (`next start`) and asserts key routes server-render real content under the real

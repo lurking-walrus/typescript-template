@@ -55,7 +55,7 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0021](./0021-production-render-smoke.md) | Production-render smoke test in CI | Accepted |
 | [0022](./0022-ai-model-access-tiers.md) | AI model access — subscription CLIs for local dev, API keys for deployment | Accepted |
 | [0023](./0023-aws-sst-deploy.md) | Deploy to AWS with SST v4 + OpenNext instead of Vercel | Accepted |
-| [0024](./0024-e2e-local-only.md) | Run Playwright E2E locally, never in GitHub Actions | Accepted |
+| [0024](./0024-e2e-local-only.md) | Run Playwright E2E locally, never in GitHub Actions | Superseded by ADR-0040 |
 | [0025](./0025-typescript-7.md) | TypeScript 7 (native compiler) and its tsconfig conventions | Accepted |
 | [0026](./0026-web-and-mobile-workspace.md) | Web and mobile in one pnpm workspace | Accepted |
 | [0027](./0027-cli-browser-login-zero-setup.md) | App CLIs sign in through the browser and need no setup | Accepted |
@@ -71,3 +71,4 @@ Each record uses a short [MADR](https://adr.github.io/madr/)-style template:
 | [0037](./0037-shared-google-client.md) | Apps sign in with Google through one shared client and a relay | Superseded by 0038 |
 | [0038](./0038-own-google-client.md) | Each app has its own Google client | Accepted |
 | [0039](./0039-auth-package-opt-outs.md) | Three opt-outs in @kornorg/auth, off by default | Accepted |
+| [0040](./0040-nightly-e2e.md) | Run Playwright E2E nightly, against a production build | Accepted |

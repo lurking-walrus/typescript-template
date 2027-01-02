@@ -56,7 +56,7 @@ Two-factor sign-in is **required by default** ([ADR-0030](../adr/0030-two-factor
 - Accounts made with Google or Apple have no password, so they set it up without one.
 - `REQUIRE_TWO_FACTOR="false"` makes it optional. Set it in your `.env` and deploy settings by
   hand (the org's push rules block edits to `.env.example`). The Playwright config sets it for
-  its own dev server.
+  the server it starts.
 - While it is required, an account without it can't use JSON routes (`403
   {"error":"two_factor_required"}`), server actions or the CLI, and the mobile app tells it to
   set two-factor up in the web app first.

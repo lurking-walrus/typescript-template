@@ -5,7 +5,7 @@
 # re-run.
 #
 # Deletes cli/, the /cli-auth approval page, /api/v1 (the bearer-token API), the signed-in devices operations, the Settings → Command line page, /install.sh and
-# /install.ps1, the build scripts, the CI job and deploy steps, and the
+# /install.ps1, the build scripts, the CI job and deploy steps, its e2e spec, and the
 # cli_session / cli_auth_code tables (by generating a migration that drops
 # them). Docs prose is left for you to edit. See ADR-0028.
 #
@@ -29,6 +29,8 @@ const deletes = [
 	"public/downloads",
 	"scripts/build-cli.sh",
 	"scripts/install-go.sh",
+	// Builds the CLI as it loads, so the whole e2e run would fail without cli/.
+	"e2e/cli.spec.ts",
 	"src/lib/cli",
 	"src/lib/devices",
 	"src/components/cli",
@@ -74,6 +76,8 @@ for (const file of [
 	".github/dependabot.yml",
 	".github/workflows/ci.yml",
 	".github/workflows/deploy.yml",
+	".github/workflows/e2e-nightly.yml",
+	"playwright.config.ts",
 	"src/db/schema.ts",
 	"src/app/(app)/dashboard/page.tsx",
 	"src/operations/registry.ts",
